@@ -1,20 +1,23 @@
 // Pouso Lunar: pouse a cápsula na plataforma, suave e reta, no menor tempo, com
 // combustível limitado. A física e as regras estão em engine.ts, o desenho em
-// render.ts; aqui ficam o laço, o teclado e os painéis (início, pausa, fim). O estado
+// render.ts; aqui ficam o laço, o teclado e os painéis (início, pausa, fim). No toque,
+// ◀ ▶ giram e ▲ liga o propulsor; a plataforma nunca fica sob esses botões. O estado
 // do jogo vive numa ref e o React só re-renderiza quando a fase muda.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from '../shared/ui';
 
 import type { GameEvent } from '../core/signals';
 import { mapLocalized } from '../core/i18n';
+import { isTouch, renderRatio } from '../core/device';
 import { useLang } from '../core/lang';
 import { makeStars } from '../shared/draw';
 import { arenaLayout, herBody } from '../shared/layout';
 import { loadResults, recordResult, Results, useFrameLoop, useGameKeys } from '../shared/loop';
 import { Sfx, useGameAudio } from '../shared/audio/useGameAudio';
-import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
+import { HostScaleContext, Keys, Panel, panel, PanelButtons } from '../shared/Panel';
 import { formatTime, newSeed } from '../shared/random';
 import { COMMON } from '../shared/text';
+import { TOUCH } from '../host/TouchControls';
 import type { MiniGame, MiniGameProps } from '../types';
 import {
   createGame,
@@ -32,6 +35,7 @@ import {
   step,
   togglePause,
   Touch,
+  touchCorner,
 } from './engine';
 import { draw } from './render';
 import { PousoText, TEXT } from './text';
@@ -82,14 +86,20 @@ type Result = {
 // efeitos sonoros dos eventos do motor (a música e as vinhetas vêm de useGameAudio)
 const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { landed: 'pouso', crash: 'explosao', fuelOut: 'trava' };
 
-function PousoLunar({ width, height, character, characterName, onEvent, onLook, onExit }: MiniGameProps) {
+function PousoLunar({ width, height, character, characterName, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
   const herX = character.x + character.width / 2;
   // tela inteira: ela de pé no relevo, o corpo dela é obstáculo, o placar no canto oposto
   const layout = useMemo(() => arenaLayout(width, height, character), [width, height, character]);
-  const scene = useMemo<Scene>(() => ({ her: layout.her, body: herBody(layout.her), hud: layout.hudBox }), [layout]);
+  const touch = isTouch();
+  const scale = useContext(HostScaleContext);
+  // no toque, a plataforma fica fora do canto dos botões ◀ ▶
+  const scene = useMemo<Scene>(
+    () => ({ her: layout.her, body: herBody(layout.her), hud: layout.hudBox, controls: touch ? touchCorner(layout.arena.height, layout.arena.x, scale) : undefined }),
+    [layout, touch, scale],
+  );
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const game = useRef<Game | null>(null);
   game.current ??= createGame(layout.arena.width, layout.arena.height, scene);
@@ -106,18 +116,22 @@ function PousoLunar({ width, height, character, characterName, onEvent, onLook, 
     resizeGame(game.current!, layout.arena.width, layout.arena.height, scene);
     const c = canvas.current;
     if (c) {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = renderRatio();
       c.width = Math.round(width * dpr);
       c.height = Math.round(height * dpr);
     }
   }, [width, height, layout, scene]);
 
+  useEffect(() => onPhase?.(phase), [phase, onPhase]);
+
+  // cada descida é uma partida (a telemetria mede o tempo de cada pouso)
   const began = useCallback(() => {
     const g = game.current!;
     best.current = loadResults(resultsKey(g.level)).best;
     input.current = { ...NO_INPUT };
     setPhase(g.phase);
-  }, []);
+    onEvent('start', { mode: MODE, score: g.level });
+  }, [onEvent]);
   // Enter: relevo novo (no mesmo nível depois de um pouso, no 1 depois de uma queda)
   const fresh = useCallback(() => {
     const g = game.current!;
@@ -167,6 +181,7 @@ function PousoLunar({ width, height, character, characterName, onEvent, onLook, 
     const g = game.current!;
     switch (e.kind) {
       case 'start':
+        break; // já avisado em began()
       case 'levelUp':
         report(e.kind);
         break;
@@ -174,7 +189,18 @@ function PousoLunar({ width, height, character, characterName, onEvent, onLook, 
         const { results, record } = recordResult(resultsKey(g.level), e.time, true);
         best.current = results.best;
         setResult({ outcome: 'landed', level: g.level, time: e.time, fuel: e.fuel / g.fuelMax, touch: g.touch, record, results });
-        report(record ? 'record' : 'win', formatTime(e.time));
+        audio.onEvent(record ? 'record' : 'win', {
+          mode: MODE,
+          score: g.level,
+          result: formatTime(e.time),
+          metrics: {
+            level: g.level,
+            fuelLeft: Math.round((100 * e.fuel) / g.fuelMax),
+            touchVy: Math.round((g.touch?.vy ?? 0) * 10) / 10,
+            touchVx: Math.round(Math.abs(g.touch?.vx ?? 0) * 10) / 10,
+            tilt: Math.round(g.touch?.tilt ?? 0),
+          },
+        });
         break;
       }
       case 'crash':
@@ -188,7 +214,12 @@ function PousoLunar({ width, height, character, characterName, onEvent, onLook, 
           results: loadResults(resultsKey(g.level)),
         });
         // nela: ela reage à batida ("ai!"); no resto, à queda
-        report(e.reason === 'her' ? 'struck' : 'over', t.reasonShort[e.reason]);
+        audio.onEvent(e.reason === 'her' ? 'struck' : 'over', {
+          mode: MODE,
+          score: g.level,
+          result: t.reasonShort[e.reason],
+          metrics: { level: g.level, fuelLeft: Math.round((100 * g.fuel) / g.fuelMax), seconds: Math.round(g.time) },
+        });
         break;
       case 'fuelOut':
         break;
@@ -232,7 +263,7 @@ function PousoLunar({ width, height, character, characterName, onEvent, onLook, 
               <Text style={panel.title}>{t.name}</Text>
               <Text style={panel.body}>{t.goal(characterName)}</Text>
               <Text style={panel.hint}>{t.limits(RULES.landing.vy, RULES.landing.vx, RULES.landing.tilt)}</Text>
-              <Keys lines={[t.keyThrust, common.keys.turn, common.keys.pause]} />
+              {touch ? <Text style={panel.hint}>{t.touchHelp}</Text> : <Keys lines={[t.keyThrust, common.keys.turn, common.keys.pause]} />}
               <Text style={panel.hint}>{best.current !== null ? t.recordLevel1(formatTime(best.current)) : t.noRecord}</Text>
               <PanelButtons primary={common.startEnter} onPrimary={fresh} onExit={onExit} />
             </>
@@ -291,4 +322,7 @@ export const pousoLunar: MiniGame = {
   id: 'pouso-lunar',
   name: mapLocalized(TEXT, (t) => t.name),
   Component: PousoLunar,
+  // polegar esquerdo gira, o direito liga o propulsor
+  touch: { left: [TOUCH.left, TOUCH.right], right: [TOUCH.up] },
+  orientation: 'landscape',
 };

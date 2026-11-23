@@ -28,7 +28,8 @@ export type GuardiaText = {
 export const TEXT: Localized<GuardiaText> = {
   'pt-BR': {
     name: 'Guardiã',
-    goal: (name, integrity) => `Monstrinhos saem das bordas da tela e caminham até ${name}. Pilote o orbe guardião e encoste neles para eliminá-los; em sequência rápida, os pontos se multiplicam. ${name} aguenta ${integrity} toques. Cercaram? Dispare o pulso.`,
+    goal: (name, integrity) =>
+      `Monstrinhos vêm das bordas da tela até ${name}. Leve o orbe até eles (arraste o dedo ou use as setas) para pegá-los! ${name} aguenta ${integrity} toques. Muitos juntos? Solte o pulso ★.`,
     keys: { move: 'setas / WASD  mover o orbe', pulse: 'espaço  pulso (com recarga)' },
     noRecord: 'Ainda sem recorde.',
     over: (name) => `${name} foi cercada`,
@@ -51,7 +52,8 @@ export const TEXT: Localized<GuardiaText> = {
   },
   en: {
     name: 'Guardian',
-    goal: (name, integrity) => `Little monsters come out of the screen edges and walk toward ${name}. Fly the guardian orb into them to wipe them out; in quick succession, your points multiply. ${name} can take ${integrity} hits. Surrounded? Fire the pulse.`,
+    goal: (name, integrity) =>
+      `Little monsters come from the screen edges toward ${name}. Move the orb into them (drag your finger or use the arrows) to catch them! ${name} can take ${integrity} hits. Too many at once? Fire the pulse ★.`,
     keys: { move: 'arrows / WASD  move the orb', pulse: 'space  pulse (recharges)' },
     noRecord: 'No record yet.',
     over: (name) => `${name} was overrun`,
@@ -74,7 +76,8 @@ export const TEXT: Localized<GuardiaText> = {
   },
   es: {
     name: 'Guardiana',
-    goal: (name, integrity) => `Unos monstruitos salen de los bordes de la pantalla y caminan hacia ${name}. Pilota el orbe guardián y tócalos para eliminarlos; en secuencia rápida, los puntos se multiplican. ${name} aguanta ${integrity} golpes. ¿Te rodearon? Dispara el pulso.`,
+    goal: (name, integrity) =>
+      `Unos monstruitos vienen de los bordes de la pantalla hacia ${name}. ¡Lleva el orbe hasta ellos (arrastra el dedo o usa las flechas) para atraparlos! ${name} aguanta ${integrity} golpes. ¿Muchos juntos? Suelta el pulso ★.`,
     keys: { move: 'flechas / WASD  mover el orbe', pulse: 'espacio  pulso (con recarga)' },
     noRecord: 'Todavía sin récord.',
     over: (name) => `${name} quedó rodeada`,

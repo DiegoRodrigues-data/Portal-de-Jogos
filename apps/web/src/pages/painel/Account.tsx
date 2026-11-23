@@ -1,0 +1,68 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
+import { ErrorBox, PageHeader, Section } from '../../components/ui';
+import { post, put } from '../../lib/api';
+import { useSession } from '../../lib/session';
+
+export function Account() {
+  const me = useSession((s) => s.me)!;
+  const navigate = useNavigate();
+  const [code, setCode] = useState('');
+  const [pw, setPw] = useState({ currentPassword: '', newPassword: '' });
+  const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const run = async (f: () => Promise<void>) => {
+    setError(null);
+    setMsg(null);
+    try {
+      await f();
+    } catch (e) {
+      setError(e);
+    }
+  };
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-5">
+      <PageHeader icon="👤" title={me.name} sub={me.email} />
+      {msg && <div className="rounded-2xl bg-go/10 p-3 font-bold text-go-2">{msg}</div>}
+      {error != null && <ErrorBox error={error} />}
+      <Section title="Acompanhar uma criança">
+        <p className="mb-3 text-sm font-semibold text-muted">A escola entrega um código de 8 letras para cada criança. Com ele, você vê o relatório dela aqui.</p>
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(async () => {
+              const r = await post<{ name: string }>('/me/children/link', { code });
+              await useSession.getState().bootstrap();
+              setCode('');
+              setMsg(`${r.name} vinculada(o)!`);
+              navigate('/painel/meus-filhos');
+            });
+          }}
+        >
+          <input className="input font-mono tracking-widest uppercase" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="CÓDIGO" maxLength={12} />
+          <button className="btn-primary" disabled={code.length < 4}>
+            Vincular
+          </button>
+        </form>
+      </Section>
+      <Section title="Trocar senha">
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(async () => {
+              await put('/me/password', pw);
+              setPw({ currentPassword: '', newPassword: '' });
+              setMsg('Senha trocada. As outras sessões foram encerradas.');
+            });
+          }}
+        >
+          <input className="input" type="password" autoComplete="current-password" placeholder="Senha atual" value={pw.currentPassword} onChange={(e) => setPw({ ...pw, currentPassword: e.target.value })} />
+          <input className="input" type="password" autoComplete="new-password" placeholder="Nova senha (8+)" minLength={8} value={pw.newPassword} onChange={(e) => setPw({ ...pw, newPassword: e.target.value })} />
+          <button className="btn-primary self-start">Trocar senha</button>
+        </form>
+      </Section>
+    </div>
+  );
+}

@@ -21,6 +21,7 @@ import {
   startMatch,
   step,
   togglePause,
+  touchCorners,
 } from './engine';
 
 const IDLE: Input = { up: false, down: false, left: false, right: false };
@@ -353,6 +354,42 @@ describe('Labirinto Cronometrado', () => {
       assert.equal(g.time, 2);
     } finally {
       rules.timeLimit = before;
+    }
+  });
+});
+
+describe('Labirinto Cronometrado nas telas do portal', () => {
+  it('em toda tela deitada (com e sem os botões de toque), o labirinto os contorna e o caminho até a chave e a saída funciona', async () => {
+    const { LANDSCAPE_SCREENS } = await import('../shared/screens');
+    for (const s of LANDSCAPE_SCREENS) {
+      const l = arenaLayout(s.width, s.height, s.her);
+      // botões do tamanho máximo e a área reduzida como no celular deitado (o pior caso)
+      const buttons = touchCorners(s.width, s.height, 390 / 640).map((b) => ({ ...b, x: b.x - l.arena.x }));
+      for (const avoid of [[], buttons]) {
+        for (const [seed, rows] of [[1, 9], [77, 15], [2024, 25]]) {
+          const g = createGame(l.arena.width, l.arena.height, l.her, l.hudBox, RULES.rows.start, avoid);
+          startMatch(g, seed, rows);
+          run(g, RULES.countdown + 0.1);
+          g.events = [];
+          const where = `${s.name}${avoid.length ? ' com botões' : ''}, ${rows} linhas`;
+          assert.ok(g.cells > g.cols * g.rows * 0.5, `${where}: só ${g.cells} de ${g.cols * g.rows} células`);
+          for (let y = 0; y < g.rows; y++) {
+            for (let x = 0; x < g.cols; x++) {
+              if (g.allowed[idx(g, x, y)]) {
+                assert.ok(!avoid.some((b) => overlaps(cellBox(g, x, y), b)), `${where}: célula (${x}, ${y}) sob um botão`);
+              }
+            }
+          }
+          // a entrada continua do lado oposto ao dela (acima dos botões) e a porta em cima, do lado dela
+          assert.equal(g.entry.x, 0, `${where}: entrada em ${JSON.stringify(g.entry)}`);
+          assert.ok(g.entry.y >= g.rows / 2, `${where}: entrada em ${JSON.stringify(g.entry)}`);
+          assert.deepEqual(g.exit, { x: g.cols - 1, y: 0 }, where);
+          const events = [...walk(g, g.key), ...walk(g, g.exit)];
+          assert.equal(g.phase, 'won', `${where}: não terminou`);
+          assert.deepEqual(events.filter((e) => e === 'key' || e === 'win'), ['key', 'win']);
+          assert.equal(g.moves, g.shortest);
+        }
+      }
     }
   });
 });

@@ -103,6 +103,8 @@ export type Game = {
   score: number;
   /** Melhor reação da partida, em segundos. */
   bestReaction: number | null;
+  /** Todas as reações medidas na partida (s), para a média da telemetria. */
+  reactions: number[];
   /** Tempo total de jogo: anima a barra da espera sem dizer nada sobre o sinal. */
   time: number;
   events: EngineEvent[];
@@ -126,6 +128,7 @@ export function createGame(): Game {
     lives: RULES.lives,
     score: 0,
     bestReaction: null,
+    reactions: [],
     time: 0,
     events: [],
   };
@@ -193,7 +196,11 @@ export function togglePause(g: Game, rng: () => number = Math.random) {
 
 function measured(g: Game, reaction: number) {
   g.bestReaction = g.bestReaction === null ? reaction : Math.min(g.bestReaction, reaction);
+  g.reactions.push(reaction);
 }
+
+/** Reação média da partida (s), ou null se nada foi medido. */
+export const averageReaction = (g: Game) => (g.reactions.length > 0 ? g.reactions.reduce((a, r) => a + r, 0) / g.reactions.length : null);
 
 function settle(g: Game, outcome: Outcome, you: number | null, earlyBy: number | null) {
   const won = outcome === 'won';
@@ -323,4 +330,12 @@ export function duelLayout(free: { x: number; width: number }, height: number, h
   const room = Math.max(0, height - top - BOTTOM);
   const row = (share: number, before: number): Box => ({ x, y: top + room * before, width, height: room * share });
   return { score: row(0.16, 0), state: row(0.46, 0.16), bar: row(0.2, 0.62), trigger: row(0.18, 0.82) };
+}
+
+/**
+ * A coluna na tela do portal: nas telas deitadas, no espaço livre ao lado dela; nas em pé
+ * (ela embaixo, à direita), na largura toda, acima dela.
+ */
+export function duelLayoutOn(width: number, height: number, her: Box, free: { x: number; width: number }, hud: Box): DuelLayout {
+  return height > width && her.y > hud.y + hud.height ? duelLayout({ x: 0, width }, her.y, hud) : duelLayout(free, height, hud);
 }

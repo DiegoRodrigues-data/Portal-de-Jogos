@@ -4,7 +4,7 @@ import { describe, it } from 'vitest';
 
 import { arenaLayout, Box, herBody } from '../shared/layout';
 import { mulberry32 } from '../shared/random';
-import { cellX, cellY, createGame, Dir, DIRS, distancesFrom, FREE, Game, HER, HUD, idx, neighbor, rate, resizeGame, RULES, startMatch, step, togglePause, turn } from './engine';
+import { aboveButtons, cellX, cellY, createGame, Dir, DIRS, distancesFrom, FREE, Game, HER, HUD, idx, neighbor, rate, resizeGame, RULES, startMatch, step, togglePause, turn } from './engine';
 
 const SCREENS = [
   { name: '1920×1050, ela à direita', width: 1920, height: 1050, her: { x: 1540, y: 525, width: 360, height: 525 } },
@@ -650,5 +650,27 @@ describe('Serpente Orbital', () => {
       }
     }
     assert.ok(golds >= SCREENS.length, `só ${golds} douradas em ${SCREENS.length * 3} partidas`);
+  });
+  describe('Serpente Orbital nas telas do portal', () => {
+    // só deitado: em pé (18 colunas no celular) o motor chega a pôr comida onde a cabeça não alcança
+    it('em toda tela deitada (com e sem a faixa dos botões de toque), o piloto automático come 40 sem bater', async () => {
+      const { LANDSCAPE_SCREENS } = await import('../shared/screens');
+      for (const s of LANDSCAPE_SCREENS) {
+        const l = arenaLayout(s.width, s.height, s.her);
+        // botões do tamanho máximo com a área reduzida do celular deitado (o pior caso)
+        for (const height of [l.arena.height, aboveButtons(l.arena.height, 390 / 640)]) {
+          const where = `${s.name} (altura ${Math.round(height)})`;
+          for (let seed = 1; seed <= 3; seed++) {
+            const g = createGame(l.arena.width, height, herBody(l.her), l.hudBox);
+            startMatch(g, mulberry32(seed));
+            assert.ok(g.rows * g.ch <= height + 1e-6, `${where}: grade passa da área`);
+            assert.ok(g.freeTotal > g.cols * g.rows * 0.5, `${where}: só ${g.freeTotal} células livres`);
+            autopilot(g, mulberry32(seed * 13), 40);
+            assert.ok(g.eaten >= 40, `${where} semente ${seed}: comeu só ${g.eaten} (batida ${g.crash})`);
+            assert.equal(g.crash, null, `${where}: bateu`);
+          }
+        }
+      }
+    });
   });
 });

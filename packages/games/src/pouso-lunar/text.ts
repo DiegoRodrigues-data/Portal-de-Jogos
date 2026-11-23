@@ -9,6 +9,8 @@ export type PousoText = {
   limits: (vy: number, vx: number, tilt: number) => string;
   /** Tecla do propulsor (o "acelerar" comum não serve aqui). */
   keyThrust: string;
+  /** Como jogar no toque (no lugar da lista de teclas). */
+  touchHelp: string;
   noRecord: string;
   recordLevel1: (time: string) => string;
   landed: string;
@@ -57,6 +59,7 @@ export const TEXT: Localized<PousoText> = {
       `Pouse a cápsula na plataforma amarela, devagar e reta, no menor tempo, sem bater em ${name}. O combustível só gasta com o propulsor ligado. Cada pouso leva a um nível com plataforma mais estreita e menos combustível; uma queda volta ao nível 1.`,
     limits: (vy, vx, tilt) => `Pouso bom: descida até ${vy} m/s, lateral até ${vx} m/s, inclinação até ${tilt}°. As patas ficam verdes quando dá.`,
     keyThrust: 'W / ↑  propulsor',
+    touchHelp: '◀ ▶ giram a cápsula e ▲ liga o propulsor (segure).',
     noRecord: 'Ainda sem recorde.',
     recordLevel1: (time) => `Recorde (nível 1): ${time}`,
     landed: 'Pousou!',
@@ -107,6 +110,7 @@ export const TEXT: Localized<PousoText> = {
       `Land the capsule on the yellow pad, slow and level, as fast as you can, without hitting ${name}. Fuel only burns while the thruster is on. Each landing leads to a level with a narrower pad and less fuel; a crash sends you back to level 1.`,
     limits: (vy, vx, tilt) => `Good landing: descent up to ${vy} m/s, sideways up to ${vx} m/s, tilt up to ${tilt}°. The legs turn green when it's safe.`,
     keyThrust: 'W / ↑  thruster',
+    touchHelp: '◀ ▶ turn the capsule and ▲ fires the thruster (hold it).',
     noRecord: 'No record yet.',
     recordLevel1: (time) => `Record (level 1): ${time}`,
     landed: 'Landed!',
@@ -158,6 +162,7 @@ export const TEXT: Localized<PousoText> = {
     limits: (vy, vx, tilt) =>
       `Buen aterrizaje: descenso hasta ${vy} m/s, lateral hasta ${vx} m/s, inclinación hasta ${tilt}°. Las patas se ponen verdes cuando se puede.`,
     keyThrust: 'W / ↑  propulsor',
+    touchHelp: '◀ ▶ giran la cápsula y ▲ enciende el propulsor (mantenlo).',
     noRecord: 'Todavía sin récord.',
     recordLevel1: (time) => `Récord (nivel 1): ${time}`,
     landed: '¡Aterrizó!',

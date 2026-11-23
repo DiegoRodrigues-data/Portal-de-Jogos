@@ -1,8 +1,10 @@
 // Pega-Presente: ela arremessa, você apanha na cesta. As regras estão em engine.ts, o
-// desenho em render.ts; aqui ficam o laço, o teclado e os painéis.
+// desenho em render.ts; aqui ficam o laço, o teclado, o toque e os painéis. No toque (ou
+// com o botão do mouse), a cesta vai até onde o dedo está, pela mesma física das setas.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from '../shared/ui';
 
+import { isTouch, localPoint, renderRatio } from '../core/device';
 import { mapLocalized } from '../core/i18n';
 import { useLang } from '../core/lang';
 import { Sfx } from '../shared/audio/player';
@@ -13,7 +15,7 @@ import { loadBest, saveBest, useFrameLoop, useGameKeys } from '../shared/loop';
 import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
 import { COMMON } from '../shared/text';
 import type { MiniGame, MiniGameProps } from '../types';
-import { createGame, EngineEvent, Game, Input, Phase, resizeGame, RULES, startMatch, step, togglePause } from './engine';
+import { createGame, EngineEvent, Game, Input, Phase, resizeGame, RULES, startMatch, steerTo, step, togglePause } from './engine';
 import { draw } from './render';
 import { TEXT } from './text';
 
@@ -32,7 +34,7 @@ const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = {
 
 type Result = { score: number; level: number; caught: number; combo: number; record: boolean };
 
-function PegaPresente({ width, height, character, characterName, onEvent, onLook, onExit, onGesture }: MiniGameProps) {
+function PegaPresente({ width, height, character, characterName, onEvent, onPhase, onLook, onExit, onGesture }: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
@@ -44,6 +46,9 @@ function PegaPresente({ width, height, character, characterName, onEvent, onLook
   game.current ??= createGame(layout.arena.width, layout.arena.height, body, layout.hudBox);
   const stars = useRef(makeStars(140));
   const input = useRef<Input>({ left: false, right: false });
+  // para onde o dedo mandou a cesta (coordenadas da arena); null com as setas
+  const target = useRef<number | null>(null);
+  const finger = useRef<number | null>(null);
   const best = useRef(loadBest(BEST_KEY));
   const [phase, setPhase] = useState<Phase>('start');
   const audio = useGameAudio('corrida', phase, onEvent, SOUNDS);
@@ -53,17 +58,22 @@ function PegaPresente({ width, height, character, characterName, onEvent, onLook
     resizeGame(game.current!, layout.arena.width, layout.arena.height, body, layout.hudBox);
     const c = canvas.current;
     if (c) {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = renderRatio();
       c.width = Math.round(width * dpr);
       c.height = Math.round(height * dpr);
     }
   }, [width, height, layout, body]);
 
+  useEffect(() => onPhase?.(phase), [phase, onPhase]);
+
   const start = useCallback(() => {
     const g = game.current!;
     startMatch(g);
+    target.current = null;
+    finger.current = null;
     setPhase(g.phase);
-  }, []);
+    onEvent('start', { mode: MODE, score: 0 });
+  }, [onEvent]);
 
   useGameKeys<Input>(
     HELD,
@@ -115,7 +125,7 @@ function PegaPresente({ width, height, character, characterName, onEvent, onLook
           saveBest(BEST_KEY, g.score);
         }
         setResult({ score: g.score, level: g.level, caught: g.caught, combo: g.bestCombo, record });
-        audio.onEvent(record ? 'record' : 'over', info);
+        audio.onEvent(record ? 'record' : 'over', { ...info, metrics: { level: g.level, caught: g.caught, bestCombo: g.bestCombo } });
         break;
       }
     }
@@ -123,7 +133,18 @@ function PegaPresente({ width, height, character, characterName, onEvent, onLook
 
   useFrameLoop((dt) => {
     const g = game.current!;
-    step(g, input.current, dt);
+    let move = input.current;
+    if (move.left || move.right) {
+      // as setas mandam: esquece o dedo
+      target.current = null;
+    } else if (target.current !== null) {
+      move = steerTo(g, target.current);
+      if (finger.current === null && !move.left && !move.right && g.basketV === 0) {
+        // tocou e soltou: a cesta chegou
+        target.current = null;
+      }
+    }
+    step(g, move, dt);
     for (const e of g.events) {
       audio.engine(e.kind);
       handle(e);
@@ -150,9 +171,35 @@ function PegaPresente({ width, height, character, characterName, onEvent, onLook
     }
   });
 
+  const aim = (e: { clientX: number; clientY: number; currentTarget: Element }) => {
+    const x = localPoint(e, width, height).x - layout.arena.x;
+    finger.current = x;
+    target.current = x;
+  };
+
   return (
     <View style={StyleSheet.absoluteFill}>
-      <canvas ref={canvas} style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'none' : 'default' }} />
+      <canvas
+        ref={canvas}
+        onPointerDown={(e) => {
+          if (e.button === 0) {
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+            aim(e);
+          }
+        }}
+        onPointerMove={(e) => {
+          if (finger.current !== null) {
+            aim(e);
+          }
+        }}
+        onPointerUp={() => {
+          finger.current = null;
+        }}
+        onPointerCancel={() => {
+          finger.current = null;
+        }}
+        style={{ position: 'absolute', left: 0, top: 0, width, height, touchAction: 'none', cursor: phase === 'playing' ? 'none' : 'default' }}
+      />
       {phase !== 'playing' && (
         <Panel width={width} herX={herX}>
           {phase === 'start' && (
@@ -160,7 +207,7 @@ function PegaPresente({ width, height, character, characterName, onEvent, onLook
               <Text style={panel.title}>{t.name}</Text>
               <Text style={panel.body}>{t.goal(characterName, RULES.lives)}</Text>
               <Text style={panel.hint}>{t.legend(RULES.giftPoints, RULES.starPoints)}</Text>
-              <Keys lines={[common.keys.move, common.keys.pause]} />
+              {isTouch() ? <Text style={panel.hint}>{t.touch}</Text> : <Keys lines={[t.keys.move, common.keys.pause]} />}
               <Text style={panel.hint}>{best.current > 0 ? common.record(best.current) : t.noRecord}</Text>
               <PanelButtons primary={common.startEnter} onPrimary={start} onExit={onExit} />
             </>
@@ -191,4 +238,7 @@ export const pegaPresente: MiniGame = {
   id: 'pega-presente',
   name: mapLocalized(TEXT, (t) => t.name),
   Component: PegaPresente,
+  // a cesta segue o dedo na tela (sem botões: os do canto cobririam a cesta); deitado, o vão
+  // livre ao lado dela é largo
+  orientation: 'landscape',
 };

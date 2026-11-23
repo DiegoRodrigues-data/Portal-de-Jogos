@@ -1,22 +1,25 @@
 // Labirinto Cronometrado: pegue a chave e saia do labirinto no menor tempo. O
-// labirinto cobre a área de trabalho inteira e contorna ela e o placar. O labirinto,
+// labirinto cobre a tela inteira e contorna a Lumi, o placar e, no toque, os botões dos
+// cantos de baixo (também dá para andar arrastando o dedo). O labirinto,
 // o movimento e o cronômetro estão em engine.ts, o desenho em render.ts; aqui ficam o
 // laço, o teclado, o layout imersivo (shared/layout, `arenaLayout`) e os painéis
 // (início, pausa, fim). O estado do jogo vive numa ref e o React só re-renderiza
 // quando a fase ou o nível mudam.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { PointerEvent as ReactPointerEvent, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from '../shared/ui';
 
 import type { GameEvent } from '../core/signals';
 import { mapLocalized } from '../core/i18n';
+import { isTouch, localPoint, renderRatio } from '../core/device';
 import { useLang } from '../core/lang';
 import { makeStars } from '../shared/draw';
 import { arenaLayout } from '../shared/layout';
 import { loadResults, recordResult, useFrameLoop, useGameKeys } from '../shared/loop';
 import { Sfx, useGameAudio } from '../shared/audio/useGameAudio';
-import { Keys, Panel, panel, PanelAction, PanelButtons } from '../shared/Panel';
+import { HostScaleContext, Keys, Panel, panel, PanelAction, PanelButtons } from '../shared/Panel';
 import { formatTime, newSeed } from '../shared/random';
 import { COMMON } from '../shared/text';
+import { TOUCH } from '../host/TouchControls';
 import type { MiniGame, MiniGameProps } from '../types';
 import {
   atMaxRows,
@@ -35,6 +38,7 @@ import {
   startMatch,
   step,
   togglePause,
+  touchCorners,
 } from './engine';
 import { draw } from './render';
 import { TEXT } from './text';
@@ -63,7 +67,7 @@ type Result = { time: number; moves: number; shortest: number; record: boolean; 
 // efeitos sonoros dos eventos do motor (a música e as vinhetas vêm de useGameAudio)
 const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { go: 'largada', step: 'passo', key: 'coleta', locked: 'trava' };
 
-function LabirintoCronometrado({ width, height, character, characterName, onEvent, onLook, onExit }: MiniGameProps) {
+function LabirintoCronometrado({ width, height, character, characterName, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
@@ -71,9 +75,15 @@ function LabirintoCronometrado({ width, height, character, characterName, onEven
   const [rows, setRows] = useState<number>(RULES.rows.start);
   // a tela inteira é o jogo; ela e o placar, em coordenadas da arena, ficam fora do labirinto
   const layout = useMemo(() => arenaLayout(width, height, character), [width, height, character]);
+  // no toque, o labirinto contorna também os botões dos cantos de baixo (senão cobririam a entrada)
+  const scale = useContext(HostScaleContext);
+  const avoid = useMemo(
+    () => (isTouch() ? touchCorners(width, height, scale).map((b) => ({ ...b, x: b.x - layout.arena.x, y: b.y - layout.arena.y })) : []),
+    [width, height, scale, layout],
+  );
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const game = useRef<Game | null>(null);
-  game.current ??= createGame(layout.arena.width, layout.arena.height, layout.her, layout.hudBox, rows);
+  game.current ??= createGame(layout.arena.width, layout.arena.height, layout.her, layout.hudBox, rows, avoid);
   const input = useRef<Input>({ ...NO_INPUT });
   const stars = useRef(makeStars(140));
   const best = useRef(loadResults(resultsKey(rows)).best);
@@ -85,29 +95,32 @@ function LabirintoCronometrado({ width, height, character, characterName, onEven
 
   // a janela cresce depois de o jogo montar: acompanha o tamanho dela e onde ela está
   useEffect(() => {
-    resizeGame(game.current!, layout.arena.width, layout.arena.height, layout.her, layout.hudBox);
-  }, [layout]);
+    resizeGame(game.current!, layout.arena.width, layout.arena.height, layout.her, layout.hudBox, avoid);
+  }, [layout, avoid]);
   useEffect(() => {
     const c = canvas.current;
     if (c) {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = renderRatio();
       c.width = Math.round(width * dpr);
       c.height = Math.round(height * dpr);
     }
   }, [width, height]);
 
+  // 'won' é fim de partida para a telemetria (como 'over')
+  useEffect(() => onPhase?.(phase === 'won' ? 'over' : phase), [phase, onPhase]);
+
   const begin = useCallback(
     (seed: number, n: number) => {
       const g = game.current!;
       // a grade sai do layout atual (tamanho da tela e lugar dela)
-      resizeGame(g, layout.arena.width, layout.arena.height, layout.her, layout.hudBox);
+      resizeGame(g, layout.arena.width, layout.arena.height, layout.her, layout.hudBox, avoid);
       startMatch(g, seed, n);
       best.current = loadResults(resultsKey(n)).best;
       input.current = { ...NO_INPUT };
       setRows(n);
       setPhase(g.phase);
     },
-    [layout],
+    [layout, avoid],
   );
 
   const newMaze = () => begin(newSeed(), game.current!.rows);
@@ -149,7 +162,10 @@ function LabirintoCronometrado({ width, height, character, characterName, onEven
     },
   );
 
-  const report = (event: GameEvent, result?: string) => audio.onEvent(event, { mode: MODE, score: levelOf(game.current!.rows), result });
+  const report = (event: GameEvent, result?: string, metrics?: Record<string, number>) =>
+    audio.onEvent(event, { mode: MODE, score: levelOf(game.current!.rows), result, metrics });
+  // passos dados contra o menor caminho (chave + saída): quanto se perdeu no labirinto
+  const metricsOf = (g: Game) => ({ level: levelOf(g.rows), rows: g.rows, moves: g.moves, shortest: g.shortest });
   const handle = (e: EngineEvent) => {
     const g = game.current!;
     switch (e.kind) {
@@ -164,15 +180,19 @@ function LabirintoCronometrado({ width, height, character, characterName, onEven
         const { results, record } = recordResult(resultsKey(g.rows), e.time, true);
         best.current = results.best;
         setResult({ time: e.time, moves: g.moves, shortest: g.shortest, record, best: results.best, recent: results.recent });
-        report(record ? 'record' : 'win', formatTime(e.time));
+        report(record ? 'record' : 'win', formatTime(e.time), metricsOf(g));
         break;
       }
       case 'over':
         setResult({ time: g.time, moves: g.moves, shortest: g.shortest, record: false, best: best.current, recent: [] });
-        report('over', formatTime(g.time));
+        report('over', formatTime(g.time), metricsOf(g));
+        break;
+      case 'locked':
+        // chegou na porta sem a chave
+        report('missed');
         break;
       default:
-      // 'go', 'step' e 'locked' só têm desenho e som
+      // 'go' e 'step' só têm desenho e som
     }
   };
 
@@ -201,6 +221,24 @@ function LabirintoCronometrado({ width, height, character, characterName, onEven
     }
   });
 
+  // arrastar o dedo (ou o mouse apertado) pelo labirinto: um passo a cada ~meia célula arrastada
+  const drag = useRef<{ x: number; y: number } | null>(null);
+  const onDrag = (e: ReactPointerEvent<HTMLCanvasElement>) => {
+    const g = game.current!;
+    const from = drag.current;
+    if (!from || g.phase !== 'playing') {
+      return;
+    }
+    const p = localPoint(e, width, height);
+    const dx = p.x - from.x;
+    const dy = p.y - from.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < Math.max(14, g.cell * 0.55)) {
+      return;
+    }
+    nudge(g, Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : dy > 0 ? 2 : 0);
+    drag.current = p;
+  };
+
   const ended: PanelAction[] = [];
   if (canGrow) {
     ended.push({ label: t.nextLevel, onPress: nextLevel });
@@ -210,7 +248,17 @@ function LabirintoCronometrado({ width, height, character, characterName, onEven
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <canvas ref={canvas} style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: playing ? 'none' : 'default' }} />
+      <canvas
+        ref={canvas}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+          drag.current = localPoint(e, width, height);
+        }}
+        onPointerMove={onDrag}
+        onPointerUp={() => (drag.current = null)}
+        onPointerCancel={() => (drag.current = null)}
+        style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: playing ? 'none' : 'default', touchAction: 'none' }}
+      />
       {!playing && (
         <Panel width={width} herX={herX}>
           {phase === 'start' && (
@@ -256,4 +304,8 @@ export const labirintoCronometrado: MiniGame = {
   id: 'labirinto-cronometrado',
   name: mapLocalized(TEXT, (t) => t.name),
   Component: LabirintoCronometrado,
+  // polegar esquerdo anda para os lados, o direito para cima e para baixo (segurar continua andando);
+  // também dá para arrastar o dedo pelo caminho
+  touch: { left: [TOUCH.left, TOUCH.right], right: [TOUCH.up, TOUCH.down] },
+  orientation: 'landscape',
 };

@@ -1,11 +1,13 @@
 // Esconde-Esconde: ela some e se esconde atrás de um dos esconderijos, e você procura
 // com uma lanterna guiada pela pista. As regras estão em engine.ts, o desenho em
-// render.ts; aqui ficam o laço, o teclado, o mouse e os painéis. Onde ela fica vem de
+// render.ts; aqui ficam o laço, o teclado, o toque/mouse e os painéis. No toque, arrastar
+// o dedo leva a lanterna e um toque rápido abre o esconderijo. Onde ela fica vem de
 // `herSpot`, conferido a cada quadro: o motor manda, e pausar ou recomeçar não pedem
 // tratamento à parte.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from '../shared/ui';
 
+import { isTouch, localPoint, renderRatio } from '../core/device';
 import { mapLocalized } from '../core/i18n';
 import { useLang } from '../core/lang';
 import { Sfx } from '../shared/audio/player';
@@ -34,12 +36,14 @@ const HELD: Record<string, keyof Input> = {
   KeyD: 'right',
 };
 const NO_INPUT: Input = { up: false, down: false, left: false, right: false };
+/** Dedo que andou mais que isto (px do jogo) arrastou a lanterna: ao soltar, não abre. */
+const TAP_SLOP = 30;
 
 type Result = { score: number; rounds: number; record: boolean };
 
 const keyOf = (at: { x: number; y: number } | null) => (at ? `${Math.round(at.x)},${Math.round(at.y)}` : 'hidden');
 
-function EscondeEsconde({ width, height, character, characterName, onEvent, onLook, onExit, onGesture, onPlaceHer }: MiniGameProps) {
+function EscondeEsconde({ width, height, character, characterName, onEvent, onPhase, onLook, onExit, onGesture, onPlaceHer }: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
@@ -50,6 +54,8 @@ function EscondeEsconde({ width, height, character, characterName, onEvent, onLo
   game.current ??= createGame(layout.arena.width, layout.arena.height, layout.her, layout.hudBox);
   const stars = useRef(makeStars(140));
   const held = useRef<Input>({ ...NO_INPUT });
+  // dedo na tela: onde tocou e se já arrastou
+  const touch = useRef<{ x: number; y: number; dragged: boolean } | null>(null);
   const best = useRef(loadBest(BEST_KEY));
   // na tela de início ela já está no lugar: só avisa quando mudar
   const placed = useRef(keyOf(herSpot(game.current)));
@@ -61,18 +67,22 @@ function EscondeEsconde({ width, height, character, characterName, onEvent, onLo
     resizeGame(game.current!, layout.arena.width, layout.arena.height, layout.her, layout.hudBox);
     const c = canvas.current;
     if (c) {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = renderRatio();
       c.width = Math.round(width * dpr);
       c.height = Math.round(height * dpr);
     }
   }, [width, height, layout]);
 
+  useEffect(() => onPhase?.(phase), [phase, onPhase]);
+
   const start = useCallback(() => {
     const g = game.current!;
     startMatch(g);
     held.current = { ...NO_INPUT };
+    touch.current = null;
     setPhase(g.phase);
-  }, []);
+    onEvent('start', { mode: MODE, score: 0 });
+  }, [onEvent]);
 
   useGameKeys<Input>(
     HELD,
@@ -119,7 +129,8 @@ function EscondeEsconde({ width, height, character, characterName, onEvent, onLo
         setResult({ score: g.score, rounds: g.rounds, record });
         // ela venceu o esconde-esconde: volta ao lugar rindo
         onGesture?.('giggle');
-        audio.onEvent(record ? 'record' : 'over', info);
+        const level = Math.floor(g.rounds / RULES.roundsPerLevel) + 1;
+        audio.onEvent(record ? 'record' : 'over', { ...info, metrics: { level, rounds: g.rounds, misses: g.misses } });
         break;
       }
     }
@@ -158,20 +169,48 @@ function EscondeEsconde({ width, height, character, characterName, onEvent, onLo
     }
   });
 
-  const aim = (e: { clientX: number; clientY: number }) => moveLamp(game.current!, e.clientX - layout.arena.x, e.clientY - layout.arena.y);
+  const aim = (e: { clientX: number; clientY: number; currentTarget: Element }) => {
+    const p = localPoint(e, width, height);
+    moveLamp(game.current!, p.x - layout.arena.x, p.y - layout.arena.y);
+    return p;
+  };
 
   return (
     <View style={StyleSheet.absoluteFill}>
       <canvas
         ref={canvas}
-        onPointerMove={aim}
-        onPointerDown={(e) => {
-          if (e.button === 0) {
+        onPointerMove={(e) => {
+          const t0 = touch.current;
+          if (e.pointerType === 'mouse') {
             aim(e);
-            openHere(game.current!);
+          } else if (t0) {
+            const p = aim(e);
+            t0.dragged ||= Math.hypot(p.x - t0.x, p.y - t0.y) > TAP_SLOP;
           }
         }}
-        style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'none' : 'default' }}
+        onPointerDown={(e) => {
+          if (e.button !== 0) {
+            return;
+          }
+          const p = aim(e);
+          if (e.pointerType === 'mouse') {
+            openHere(game.current!);
+          } else {
+            // no toque, abre ao soltar, se o dedo não arrastou a lanterna
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+            touch.current = { x: p.x, y: p.y, dragged: false };
+          }
+        }}
+        onPointerUp={() => {
+          if (touch.current && !touch.current.dragged) {
+            openHere(game.current!);
+          }
+          touch.current = null;
+        }}
+        onPointerCancel={() => {
+          touch.current = null;
+        }}
+        style={{ position: 'absolute', left: 0, top: 0, width, height, touchAction: 'none', cursor: phase === 'playing' ? 'none' : 'default' }}
       />
       {phase !== 'playing' && (
         <Panel width={width} herX={herX}>
@@ -179,7 +218,7 @@ function EscondeEsconde({ width, height, character, characterName, onEvent, onLo
             <>
               <Text style={panel.title}>{t.name}</Text>
               <Text style={panel.body}>{t.goal(characterName, RULES.wrongPenalty)}</Text>
-              <Keys lines={[t.keys.move, t.keys.open, common.keys.pause]} />
+              {isTouch() ? <Text style={panel.hint}>{t.touch}</Text> : <Keys lines={[t.keys.move, t.keys.open, common.keys.pause]} />}
               <Text style={panel.hint}>{best.current > 0 ? common.record(best.current) : t.noRecord}</Text>
               <PanelButtons primary={common.startEnter} onPrimary={start} onExit={onExit} />
             </>
@@ -212,4 +251,7 @@ export const escondeEsconde: MiniGame = {
   name: mapLocalized(TEXT, (t) => t.name),
   Component: EscondeEsconde,
   directsHer: true,
+  // arrasta a lanterna e toca no esconderijo: sem botões de toque; em pé, os esconderijos
+  // se espalham pela tela alta
+  orientation: 'any',
 };

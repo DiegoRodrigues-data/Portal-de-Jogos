@@ -85,6 +85,8 @@ export type Game = {
   /** Ela (parede) e o placar, em pixels da arena. */
   her: Box;
   hud: Box;
+  /** Botões de toque por cima da arena (celular/tablet): nenhuma letra nasce embaixo deles. */
+  controls: Box[];
   course: Course;
   points: Checkpoint[];
   obstacles: Obstacle[];
@@ -229,12 +231,12 @@ export function normalizeBox(b: Box, width: number, height: number, pad = 0): NB
   return { x: (b.x - pad) / width, y: (b.y - pad) / height, w: (b.width + 2 * pad) / width, h: (b.height + 2 * pad) / height };
 }
 
-/** Áreas proibidas de uma arena: `avoid` (ela com folga e o placar) e `walls` (ela, que o corredor não cruza). */
+/** Áreas proibidas de uma arena: `avoid` (ela com folga, o placar e os botões de toque) e `walls` (ela, que o corredor não cruza). */
 export type Zones = { avoid: NBox[]; walls: NBox[] };
 
-export function zonesFor(width: number, height: number, her: Box, hud: Box): Zones {
+export function zonesFor(width: number, height: number, her: Box, hud: Box, controls: Box[] = []): Zones {
   const herBox = normalizeBox(her, width, height, RULES.herPad);
-  return { avoid: [herBox, normalizeBox(hud, width, height)], walls: [herBox] };
+  return { avoid: [herBox, normalizeBox(hud, width, height), ...controls.map((c) => normalizeBox(c, width, height))], walls: [herBox] };
 }
 
 // Sequência de pontos: consecutivos a `minStep`, todos a `minApart` uns dos outros,
@@ -340,8 +342,8 @@ function place(g: Game) {
   }
 }
 
-/** `her` e `hud` em pixels da arena (shared/layout.ts: `her`, `hudBox`). */
-export function createGame(width: number, height: number, her: Box, hud: Box): Game {
+/** `her` e `hud` em pixels da arena (shared/layout.ts: `her`, `hudBox`); `controls`, os botões de toque. */
+export function createGame(width: number, height: number, her: Box, hud: Box, controls: Box[] = []): Game {
   return {
     phase: 'start',
     resumeTo: 'playing',
@@ -350,6 +352,7 @@ export function createGame(width: number, height: number, her: Box, hud: Box): G
     unit: Math.min(width, height),
     her,
     hud,
+    controls,
     course: { seed: 0, points: [], obstacles: [] },
     points: [],
     obstacles: [],
@@ -371,7 +374,7 @@ export function createGame(width: number, height: number, her: Box, hud: Box): G
 }
 
 /** A arena mudou de tamanho (ou ela de lugar): o percurso é reconvertido e o foguete vai junto, na mesma proporção. */
-export function resizeGame(g: Game, width: number, height: number, her: Box, hud: Box) {
+export function resizeGame(g: Game, width: number, height: number, her: Box, hud: Box, controls: Box[] = g.controls) {
   const sx = g.width > 0 ? width / g.width : 1;
   const sy = g.height > 0 ? height / g.height : 1;
   g.ship.x = Math.min(Math.max(g.ship.x * sx, RULES.shipRadius), width - RULES.shipRadius);
@@ -381,6 +384,7 @@ export function resizeGame(g: Game, width: number, height: number, her: Box, hud
   g.unit = Math.min(width, height);
   g.her = her;
   g.hud = hud;
+  g.controls = controls;
   place(g);
 }
 
@@ -391,7 +395,7 @@ export function captureRadius(g: Game) {
 
 /** Começa uma corrida no percurso da semente (neste layout): foguete em A, apontando para B, e a contagem 3-2-1. */
 export function startMatch(g: Game, seed: number) {
-  g.course = generateCourse(seed, zonesFor(g.width, g.height, g.her, g.hud));
+  g.course = generateCourse(seed, zonesFor(g.width, g.height, g.her, g.hud, g.controls));
   g.obstacles = g.course.obstacles.map((o) => ({ ...o, px: 0, py: 0, radius: 0, spin: o.x * 7 }));
   place(g);
   g.phase = 'countdown';

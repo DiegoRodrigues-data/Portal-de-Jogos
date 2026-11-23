@@ -1,13 +1,15 @@
 // Lançamento Orbital: leve o foguete de dois estágios da plataforma até a órbita
 // alvo antes que o combustível acabe. A física e as regras estão em engine.ts, o
 // desenho em render.ts; aqui ficam o laço, o teclado, a semente, o recorde por nível
-// e os painéis (início, pausa, fim). O estado do jogo vive numa ref e o React só
+// e os painéis (início, pausa, fim). No toque: ◀ ▶ inclinam, ▲ é o propulsor e ✂
+// separa o estágio. O estado do jogo vive numa ref e o React só
 // re-renderiza quando a fase muda.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from '../shared/ui';
 
 import type { GameEvent } from '../core/signals';
 import { mapLocalized } from '../core/i18n';
+import { isTouch, renderRatio } from '../core/device';
 import { useLang } from '../core/lang';
 import { makeStars } from '../shared/draw';
 import { arenaLayout } from '../shared/layout';
@@ -16,6 +18,7 @@ import { Sfx, useGameAudio } from '../shared/audio/useGameAudio';
 import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
 import { formatTime, newSeed } from '../shared/random';
 import { COMMON } from '../shared/text';
+import { TOUCH } from '../host/TouchControls';
 import type { MiniGame, MiniGameProps } from '../types';
 import {
   createGame,
@@ -35,7 +38,7 @@ import {
   usableFuel,
 } from './engine';
 import { draw } from './render';
-import { TEXT } from './text';
+import { LancamentoText, TEXT } from './text';
 
 const MODE = 'launch';
 const resultsKey = (level: number) => `lancamento-orbital:nivel-${level}`;
@@ -68,9 +71,11 @@ type Result = {
 // efeitos sonoros dos eventos do motor (a música e as vinhetas vêm de useGameAudio)
 const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { launch: 'largada', separate: 'estouro', over: 'explosao' };
 
-function LancamentoOrbital({ width, height, character, onEvent, onLook, onExit }: MiniGameProps) {
+function LancamentoOrbital({ width, height, character, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
   const lang = useLang();
-  const t = TEXT[lang];
+  const touch = isTouch();
+  // no toque, o aviso de separar fala do botão ✂
+  const t: LancamentoText = touch ? { ...TEXT[lang], separateHint: TEXT[lang].separateHintTouch } : TEXT[lang];
   const common = COMMON[lang];
   const herX = character.x + character.width / 2;
   // a tela inteira é o céu; o foguete voa na faixa livre dela, longe do placar
@@ -95,22 +100,29 @@ function LancamentoOrbital({ width, height, character, onEvent, onLook, onExit }
     resizeGame(game.current!, layout.arena.width, layout.arena.height, scene);
     const c = canvas.current;
     if (c) {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = renderRatio();
       c.width = Math.round(width * dpr);
       c.height = Math.round(height * dpr);
     }
   }, [width, height, layout, scene]);
 
-  /** Lança com a semente e o nível dados (Repetir usa a mesma semente). */
-  const launch = useCallback((seed: number, lvl: number) => {
-    const g = game.current!;
-    levelUpNext.current = lvl > level.current;
-    level.current = lvl;
-    best.current = loadResults(resultsKey(lvl)).best;
-    startMatch(g, seed, lvl);
-    input.current = { ...NO_INPUT };
-    setPhase(g.phase);
-  }, []);
+  // 'won' é um fim de partida para a telemetria (a vitória já foi avisada por 'win')
+  useEffect(() => onPhase?.(phase === 'won' ? 'over' : phase), [phase, onPhase]);
+
+  /** Lança com a semente e o nível dados (Repetir usa a mesma semente). Cada lançamento é uma partida. */
+  const launch = useCallback(
+    (seed: number, lvl: number) => {
+      const g = game.current!;
+      levelUpNext.current = lvl > level.current;
+      level.current = lvl;
+      best.current = loadResults(resultsKey(lvl)).best;
+      startMatch(g, seed, lvl);
+      input.current = { ...NO_INPUT };
+      setPhase(g.phase);
+      onEvent('start', { mode: MODE, score: lvl });
+    },
+    [onEvent],
+  );
   const fresh = useCallback(() => launch(newSeed(), level.current), [launch]);
   const repeat = useCallback(() => launch(game.current!.seed, level.current), [launch]);
   const next = useCallback(() => launch(newSeed(), level.current + 1), [launch]);
@@ -152,7 +164,10 @@ function LancamentoOrbital({ width, height, character, onEvent, onLook, onExit }
     const base = { level: g.target.level, fuel, fuelShare: fuel / given, maxAlt: g.maxAlt, targetAlt: g.target.targetAlt };
     switch (e.kind) {
       case 'start':
-        report(levelUpNext.current ? 'levelUp' : 'start');
+        // o 'start' já foi avisado em launch(); aqui só o nível novo (vinheta e alegria dela)
+        if (levelUpNext.current) {
+          report('levelUp');
+        }
         levelUpNext.current = false;
         break;
       case 'separate':
@@ -162,12 +177,29 @@ function LancamentoOrbital({ width, height, character, onEvent, onLook, onExit }
         const { results, record } = recordResult(resultsKey(g.target.level), e.time, true);
         best.current = results.best;
         setResult({ ...base, won: true, time: e.time, reason: null, record, results });
-        report(record ? 'record' : 'win', formatTime(e.time));
+        audio.onEvent(record ? 'record' : 'win', {
+          mode: MODE,
+          score: g.target.level,
+          result: formatTime(e.time),
+          metrics: { level: g.target.level, fuelLeft: Math.round(base.fuelShare * 100), maxAltKm: Math.round(g.maxAlt / 100) / 10 },
+        });
         break;
       }
       case 'over':
         setResult({ ...base, won: false, time: g.time, reason: e.reason, record: false, results: loadResults(resultsKey(g.target.level)) });
-        report('over', t.reasonShort[e.reason]);
+        audio.onEvent('over', {
+          mode: MODE,
+          score: g.target.level,
+          result: t.reasonShort[e.reason],
+          metrics: {
+            level: g.target.level,
+            fuelLeft: Math.round(base.fuelShare * 100),
+            maxAltKm: Math.round(g.maxAlt / 100) / 10,
+            // quanto do caminho até a órbita fez (%)
+            progress: Math.round((100 * Math.min(g.maxAlt, g.target.targetAlt)) / g.target.targetAlt),
+            seconds: Math.round(g.time),
+          },
+        });
         break;
       default:
         break;
@@ -212,7 +244,7 @@ function LancamentoOrbital({ width, height, character, onEvent, onLook, onExit }
             <>
               <Text style={panel.title}>{t.name}</Text>
               <Text style={panel.body}>{t.goal}</Text>
-              <Keys lines={[...t.keys, common.keys.pause]} />
+              {touch ? <Text style={panel.hint}>{t.touchHelp}</Text> : <Keys lines={[...t.keys, common.keys.pause]} />}
               <Text style={panel.hint}>{firstBest !== null ? t.firstBest(formatTime(firstBest)) : t.noRecord}</Text>
               <PanelButtons primary={t.launch} onPrimary={fresh} onExit={onExit} />
             </>
@@ -278,4 +310,10 @@ export const lancamentoOrbital: MiniGame = {
   id: 'lancamento-orbital',
   name: mapLocalized(TEXT, (t) => t.name),
   Component: LancamentoOrbital,
+  // polegar esquerdo inclina; o direito separa o estágio (✂, um toque) e segura o propulsor
+  touch: {
+    left: [TOUCH.left, TOUCH.right],
+    right: [{ code: 'Space', label: '✂', color: 'rgba(240, 140, 0, 0.7)' }, TOUCH.up],
+  },
+  orientation: 'landscape',
 };

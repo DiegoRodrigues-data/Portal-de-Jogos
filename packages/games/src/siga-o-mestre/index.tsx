@@ -1,9 +1,10 @@
 // Siga o Mestre: ela faz uma sequência de gestos (os do rig, de verdade), cada um
 // ligado a uma seta, e você repete. As regras estão em engine.ts, o desenho em
-// render.ts; aqui ficam o laço, o teclado, o mouse e os painéis.
+// render.ts; aqui ficam o laço, o teclado, o toque/mouse nos botões e os painéis.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from '../shared/ui';
 
+import { isTouch, localPoint, renderRatio } from '../core/device';
 import { mapLocalized } from '../core/i18n';
 import { useLang } from '../core/lang';
 import type { Gesture } from '../core/mascot';
@@ -15,7 +16,7 @@ import { loadBest, saveBest, useFrameLoop, useGameKeys } from '../shared/loop';
 import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
 import { COMMON } from '../shared/text';
 import type { MiniGame, MiniGameProps } from '../types';
-import { createGame, EngineEvent, Game, Pad, padBoxes, PADS, Phase, press, RULES, startMatch, step, togglePause } from './engine';
+import { createGame, EngineEvent, Game, Pad, padAt, padBoxes, padSpan, Phase, press, RULES, startMatch, step, togglePause } from './engine';
 import { draw } from './render';
 import { TEXT } from './text';
 
@@ -30,12 +31,14 @@ const NO_HELD = {};
 
 type Result = { score: number; rounds: number; level: number; record: boolean };
 
-function SigaOMestre({ width, height, character, characterName, onEvent, onLook, onExit, onGesture }: MiniGameProps) {
+function SigaOMestre({ width, height, character, characterName, onEvent, onPhase, onLook, onExit, onGesture }: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
   const herX = character.x + character.width / 2;
   const layout = useMemo(() => arenaLayout(width, height, character), [width, height, character]);
+  // em pé, os botões usam a largura toda acima dela
+  const span = useMemo(() => padSpan(layout.arena.width, height, layout.her, layout.free), [layout, height]);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const game = useRef<Game | null>(null);
   game.current ??= createGame();
@@ -49,17 +52,20 @@ function SigaOMestre({ width, height, character, characterName, onEvent, onLook,
   useEffect(() => {
     const c = canvas.current;
     if (c) {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = renderRatio();
       c.width = Math.round(width * dpr);
       c.height = Math.round(height * dpr);
     }
   }, [width, height]);
 
+  useEffect(() => onPhase?.(phase), [phase, onPhase]);
+
   const start = useCallback(() => {
     const g = game.current!;
     startMatch(g);
     setPhase(g.phase);
-  }, []);
+    onEvent('start', { mode: MODE, score: 0 });
+  }, [onEvent]);
 
   useGameKeys(
     NO_HELD,
@@ -114,7 +120,9 @@ function SigaOMestre({ width, height, character, characterName, onEvent, onLook,
           saveBest(BEST_KEY, g.score);
         }
         setResult({ score: g.score, rounds: g.rounds, level: g.level, record });
-        audio.onEvent(record ? 'record' : 'over', info);
+        // maior sequência repetida inteira (a primeira tem RULES.startLength gestos)
+        const longest = g.rounds > 0 ? RULES.startLength + g.rounds - 1 : 0;
+        audio.onEvent(record ? 'record' : 'over', { ...info, metrics: { level: g.level, rounds: g.rounds, longest } });
         break;
       }
     }
@@ -134,22 +142,21 @@ function SigaOMestre({ width, height, character, characterName, onEvent, onLook,
     if (ctx) {
       const dpr = canvas.current!.width / width;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      draw(ctx, g, { stars: stars.current, best: best.current, width, height, layout, t, common });
+      draw(ctx, g, { stars: stars.current, best: best.current, width, height, layout, span, t, common });
     }
     // na sua vez ela olha para os botões
     if (g.phase === 'playing' && g.stage === 'input') {
-      onLook?.(layout.arena.x + layout.free.x + layout.free.width / 2, height * 0.54);
+      onLook?.(layout.arena.x + span.x + span.width / 2, height * 0.54);
     }
   });
 
-  const click = (e: { clientX: number; clientY: number }) => {
+  const click = (e: { clientX: number; clientY: number; currentTarget: Element }) => {
     const g = game.current!;
     if (g.phase !== 'playing') {
       return;
     }
-    const boxes = padBoxes(layout.free, height);
-    const x = e.clientX - layout.arena.x;
-    const pad = PADS.find((p) => x >= boxes[p].x && x <= boxes[p].x + boxes[p].width && e.clientY >= boxes[p].y && e.clientY <= boxes[p].y + boxes[p].height);
+    const p = localPoint(e, width, height);
+    const pad = padAt(padBoxes(span, height), p.x - layout.arena.x, p.y - layout.arena.y);
     if (pad) {
       press(g, pad);
     }
@@ -157,14 +164,14 @@ function SigaOMestre({ width, height, character, characterName, onEvent, onLook,
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <canvas ref={canvas} onPointerDown={click} style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'pointer' : 'default' }} />
+      <canvas ref={canvas} onPointerDown={click} style={{ position: 'absolute', left: 0, top: 0, width, height, touchAction: 'none', cursor: phase === 'playing' ? 'pointer' : 'default' }} />
       {phase !== 'playing' && (
         <Panel width={width} herX={herX}>
           {phase === 'start' && (
             <>
               <Text style={panel.title}>{t.name}</Text>
               <Text style={panel.body}>{t.goal(characterName, RULES.lives)}</Text>
-              <Keys lines={[t.keys.pads, common.keys.pause]} />
+              {isTouch() ? <Text style={panel.hint}>{t.touch}</Text> : <Keys lines={[t.keys.pads, common.keys.pause]} />}
               <Text style={panel.hint}>{best.current > 0 ? common.record(best.current) : t.noRecord}</Text>
               <PanelButtons primary={common.startEnter} onPrimary={start} onExit={onExit} />
             </>
@@ -196,4 +203,6 @@ export const sigaOMestre: MiniGame = {
   name: mapLocalized(TEXT, (t) => t.name),
   Component: SigaOMestre,
   directsHer: true,
+  // toca direto nos quatro botões do jogo: sem botões de toque; em pé, eles ficam acima dela
+  orientation: 'any',
 };

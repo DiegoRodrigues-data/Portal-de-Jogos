@@ -21,6 +21,7 @@ import {
   open,
   panelReady,
   pointCursor,
+  portalHoles,
   resizeGame,
   RULES,
   selectSize,
@@ -724,6 +725,74 @@ describe('Campo Minado Orbital: jogabilidade', () => {
             assert.ok(g.mine[g.exploded] === 1);
           }
         }
+      }
+    }
+  });
+});
+
+describe('Campo Minado Orbital nas telas do portal', () => {
+  const SIZES_PX: Record<string, [number, number]> = {
+    desktop: [1920, 1050],
+    notebook: [1366, 768],
+    tablet: [1024, 768],
+    celular: [844, 390],
+    'celular-retrato': [390, 844],
+    'tablet-retrato': [768, 1024],
+  };
+
+  async function portal() {
+    const { PORTAL_SCREENS, hostLayout } = await import('../shared/screens');
+    return PORTAL_SCREENS.map((s) => {
+      const [w, h] = SIZES_PX[s.name];
+      const scale = hostLayout(w, h).scale;
+      const l = arenaLayout(s.width, s.height, s.her);
+      const holes = [l.hudBox, ...portalHoles(s.width, s.height, l.arena.x, scale, true)];
+      return { s, scale, l, body: herBody(l.her), holes };
+    });
+  }
+
+  it('em toda tela (deitada e em pé) a grade não passa sob ela, o placar, a barra do portal nem o botão 🚩', async () => {
+    for (const { s, l, body, holes } of await portal()) {
+      for (const size of SIZES) {
+        const g = createGame(l.arena.width, l.arena.height, body, holes, size);
+        assert.ok(g.cells > 20, `${s.name} ${size}: só ${g.cells} casas`);
+        assert.ok(g.mines > 0, `${s.name} ${size}: sem minas`);
+        for (let i = 0; i < g.exists.length; i++) {
+          if (!g.exists[i]) {
+            continue;
+          }
+          const b = cellBox(g, i);
+          assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= g.width && b.y + b.height <= g.height, `${s.name}: fora da tela`);
+          assert.ok(!overlaps(b, body) && !holes.some((h) => overlaps(b, h)), `${s.name} ${size}: casa ${i} sob algo`);
+        }
+      }
+    }
+  });
+
+  it('as casas do campo pequeno têm tamanho de dedo (≥ 44 px de tela) em todo aparelho', async () => {
+    for (const { s, scale, l, body, holes } of await portal()) {
+      const g = createGame(l.arena.width, l.arena.height, body, holes, 'pequeno');
+      assert.ok(g.cell * scale >= 44, `${s.name}: casa de ${(g.cell * scale).toFixed(0)} px`);
+    }
+  });
+
+  it('o piloto automático conclui (e vence boa parte dos campos pequenos) em toda tela', async () => {
+    for (const { s, l, body, holes } of await portal()) {
+      let wins = 0;
+      const FIELDS = 30;
+      for (let seed = 1; seed <= FIELDS; seed++) {
+        const g = createGame(l.arena.width, l.arena.height, body, holes, 'pequeno');
+        startMatch(g, seed * 97);
+        autopilot(g);
+        assert.equal(g.phase, 'over', s.name);
+        wins += g.won ? 1 : 0;
+      }
+      assert.ok(wins / FIELDS >= 0.3, `${s.name}: venceu ${wins} de ${FIELDS}`);
+      for (const size of ['medio', 'grande'] as const) {
+        const g = createGame(l.arena.width, l.arena.height, body, holes, size);
+        startMatch(g, 7);
+        autopilot(g);
+        assert.equal(g.phase, 'over', `${s.name} ${size}`);
       }
     }
   });

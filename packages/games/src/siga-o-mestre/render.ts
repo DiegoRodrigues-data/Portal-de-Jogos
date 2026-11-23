@@ -1,4 +1,4 @@
-// Desenho do Siga o Mestre: véu translúcido, quatro botões em cruz no lado livre, o
+// Desenho do Siga o Mestre: véu translúcido, quatro botões em cruz (padSpan), o
 // aviso de quem joga agora, a barra de tempo e o progresso da sequência.
 import { BANNER_FONT, COLORS, drawBackdrop, drawHudAt, HudLine, PLAYER, Star, text } from '../shared/draw';
 import type { ArenaLayout, Box } from '../shared/layout';
@@ -39,24 +39,27 @@ function drawPad(ctx: CanvasRenderingContext2D, pad: Pad, b: Box, label: string,
 export function draw(
   ctx: CanvasRenderingContext2D,
   g: Game,
-  o: { stars: Star[]; best: number; width: number; height: number; layout: ArenaLayout; t: SigaText; common: CommonText },
+  o: { stars: Star[]; best: number; width: number; height: number; layout: ArenaLayout; span: { x: number; width: number }; t: SigaText; common: CommonText },
 ) {
-  const { t, common, layout, width, height } = o;
+  const { t, common, layout, span, width, height } = o;
   drawBackdrop(ctx, width, height, o.stars);
-  const boxes = padBoxes(layout.free, height);
+  const boxes = padBoxes(span, height);
+  // botões em coordenadas da arena (a arena fica centrada quando a tela é larga demais)
+  ctx.save();
+  ctx.translate(layout.arena.x, layout.arena.y);
   const active = g.phase === 'playing' && g.stage === 'input';
   for (const pad of PADS) {
     const lit = g.lit?.pad === pad;
     drawPad(ctx, pad, boxes[pad], t.pads[pad], lit, lit && !!g.lit?.wrong, active);
   }
-  const cx = layout.free.x + layout.free.width / 2;
+  const cx = span.x + span.width / 2;
   const top = boxes.up.y;
   if (g.phase === 'playing' && t.stage[g.stage]) {
     text(ctx, t.stage[g.stage], cx, top - 66, active ? PLAYER.stroke : COLORS.hud, BANNER_FONT, 'center');
   }
   // progresso: uma bolinha por gesto
   const n = g.sequence.length;
-  const dot = Math.min(16, (layout.free.width * 0.7) / Math.max(1, n));
+  const dot = Math.min(16, (span.width * 0.7) / Math.max(1, n));
   const startX = cx - ((n - 1) * dot) / 2;
   const y = boxes.down.y + boxes.down.height + 34;
   for (let i = 0; i < n; i++) {
@@ -68,13 +71,14 @@ export function draw(
   }
   // tempo para a próxima tecla
   if (active) {
-    const w = Math.min(320, layout.free.width * 0.6);
+    const w = Math.min(320, span.width * 0.6);
     const frac = Math.max(0, g.timer / RULES.inputTime);
     ctx.fillStyle = 'rgba(232, 246, 255, 0.18)';
     ctx.fillRect(cx - w / 2, y + 18, w, 6);
     ctx.fillStyle = frac < 0.3 ? WRONG : PLAYER.stroke;
     ctx.fillRect(cx - w / 2, y + 18, w * frac, 6);
   }
+  ctx.restore();
   const lines: HudLine[] = [
     [`${common.hud.score}  ${g.score}`],
     [`${common.hud.lives}  ${'♥'.repeat(Math.max(0, g.lives))}`],

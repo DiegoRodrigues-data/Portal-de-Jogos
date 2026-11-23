@@ -1,19 +1,22 @@
 // Serpente Orbital: a cobrinha na tela inteira, dando a volta pelas bordas, com ela como
 // obstáculo. As regras estão em engine.ts, o desenho em render.ts; aqui ficam o laço, o
-// teclado e os painéis.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+// teclado, o toque (botões e deslizar o dedo para virar) e os painéis. No toque, o mundo
+// termina acima da faixa dos botões.
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from '../shared/ui';
 
 import { mapLocalized } from '../core/i18n';
+import { isTouch, localPoint, renderRatio } from '../core/device';
 import { useLang } from '../core/lang';
 import { Sfx } from '../shared/audio/player';
 import { useGameAudio } from '../shared/audio/useGameAudio';
 import { arenaLayout, herBody } from '../shared/layout';
 import { loadBest, saveBest, useFrameLoop, useGameKeys } from '../shared/loop';
-import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
+import { HostScaleContext, Keys, Panel, panel, PanelButtons } from '../shared/Panel';
 import { COMMON } from '../shared/text';
-import type { MiniGame, MiniGameProps } from '../types';
-import { cellX, cellY, createGame, CrashReason, Dir, EngineEvent, Game, Phase, resizeGame, startMatch, step, togglePause, turn } from './engine';
+import { TOUCH } from '../host/TouchControls';
+import type { MiniGame, MiniGameProps, TouchButton } from '../types';
+import { aboveButtons, cellX, cellY, createGame, CrashReason, Dir, EngineEvent, Game, Phase, resizeGame, startMatch, step, togglePause, turn } from './engine';
 import { draw } from './render';
 import { TEXT } from './text';
 
@@ -23,18 +26,22 @@ const CODES: Record<string, Dir> = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down
 const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { start: 'largada', food: 'coleta', golden: 'combo', combo: 'combo', goldenGone: 'perdeu', crash: 'explosao' };
 type Held = Record<Dir, boolean>;
 
+const tap = (b: TouchButton): TouchButton => ({ ...b, hold: false });
+
 type Result = { score: number; level: number; foods: number; length: number; reason: CrashReason | 'full'; record: boolean };
 
-function Serpente({ width, height, character, characterName, onEvent, onLook, onExit }: MiniGameProps) {
+function Serpente({ width, height, character, characterName, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
   const herX = character.x + character.width / 2;
   const layout = useMemo(() => arenaLayout(width, height, character), [width, height, character]);
   const body = useMemo(() => herBody(layout.her), [layout]);
+  const scale = useContext(HostScaleContext);
+  const fieldHeight = useMemo(() => (isTouch() ? aboveButtons(layout.arena.height, scale) : layout.arena.height), [layout, scale]);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const game = useRef<Game | null>(null);
-  game.current ??= createGame(layout.arena.width, layout.arena.height, body, layout.hudBox);
+  game.current ??= createGame(layout.arena.width, fieldHeight, body, layout.hudBox);
   // as viradas vêm do toque em cada tecla; `held` só faz o teclado segurar as setas para o jogo
   const held = useRef<Held>({ up: false, down: false, left: false, right: false });
   const best = useRef(loadBest(BEST_KEY));
@@ -43,20 +50,23 @@ function Serpente({ width, height, character, characterName, onEvent, onLook, on
   const [result, setResult] = useState<Result>({ score: 0, level: 1, foods: 0, length: 0, reason: 'self', record: false });
 
   useEffect(() => {
-    resizeGame(game.current!, layout.arena.width, layout.arena.height, body, layout.hudBox);
+    resizeGame(game.current!, layout.arena.width, fieldHeight, body, layout.hudBox);
     const c = canvas.current;
     if (c) {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = renderRatio();
       c.width = Math.round(width * dpr);
       c.height = Math.round(height * dpr);
     }
-  }, [width, height, layout, body]);
+  }, [width, height, layout, body, fieldHeight]);
+
+  useEffect(() => onPhase?.(phase), [phase, onPhase]);
 
   const start = useCallback(() => {
     const g = game.current!;
     startMatch(g);
     setPhase(g.phase);
-  }, []);
+    onEvent('start', { mode: MODE, score: 0 });
+  }, [onEvent]);
 
   useGameKeys<Held>(
     CODES,
@@ -87,7 +97,7 @@ function Serpente({ width, height, character, characterName, onEvent, onLook, on
       saveBest(BEST_KEY, g.score);
     }
     setResult({ score: g.score, level: g.level, foods: g.eaten, length: g.body.length, reason: g.won ? 'full' : g.crash ?? 'self', record });
-    audio.onEvent(g.won ? 'win' : record ? 'record' : 'over', { mode: MODE, score: g.score });
+    audio.onEvent(g.won ? 'win' : record ? 'record' : 'over', { mode: MODE, score: g.score, metrics: { level: g.level, foods: g.eaten, length: g.body.length } });
   };
 
   const handle = (e: EngineEvent) => {
@@ -100,6 +110,10 @@ function Serpente({ width, height, character, characterName, onEvent, onLook, on
         break;
       case 'combo':
         audio.onEvent('combo', info);
+        break;
+      case 'goldenGone':
+        // deixou a dourada escapar
+        audio.onEvent('missed', info);
         break;
       case 'levelUp':
         audio.onEvent('levelUp', info);
@@ -137,11 +151,38 @@ function Serpente({ width, height, character, characterName, onEvent, onLook, on
     }
   });
 
+  // deslizar o dedo (ou arrastar o mouse) vira para o lado do deslize
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const onSwipe = (e: { clientX: number; clientY: number; currentTarget: Element }) => {
+    const from = swipe.current;
+    if (!from) {
+      return;
+    }
+    const p = localPoint(e, width, height);
+    const dx = p.x - from.x;
+    const dy = p.y - from.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 30) {
+      return;
+    }
+    turn(game.current!, Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
+    swipe.current = p;
+  };
+
   const overTitle = result.reason === 'full' ? t.over.full : result.reason === 'her' ? t.over.her(characterName) : t.over[result.reason];
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <canvas ref={canvas} style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'none' : 'default' }} />
+      <canvas
+        ref={canvas}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+          swipe.current = localPoint(e, width, height);
+        }}
+        onPointerMove={onSwipe}
+        onPointerUp={() => (swipe.current = null)}
+        onPointerCancel={() => (swipe.current = null)}
+        style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'none' : 'default', touchAction: 'none' }}
+      />
       {phase !== 'playing' && (
         <Panel width={width} herX={herX}>
           {phase === 'start' && (
@@ -179,4 +220,7 @@ export const serpenteOrbital: MiniGame = {
   id: 'serpente-orbital',
   name: mapLocalized(TEXT, (t) => t.name),
   Component: Serpente,
+  // virar é um toque só (sem segurar): polegar esquerdo para os lados, o direito para cima e para baixo
+  touch: { left: [tap(TOUCH.left), tap(TOUCH.right)], right: [tap(TOUCH.up), tap(TOUCH.down)] },
+  orientation: 'landscape',
 };

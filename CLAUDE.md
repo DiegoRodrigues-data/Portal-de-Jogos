@@ -1,0 +1,83 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+**Lumi** (pacotes `@portal/*`) é um portal de jogos para crianças de 4 a 10 anos, no computador e no celular, com
+telemetria de habilidades e painéis para escolas e famílias. Código, comentários, mensagens e documentação em
+português. Segue os padrões do projeto `../Xadrez`; os jogos vieram de `../Char/Mini_Jogos`.
+
+Docs: `README.md` (como rodar, demonstração, deploy), `DECISIONS.md` (por que cada escolha), `ROADMAP.md`
+(andamento e próximos jogos — mantenha os checkboxes em dia), `docs/PORTAR_JOGO.md` (adaptar/criar um jogo).
+
+## Comandos
+
+Monorepo pnpm 9 + Turborepo, Node >= 22.
+
+```bash
+pnpm install
+pnpm dev            # API :3001 (tsx watch) + web :5173 (Vite faz proxy de /api)
+pnpm lint | pnpm typecheck | pnpm test | pnpm build
+pnpm db:generate    # drizzle-kit: migração SQL a partir de apps/api/src/db/schema.ts
+pnpm --filter @portal/games exec vitest run src/memoria     # testes de um jogo
+pnpm --filter @portal/api exec vitest run -t "telemetria"   # um teste da API
+```
+
+## Arquitetura
+
+### `packages/shared` (contrato, puro)
+- `skills.ts`: as 11 habilidades (nome, ícone, o que é, dica para casa/escola).
+- `catalog.ts`: ficha de cada jogo — idades, habilidades com pesos (a principal vale 1), `kind`, métrica principal
+  (`score`/`time`/`distance`) e `prior` (valor "bom" aos 4 e aos 10 anos). **Jogo novo precisa da ficha aqui, com o
+  mesmo `id` do registro em `packages/games/src/index.ts`.**
+- `telemetry.ts`: `sessionPerformance` (métrica principal 75 % + precisão 25 %; prior até haver 20 partidas na faixa
+  etária, depois percentis), `skillProfile` (média ponderada por peso × recência, meia-vida 30 dias, confiança e
+  tendência), `strengths`/`needs`/`unexplored`, `gamesForSkill`, `parseResult` ("mm:ss.cc", "N m").
+- `schemas.ts`: entradas Zod e DTOs (`SessionInput` é o resumo de uma partida).
+
+### `packages/games` (os jogos)
+- Cada jogo em `src/<id>/`: `engine.ts` (regras puras, `RULES`, `rng`), `engine.test.ts` (com piloto automático e o
+  bloco "nas telas do portal": `LANDSCAPE_SCREENS`/`PORTRAIT_SCREENS` de `shared/screens.ts`), `render.ts`, `text.ts`
+  (pt-BR/en/es), `index.tsx` (laço, entrada, painéis). Contrato em `types.ts` (`MiniGame`: `touch`, `orientation`,
+  `pauseKey`, `directsHer`). Siga `docs/PORTAR_JOGO.md`.
+- `core/`: idioma (`useLang`), `GameEvent`/`GamePhase`, gestos e caretas do mascote, `isTouch`, `renderRatio`,
+  `localPoint` (**nunca** `e.clientX` direto: a área pode estar reduzida).
+- `shared/`: `ui.tsx` (View/Text/Pressable/StyleSheet em DOM, herança do React Native), `Panel.tsx` (painel infantil
+  com 🔊), `loop.ts` (`useFrameLoop`, `useGameKeys`, recordes no localStorage), `draw.ts`, `layout.ts` (`arenaLayout`,
+  `herBody`: o mascote é parte da cena), `screens.ts` (`hostLayout`: área lógica ≥ 640 px de altura em paisagem,
+  ≥ 480 de largura em retrato; mascote embaixo à direita), `audio/` (MIDI embutido, sintetizador WebAudio).
+- `host/`: `GameHost` (tela cheia, escala, barra, botões de toque, girar o aparelho), `Mascot` + `mascot-svg.ts`
+  (Lumi em SVG; `portrait()` dá as caretas como imagem), `TouchControls` (botões que disparam `KeyboardEvent`
+  sintético — o jogo só escuta o teclado), `recorder.ts` (`SessionRecorder`: fases → tempo jogado sem pausas; eventos →
+  acertos/erros; fecha a partida em `over`/`won`/sair).
+- Os jogos são compilados junto com a web (o `tsconfig` da web desliga `noUncheckedIndexedAccess` por isso) e ficam
+  num chunk à parte (`Play` em lazy); `@portal/games/mascot` exporta só o SVG para o resto do site.
+
+### API (`apps/api`): Fastify 5 + Drizzle
+- `buildApp` monta o `Ctx` (config, db, `MemoryStore`, `Clock`). Módulos em `src/modules/*`; rotas validam
+  (`lib/validate.ts`) e chamam serviços. Permissões em `modules/access.ts` (admin > gestor > educador; responsável só
+  as crianças de `guardian_links`).
+- Tokens: adulto = JWT 15 min + cookie `lumi_rt` rotativo com detecção de reuso (modelo do Xadrez); mutações com
+  cookie exigem `x-lumi-csrf: 1`. Criança = JWT 60 dias (`typ: 'kid'`) guardado no aparelho, invalidado ao subir
+  `children.token_version` ("desconectar dos aparelhos").
+- Telemetria (`modules/telemetry`): lote de até 50 partidas, id gerado no aparelho (`onConflictDoNothing`), descarta
+  jogo desconhecido e datas absurdas; visitante manda só a idade. `getDeciles` (cache 10 min) calcula os percentis por
+  jogo × faixa etária (`percentile_cont`), usados na chegada e recalculados nos painéis (`modules/dash`).
+- Banco: `src/db/schema.ts`, migrações em `drizzle/` (rodam no boot com advisory lock). PGlite em dev (trava por PID,
+  ver Xadrez). Não rode o prettier sobre `drizzle/meta`. Seed de demonstração em `db/bootstrap.ts`.
+- Testes (`apps/api/test`): `setupApp()` com PGlite em memória e `ManualClock`.
+
+### Web (`apps/web`): React 19 + Vite 6 + Tailwind 4
+- Área das crianças (`pages/kid`): botões grandes, emoji, 🔊 em tudo que é texto importante. Quem joga fica em
+  `lib/kid.ts` (criança com token ou visitante com idade). `lib/telemetry.ts`: fila no localStorage, envio em lote.
+- Painel (`pages/painel`, `components/AdultLayout.tsx`): escola escolhida em `?org=`. Gráficos próprios em
+  `components/charts.tsx` (uma cor por gráfico, rampa azul validada para notas, dica no hover, números visíveis).
+
+## Deploy (VPS com Dokploy)
+
+- `infra/nginx.conf`: `index.html` (inclusive o fallback) com `Cache-Control: no-cache`; `/assets/` com
+  `public, max-age=31536000, immutable`; proxy de `/api` (prefixo removido, `proxy_cookie_path /auth /api/auth`).
+  Mexeu? Confira com `curl -I`.
+- Dokploy **Compose** com `docker-compose.prod.yml` (web nginx, api, postgres, backup). Aliases de rede `lumi-api` e
+  `lumi-db` (outros projetos rodam na mesma VPS). `SEED_DEMO` fica desligado em produção.
+- Depois do push com autodeploy, só diga que publicou depois de conferir: hash do bundle no HTML do domínio = build
+  local, `/api/health` respondendo e cabeçalhos de cache certos.

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 
-import { Box, createGame, crystalLifeAt, Game, Input, nearestCrystal, RULES, startMatch, step, togglePause } from './engine';
+import { Box, createGame, crystalLifeAt, Game, Input, nearestCrystal, RULES, startMatch, step, togglePause, touchCorner } from './engine';
 
 const W = 1200;
 const H = 800;
@@ -207,5 +207,74 @@ describe('Coleta Orbital', () => {
     startMatch(g, seeded(9));
     assert.equal(g.phase, 'playing');
     assert.deepEqual([g.score, g.misses, g.level, g.combo, g.mines.length], [0, 0, 1, 0, RULES.minesStart]);
+  });
+});
+
+describe('Coleta Orbital nas telas do portal', () => {
+  /** Piloto automático: corrige a velocidade para ir ao cristal mais próximo (aponta a nave para o erro e acelera). */
+  function pilot(g: Game): Input {
+    const c = nearestCrystal(g);
+    if (!c) {
+      return IDLE;
+    }
+    const dx = c.x - g.ship.x;
+    const dy = c.y - g.ship.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const v = Math.min(300, dist * 1.5);
+    let ex = (dx / dist) * v - g.ship.vx;
+    let ey = (dy / dist) * v - g.ship.vy;
+    // foge das minas próximas
+    for (const m of g.mines) {
+      const mx = g.ship.x - m.x;
+      const my = g.ship.y - m.y;
+      const d = Math.hypot(mx, my) || 1;
+      if (d < 110) {
+        ex += (mx / d) * 400 * (1 - d / 110) * 3;
+        ey += (my / d) * 400 * (1 - d / 110) * 3;
+      }
+    }
+    const want = Math.atan2(ex, -ey);
+    const diff = Math.atan2(Math.sin(want - g.ship.angle), Math.cos(want - g.ship.angle));
+    return { left: diff < -0.08, right: diff > 0.08, thrust: Math.abs(diff) < 0.5 && Math.hypot(ex, ey) > 25 };
+  }
+
+  it('em toda tela deitada, com os botões de toque, cristais e minas nascem na área livre e o piloto coleta', async () => {
+    const { LANDSCAPE_SCREENS, hostLayout } = await import('../shared/screens');
+    const sizes: Record<string, [number, number]> = { desktop: [1920, 1050], notebook: [1366, 768], tablet: [1024, 768], celular: [844, 390] };
+    for (const s of LANDSCAPE_SCREENS) {
+      const [w, h] = sizes[s.name];
+      const scale = hostLayout(w, h).scale;
+      const hud: Box = { x: 0, y: 0, width: 300, height: 192 };
+      const corner = touchCorner(s.width, s.height, scale);
+      const g = createGame(s.width, s.height, [s.her, hud, corner]);
+      const rng = seeded(5);
+      startMatch(g, rng);
+      let collected = 0;
+      for (let t = 0; t < 40 && g.phase === 'playing'; t += 1 / 60) {
+        step(g, pilot(g), 1 / 60, rng);
+        for (const e of g.events) {
+          if (e.kind === 'collect') {
+            collected++;
+          }
+        }
+        g.events = [];
+        assert.ok(Number.isFinite(g.ship.x) && Number.isFinite(g.ship.y), `${s.name}: nave fora`);
+        for (const p of [...g.crystals, ...g.mines]) {
+          assert.ok(p.x > 0 && p.x < s.width && p.y > 0 && p.y < s.height, `${s.name}: fora da tela`);
+          for (const b of [s.her, hud, corner]) {
+            const inside = p.x > b.x && p.x < b.x + b.width && p.y > b.y && p.y < b.y + b.height;
+            assert.ok(!inside, `${s.name}: nasceu embaixo de algo (${Math.round(p.x)}, ${Math.round(p.y)})`);
+          }
+        }
+      }
+      assert.ok(collected >= 3, `${s.name}: o piloto só pegou ${collected} (${g.overReason ?? 'sem fim'})`);
+    }
+  });
+
+  it('o canto dos botões de toque cresce quando a tela aparece reduzida', () => {
+    const big = touchCorner(1920, 1050, 1);
+    const phone = touchCorner(1385, 640, 390 / 640);
+    assert.ok(phone.width > big.width && phone.height > big.height);
+    assert.equal(phone.y + phone.height, 640);
   });
 });

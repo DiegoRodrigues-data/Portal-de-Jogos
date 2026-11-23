@@ -1,5 +1,6 @@
 // Desenho da Pintura de Território: o véu é quase opaco e o que você abriu fica sem
-// nada, então é a própria área de trabalho (a janela é transparente) que aparece.
+// nada, então é a figura escondida (o cenário colorido do portal, atrás do canvas
+// transparente) que aparece.
 import { BANNER_FONT, COLORS, drawBanner, drawHudAt, drawPlayerHalo, outlined, PLAYER, playerStroke, text } from '../shared/draw';
 import type { ArenaLayout } from '../shared/layout';
 import type { CommonText } from '../shared/text';

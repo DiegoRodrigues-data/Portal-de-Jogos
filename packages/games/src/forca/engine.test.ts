@@ -1,4 +1,4 @@
-// Testes do motor da Forca com Ela. Rodar com `npm test`.
+// Testes do motor da Forca dos Balões. Rodar com `pnpm exec vitest run src/forca`.
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 
@@ -471,4 +471,94 @@ describe('Forca com Ela', () => {
       assert.equal(g.level, 1 + Math.floor(list.length / RULES.wordsPerLevel));
     });
   });
+});
+
+describe('Forca dos Balões nas telas do portal', () => {
+  // deitadas e em pé (a Forca tem orientation: 'any'), com a escala com que o portal mostra a área
+  const screens = async () => {
+    const { PORTAL_SCREENS, hostLayout } = await import('../shared/screens');
+    const sizes: Record<string, [number, number]> = { desktop: [1920, 1050], notebook: [1366, 768], tablet: [1024, 768], celular: [844, 390], 'celular-retrato': [390, 844], 'tablet-retrato': [768, 1024] };
+    return PORTAL_SCREENS.map((s) => ({ ...s, scale: hostLayout(...sizes[s.name]).scale }));
+  };
+
+  it('balões, palavra e teclado na tela, fora do mascote e do placar, sem se cobrirem', async () => {
+    for (const s of await screens()) {
+      const l = arenaLayout(s.width, s.height, s.her);
+      const scene = sceneLayout(l);
+      const body = herBody(l.her);
+      const boxes = scene.balloons.map(balloonBox);
+      assert.equal(boxes.length, RULES.balloons);
+      for (const b of boxes) {
+        assert.ok(within(b, s.width, s.height), `${s.name}: balão fora da tela`);
+        assert.ok(!overlaps(b, body) && !overlaps(b, l.hudBox), `${s.name}: balão atrás do mascote ou sob o placar`);
+      }
+      const items: Box[] = [...scene.keys, scene.pause, ...wordCells(scene, 12), ...wordCells(scene, 4)];
+      for (const b of items) {
+        assert.ok(within(b, s.width, s.height), `${s.name}: fora da tela ${JSON.stringify(b)}`);
+        assert.ok(!overlaps(b, l.her) && !overlaps(b, l.hudBox), `${s.name}: atrás do mascote ou sob o placar`);
+        assert.ok(boxes.every((balloon) => !overlaps(b, balloon)), `${s.name}: sob os balões`);
+      }
+      // os botões do portal (pausa, som, sair) ficam no canto de cima: a palavra começa abaixo deles
+      assert.ok(scene.wordRow.y >= 56 / s.scale, `${s.name}: palavra sob os botões do portal`);
+    }
+  });
+
+  it('as 26 letras inteiras e grandes para o dedo (celular em pé: em ordem alfabética)', async () => {
+    for (const s of await screens()) {
+      const scene = sceneLayout(arenaLayout(s.width, s.height, s.her));
+      assert.equal(new Set(scene.keys.map((k) => k.letter)).size, 26, s.name);
+      for (const [i, k] of scene.keys.entries()) {
+        // tamanho na tela de verdade (px CSS), com a área reduzida no celular
+        assert.ok(k.width * s.scale >= 38, `${s.name}: tecla de ${(k.width * s.scale).toFixed(1)} px na tela`);
+        assert.equal(keyAt(scene, k.x + k.width / 2, k.y + k.height / 2), k.letter);
+        assert.ok(!onPause(scene, k.x + k.width / 2, k.y + k.height / 2));
+        for (const b of scene.keys.slice(i + 1)) {
+          assert.ok(!overlaps(k, b), `${s.name}: ${k.letter} e ${b.letter}`);
+        }
+      }
+      assert.ok(onPause(scene, scene.pause.x + 2, scene.pause.y + 2));
+      assert.ok(wordCells(scene, 12)[0].width >= 30, `${s.name}: palavra de 12 letras apertada`);
+      if (s.name === 'celular-retrato') {
+        assert.equal(scene.keys[0].letter, 'A');
+        assert.equal(scene.keys[1].letter, 'B');
+      }
+    }
+  });
+
+  for (const lang of LANGS) {
+    it(`${lang}: tocando as letras do teclado da tela, o piloto acerta palavras em todas as telas`, async () => {
+      const list = WORDS[lang];
+      const order = frequencyOrder(list);
+      for (const s of await screens()) {
+        const scene = sceneLayout(arenaLayout(s.width, s.height, s.her));
+        const center = new Map(scene.keys.map((k) => [k.letter, [k.x + k.width / 2, k.y + k.height / 2]]));
+        const rng = mulberry32(11);
+        const g = createGame();
+        let best = 0;
+        let rightLetters = 0;
+        let wrongLetters = 0;
+        for (let match = 0; match < 60; match++) {
+          startMatch(g, list, rng);
+          while (g.phase === 'playing') {
+            for (const letter of order) {
+              if (g.stage !== 'guess' || g.phase !== 'playing') {
+                break;
+              }
+              const [x, y] = center.get(letter)!;
+              guess(g, keyAt(scene, x, y)!);
+            }
+            rightLetters += g.events.filter((e) => e.kind === 'right' || e.kind === 'word').length;
+            wrongLetters += g.events.filter((e) => e.kind === 'wrong').length;
+            g.events.length = 0;
+            if (g.phase === 'playing') {
+              step(g, RULES.solvedTime + 0.01, rng);
+            }
+          }
+          best = Math.max(best, g.words);
+        }
+        assert.ok(best >= RULES.wordsPerLevel, `${s.name}: melhor sequência ${best}`);
+        assert.ok(rightLetters > 0 && wrongLetters > 0, `${s.name}: acertos ${rightLetters}, erros ${wrongLetters}`);
+      }
+    });
+  }
 });

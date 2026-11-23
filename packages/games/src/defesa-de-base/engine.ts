@@ -183,6 +183,16 @@ export function aimAngle(g: Game, x: number, y: number) {
   return Math.atan2(x - g.cannon.x, g.cannon.y - y);
 }
 
+/**
+ * Comando para levar o cano até o ponto (x, y) da arena — o toque no céu: gira como as
+ * setas (mesma velocidade) e atira quando está mirado. Ponto fora do alcance: vai até o limite.
+ */
+export function aimAt(g: Game, x: number, y: number): Input {
+  const a = Math.max(-RULES.maxAngle, Math.min(RULES.maxAngle, aimAngle(g, x, y)));
+  const err = a - g.cannon.angle;
+  return { left: err < -0.02, right: err > 0.02, fire: Math.abs(err) < 0.04 };
+}
+
 /** Segundos até o míssil chegar ao alvo. */
 export function timeToImpact(m: Missile) {
   return Math.hypot(m.tx - m.x, m.ty - m.y) / (Math.hypot(m.vx, m.vy) || 1);

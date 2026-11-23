@@ -22,6 +22,7 @@ import {
   startMatch,
   step,
   togglePause,
+  touchCorner,
   ZONES,
 } from './engine';
 import { arenaLayout, herBody } from '../shared/layout';
@@ -414,5 +415,29 @@ describe('Pouso Lunar', () => {
     const summary = JSON.stringify(stats, (_, v) => (typeof v === 'number' ? +v.toFixed(2) : v));
     assert.ok(Math.max(...times) / Math.min(...times) < 1.2, `tempos: ${summary}`);
     assert.ok(Math.max(...fuels) - Math.min(...fuels) < 0.1, `combustível: ${summary}`);
+  });
+});
+
+describe('Pouso Lunar nas telas do portal', () => {
+  const PX: Record<string, [number, number]> = { desktop: [1920, 1050], notebook: [1366, 768], tablet: [1024, 768], celular: [844, 390] };
+
+  it('em toda tela deitada, com os botões de toque, a plataforma fica fora deles e o piloto automático pousa', async () => {
+    const { LANDSCAPE_SCREENS, hostLayout } = await import('../shared/screens');
+    for (const s of LANDSCAPE_SCREENS) {
+      const l = arenaLayout(s.width, s.height, s.her);
+      const controls = touchCorner(l.arena.height, l.arena.x, hostLayout(...PX[s.name]).scale);
+      const sc: Screen = { name: s.name, width: l.arena.width, height: l.arena.height, scene: { her: l.her, body: herBody(l.her), hud: l.hudBox, controls } };
+      let landed = 0;
+      const seeds = SEEDS.slice(0, 15);
+      for (const seed of seeds) {
+        const g = match(seed, 1, sc);
+        const pad = g.terrain.pad;
+        assert.ok(pad.x0 >= controls.x + controls.width, `${s.name}, semente ${seed}: plataforma sob os botões (${pad.x0.toFixed(0)})`);
+        assert.ok(pad.x1 <= l.her.x, `${s.name}: plataforma atrás dela`);
+        run(g, 90, autopilot());
+        landed += g.outcome === 'landed' ? 1 : 0;
+      }
+      assert.ok(landed >= seeds.length * 0.9, `${s.name}: pousou ${landed} de ${seeds.length}`);
+    }
   });
 });

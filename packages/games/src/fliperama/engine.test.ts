@@ -804,3 +804,34 @@ describe('Fliperama', () => {
     });
   });
 });
+
+describe('Fliperama nas telas do portal', () => {
+  it('em toda tela deitada o piloto automático mantém a bola, pontua e passa de nível', async () => {
+    const { LANDSCAPE_SCREENS } = await import('../shared/screens');
+    for (const screen of LANDSCAPE_SCREENS) {
+      const pilot = [1, 2, 3].map((seed) => playPilot(screen, seed, 300));
+      const idle = [1, 2].map((seed) => playIdle(screen, seed, 180));
+      const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+      assert.ok(mean(pilot.map((p) => p.score)) > mean(idle.map((g) => g.score)) * 3, `${screen.name}: piloto não pontua mais que parado`);
+      assert.ok(mean(pilot.map((p) => p.flips)) > 30, `${screen.name}: poucos chutes`);
+      assert.ok(mean(pilot.map((p) => p.level)) >= 2, `${screen.name}: não passou de nível (${pilot.map((p) => p.level)})`);
+    }
+  });
+
+  it('os flippers e o ralo ficam fora dos botões de toque (cantos de baixo, até 76 px de tela)', async () => {
+    const { LANDSCAPE_SCREENS, hostLayout } = await import('../shared/screens');
+    const sizes: Record<string, [number, number]> = { desktop: [1920, 1050], notebook: [1366, 768], tablet: [1024, 768], celular: [844, 390] };
+    for (const screen of LANDSCAPE_SCREENS) {
+      const [w, h] = sizes[screen.name];
+      const scale = hostLayout(w, h).scale;
+      const l = arenaLayout(screen.width, screen.height, screen.her);
+      const g = createGame(l.arena.width, l.arena.height, l.her, l.hudBox);
+      // um botão à esquerda; dois à direita, por cima dela
+      const leftEdge = (14 + 76 + 10) / scale - l.arena.x;
+      const rightEdge = screen.width - (14 + 76 * 2 + 12 + 10) / scale - l.arena.x;
+      const [fl, fr] = g.flippers;
+      assert.ok(fl.px - fl.length > leftEdge, `${screen.name}: botão da esquerda em cima do flipper`);
+      assert.ok(fr.px + fr.length < rightEdge, `${screen.name}: botões da direita em cima do flipper`);
+    }
+  });
+});

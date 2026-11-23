@@ -1,8 +1,9 @@
 // Limpa-Tela: bolhas sobem pela tela e estouram em cadeia. As regras estão em engine.ts,
-// o desenho em render.ts; aqui ficam o laço, o teclado, o mouse e os painéis.
+// o desenho em render.ts; aqui ficam o laço, o teclado, o toque/mouse e os painéis.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from '../shared/ui';
 
+import { isTouch, localPoint, renderRatio } from '../core/device';
 import { mapLocalized } from '../core/i18n';
 import { useLang } from '../core/lang';
 import { Sfx } from '../shared/audio/player';
@@ -25,7 +26,7 @@ const NO_INPUT: Input = { up: false, down: false, left: false, right: false };
 
 type Result = { score: number; chain: number; popped: number; level: number; record: boolean };
 
-function LimpaTela({ width, height, character, characterName, onEvent, onLook, onExit }: MiniGameProps) {
+function LimpaTela({ width, height, character, characterName, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
@@ -46,18 +47,21 @@ function LimpaTela({ width, height, character, characterName, onEvent, onLook, o
     resizeGame(game.current!, layout.arena.width, layout.arena.height, body, layout.hudBox);
     const c = canvas.current;
     if (c) {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = renderRatio();
       c.width = Math.round(width * dpr);
       c.height = Math.round(height * dpr);
     }
   }, [width, height, layout, body]);
+
+  useEffect(() => onPhase?.(phase), [phase, onPhase]);
 
   const start = useCallback(() => {
     const g = game.current!;
     startMatch(g);
     held.current = { ...NO_INPUT };
     setPhase(g.phase);
-  }, []);
+    onEvent('start', { mode: MODE, score: 0 });
+  }, [onEvent]);
 
   useGameKeys<Input>(
     HELD,
@@ -91,6 +95,10 @@ function LimpaTela({ width, height, character, characterName, onEvent, onLook, o
       case 'combo':
         audio.onEvent('combo', info);
         break;
+      case 'whiff':
+        // estourou no vazio
+        audio.onEvent('missed', info);
+        break;
       case 'levelUp':
         audio.onEvent('levelUp', info);
         break;
@@ -101,7 +109,7 @@ function LimpaTela({ width, height, character, characterName, onEvent, onLook, o
           saveBest(BEST_KEY, g.score);
         }
         setResult({ score: g.score, chain: g.bestChain, popped: g.popped, level: g.level, record });
-        audio.onEvent(record ? 'record' : 'win', info);
+        audio.onEvent(record ? 'record' : 'win', { ...info, metrics: { level: g.level, bestChain: g.bestChain, popped: g.popped } });
         break;
       }
     }
@@ -129,7 +137,10 @@ function LimpaTela({ width, height, character, characterName, onEvent, onLook, o
     }
   });
 
-  const aim = (e: { clientX: number; clientY: number }) => setCursor(game.current!, e.clientX - layout.arena.x, e.clientY - layout.arena.y);
+  const aim = (e: { clientX: number; clientY: number; currentTarget: Element }) => {
+    const p = localPoint(e, width, height);
+    setCursor(game.current!, p.x - layout.arena.x, p.y - layout.arena.y);
+  };
 
   return (
     <View style={StyleSheet.absoluteFill}>
@@ -138,9 +149,10 @@ function LimpaTela({ width, height, character, characterName, onEvent, onLook, o
         onPointerMove={aim}
         onPointerDown={(e) => {
           aim(e);
-          pop(game.current!);
+          // o dedo é menos preciso que o mouse: mais folga em volta da bolha
+          pop(game.current!, e.pointerType === 'mouse' ? RULES.aimSlack : RULES.touchSlack);
         }}
-        style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'none' : 'default' }}
+        style={{ position: 'absolute', left: 0, top: 0, width, height, touchAction: 'none', cursor: phase === 'playing' ? 'none' : 'default' }}
       />
       {phase !== 'playing' && (
         <Panel width={width} herX={herX}>
@@ -148,7 +160,7 @@ function LimpaTela({ width, height, character, characterName, onEvent, onLook, o
             <>
               <Text style={panel.title}>{t.name}</Text>
               <Text style={panel.body}>{t.goal(characterName, RULES.duration, RULES.starEvery)}</Text>
-              <Keys lines={[t.keys.move, t.keys.pop, common.keys.pause]} />
+              {isTouch() ? <Text style={panel.hint}>{t.touch}</Text> : <Keys lines={[t.keys.move, t.keys.pop, common.keys.pause]} />}
               <Text style={panel.hint}>{best.current > 0 ? common.record(best.current) : t.noRecord}</Text>
               <PanelButtons primary={common.startEnter} onPrimary={start} onExit={onExit} />
             </>
@@ -179,4 +191,6 @@ export const limpaTela: MiniGame = {
   id: 'limpa-tela',
   name: mapLocalized(TEXT, (t) => t.name),
   Component: LimpaTela,
+  // toca direto nas bolhas: sem botões de toque; em pé, as bolhas sobem pela tela alta
+  orientation: 'any',
 };

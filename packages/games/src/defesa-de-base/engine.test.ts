@@ -6,6 +6,7 @@ import { arenaLayout } from '../shared/layout';
 import { mulberry32 } from '../shared/random';
 import {
   aimAngle,
+  aimAt,
   baseTop,
   createGame,
   Game,
@@ -359,3 +360,45 @@ describe('Defesa de Base', () => {
   });
 });
 
+
+describe('Defesa de Base nas telas do portal', () => {
+  it('em toda tela deitada o atirador automático passa das três primeiras ondas', async () => {
+    const { LANDSCAPE_SCREENS } = await import('../shared/screens');
+    for (const s of LANDSCAPE_SCREENS) {
+      for (const seed of [1, 2, 3]) {
+        const g = match(s);
+        const rng = mulberry32(seed);
+        for (let t = 0; t < 300 && g.phase === 'playing' && g.wave < 4; t += 1 / 60) {
+          step(g, autoGunner(g), 1 / 60, rng);
+          assert.ok(g.cannon.x > 0 && g.cannon.x < g.width, `${s.name}: canhão fora`);
+        }
+        assert.ok(g.wave >= 4, `${s.name}, semente ${seed}: parou na onda ${g.wave}, integridade ${g.integrity}`);
+      }
+    }
+  });
+
+  it('tocar no céu: o canhão gira até o ponto na velocidade de sempre e atira; fora do alcance, vai ao limite', async () => {
+    const { LANDSCAPE_SCREENS } = await import('../shared/screens');
+    for (const s of LANDSCAPE_SCREENS) {
+      const g = match(s);
+      quiet(g);
+      const target = { x: g.cannon.x + g.height * 0.4, y: g.cannon.y - g.height * 0.5 };
+      let shots = 0;
+      let frames = 0;
+      for (; frames < 240 && shots === 0; frames++) {
+        step(g, aimAt(g, target.x, target.y), 1 / 60, mulberry32(1));
+        shots += g.events.filter((e) => e.kind === 'shot').length;
+        g.events = [];
+      }
+      assert.ok(shots > 0, `${s.name}: não atirou`);
+      assert.ok(Math.abs(aimAngle(g, target.x, target.y) - g.cannon.angle) < 0.05, `${s.name}: não mirou`);
+      // levou o tempo de girar com as setas (nada de mira instantânea)
+      assert.ok(frames > 10, `${s.name}: girou rápido demais (${frames} quadros)`);
+      // ponto rente ao chão, bem ao lado: para no limite do cano
+      for (let i = 0; i < 240; i++) {
+        step(g, aimAt(g, g.width * 2, g.cannon.y - 1), 1 / 60, mulberry32(1));
+      }
+      assert.ok(Math.abs(g.cannon.angle - RULES.maxAngle) < 1e-9);
+    }
+  });
+});

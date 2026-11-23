@@ -1,9 +1,11 @@
-// Pintura de Território: recorte o véu e veja a sua área de trabalho aparecer. As
-// regras estão em engine.ts, o desenho em render.ts; aqui ficam o laço, o teclado e os
-// painéis.
+// Pintura de Território: recorte o véu e veja a figura escondida (o cenário colorido do
+// portal, atrás do canvas transparente) aparecer. As regras estão em engine.ts, o desenho
+// em render.ts; aqui ficam o laço, o teclado (e os botões de toque, que apertam as mesmas
+// setas) e os painéis.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from '../shared/ui';
 
+import { renderRatio } from '../core/device';
 import { mapLocalized } from '../core/i18n';
 import { useLang } from '../core/lang';
 import { Sfx } from '../shared/audio/player';
@@ -11,6 +13,7 @@ import { useGameAudio } from '../shared/audio/useGameAudio';
 import { arenaLayout, herBody } from '../shared/layout';
 import { loadBest, saveBest, useFrameLoop, useGameKeys } from '../shared/loop';
 import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
+import { TOUCH } from '../host/TouchControls';
 import { COMMON } from '../shared/text';
 import type { MiniGame, MiniGameProps } from '../types';
 import { createGame, Dir, EngineEvent, Game, Input, Phase, resizeGame, RULES, share, startMatch, step, togglePause } from './engine';
@@ -27,7 +30,7 @@ const NO_INPUT: Held = { up: false, down: false, left: false, right: false };
 
 type Result = { score: number; level: number; opened: number; record: boolean };
 
-function Pintura({ width, height, character, characterName, onEvent, onLook, onExit }: MiniGameProps) {
+function Pintura({ width, height, character, characterName, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
@@ -44,24 +47,30 @@ function Pintura({ width, height, character, characterName, onEvent, onLook, onE
   const [phase, setPhase] = useState<Phase>('start');
   const audio = useGameAudio('gravidade', phase, onEvent, SOUNDS);
   const [result, setResult] = useState<Result>({ score: 0, level: 1, opened: 0, record: false });
+  // recortes da partida, para a telemetria
+  const claims = useRef(0);
 
   useEffect(() => {
     resizeGame(game.current!, layout.arena.width, layout.arena.height, body);
     const c = canvas.current;
     if (c) {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = renderRatio();
       c.width = Math.round(width * dpr);
       c.height = Math.round(height * dpr);
     }
   }, [width, height, layout, body]);
+
+  useEffect(() => onPhase?.(phase), [phase, onPhase]);
 
   const start = useCallback(() => {
     const g = game.current!;
     startMatch(g);
     held.current = { ...NO_INPUT };
     order.current = [];
+    claims.current = 0;
     setPhase(g.phase);
-  }, []);
+    onEvent('start', { mode: MODE, score: 0 });
+  }, [onEvent]);
 
   useGameKeys<Held>(
     HELD,
@@ -90,6 +99,7 @@ function Pintura({ width, height, character, characterName, onEvent, onLook, onE
     const info = { mode: MODE, score: g.score };
     switch (e.kind) {
       case 'claim':
+        claims.current += 1;
         audio.onEvent(e.share >= RULES.comboShare ? 'combo' : 'hit', info);
         break;
       case 'hit':
@@ -104,8 +114,9 @@ function Pintura({ width, height, character, characterName, onEvent, onLook, onE
           best.current = g.score;
           saveBest(BEST_KEY, g.score);
         }
-        setResult({ score: g.score, level: g.level, opened: Math.floor(share(g) * 100), record });
-        audio.onEvent(record ? 'record' : 'over', info);
+        const opened = Math.floor(share(g) * 100);
+        setResult({ score: g.score, level: g.level, opened, record });
+        audio.onEvent(record ? 'record' : 'over', { ...info, metrics: { level: g.level, openedPercent: opened, cuts: claims.current } });
         break;
       }
     }
@@ -175,4 +186,7 @@ export const pinturaTerritorio: MiniGame = {
   id: 'pintura-territorio',
   name: mapLocalized(TEXT, (t) => t.name),
   Component: Pintura,
+  // as quatro setas: o polegar esquerdo anda para os lados, o direito para cima e para baixo
+  touch: { left: [TOUCH.left, TOUCH.right], right: [TOUCH.up, TOUCH.down] },
+  orientation: 'landscape',
 };

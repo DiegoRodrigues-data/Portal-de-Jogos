@@ -1,11 +1,13 @@
-// NotEco: corrida contra o tempo sobre a área de trabalho. Pilote o foguete de A
-// até a última letra, passando em ordem pelos pontos, sem bater nos obstáculos. A
-// física e as regras estão em engine.ts, o desenho em render.ts; aqui ficam o laço,
-// o teclado, o registro dos tempos e os painéis (início, pausa, chegada). O estado
-// do jogo vive numa ref e o React só re-renderiza quando a fase muda.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+// NotEco: corrida contra o tempo pelo alfabeto. Pilote o foguete de A até a última
+// letra, passando em ordem pelas letras, sem bater nos obstáculos. A física e as
+// regras estão em engine.ts, o desenho em render.ts; aqui ficam o laço, o teclado (e
+// os botões de toque, que apertam as mesmas teclas), o registro dos tempos e os
+// painéis (início, pausa, chegada). O estado do jogo vive numa ref e o React só
+// re-renderiza quando a fase muda.
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from '../shared/ui';
 
+import { isTouch, renderRatio } from '../core/device';
 import type { GameEvent } from '../core/signals';
 import { mapLocalized } from '../core/i18n';
 import { useLang } from '../core/lang';
@@ -13,11 +15,12 @@ import { makeStars } from '../shared/draw';
 import { arenaLayout } from '../shared/layout';
 import { loadResults, recordResult, Results, useFrameLoop, useGameKeys } from '../shared/loop';
 import { Sfx, useGameAudio } from '../shared/audio/useGameAudio';
-import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
+import { HostScaleContext, Keys, Panel, panel, PanelButtons } from '../shared/Panel';
 import { formatTime, newSeed } from '../shared/random';
+import { TOUCH } from '../host/TouchControls';
 import { COMMON } from '../shared/text';
 import type { MiniGame, MiniGameProps } from '../types';
-import { createGame, EngineEvent, Game, Input, letter, Phase, resizeGame, RULES, startMatch, step, togglePause, totalTime } from './engine';
+import { Box, createGame, EngineEvent, Game, Input, letter, Phase, resizeGame, RULES, startMatch, step, togglePause, totalTime } from './engine';
 import { draw } from './render';
 import { TEXT } from './text';
 
@@ -38,21 +41,41 @@ const HELD: Record<string, keyof Input> = {
 
 const NO_INPUT: Input = { left: false, right: false, thrust: false, brake: false };
 
+/**
+ * Onde ficam os botões de toque (os dois cantos de baixo), em pixels da arena, para o
+ * percurso não pôr letras embaixo deles. Segue o tamanho de host/TouchControls (botão
+ * de 56 a 76 px da tela, dois por fileira, 14 px da borda e 12 entre eles).
+ */
+function touchZones(width: number, height: number, scale: number, arenaX: number): Box[] {
+  if (!isTouch()) {
+    return [];
+  }
+  const size = Math.max(56, Math.min(76, Math.min(width, height) * scale * 0.17));
+  const w = (14 + size * 2 + 12) / scale;
+  const h = (14 + size) / scale;
+  return [
+    { x: -arenaX, y: height - h, width: w, height: h },
+    { x: width - arenaX - w, y: height - h, width: w, height: h },
+  ];
+}
+
 type Result = { total: number; penalty: number; collisions: number; splits: number[]; record: boolean };
 
 // efeitos sonoros dos eventos do motor (a música e as vinhetas vêm de useGameAudio)
 const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { go: 'largada', checkpoint: 'coleta', crash: 'explosao' };
 
-function NotEco({ width, height, character, characterName, onEvent, onLook, onExit }: MiniGameProps) {
+function NotEco({ width, height, character, characterName, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
   const herX = character.x + character.width / 2;
   // a tela inteira; ela faz parte da cena (parede) e o placar fica no canto oposto ao dela
   const layout = useMemo(() => arenaLayout(width, height, character), [width, height, character]);
+  const scale = useContext(HostScaleContext);
+  const controls = useMemo(() => touchZones(width, height, scale, layout.arena.x), [width, height, scale, layout]);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const game = useRef<Game | null>(null);
-  game.current ??= createGame(layout.arena.width, layout.arena.height, layout.her, layout.hudBox);
+  game.current ??= createGame(layout.arena.width, layout.arena.height, layout.her, layout.hudBox, controls);
   const input = useRef<Input>({ ...NO_INPUT });
   const stars = useRef(makeStars(140));
   const seed = useRef(0);
@@ -64,25 +87,31 @@ function NotEco({ width, height, character, characterName, onEvent, onLook, onEx
 
   // a janela cresce depois de o jogo montar: acompanha o tamanho dela e onde ela está
   useEffect(() => {
-    resizeGame(game.current!, layout.arena.width, layout.arena.height, layout.her, layout.hudBox);
+    resizeGame(game.current!, layout.arena.width, layout.arena.height, layout.her, layout.hudBox, controls);
     const c = canvas.current;
     if (c) {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = renderRatio();
       c.width = Math.round(width * dpr);
       c.height = Math.round(height * dpr);
     }
-  }, [width, height, layout]);
+  }, [width, height, layout, controls]);
+
+  useEffect(() => onPhase?.(phase), [phase, onPhase]);
 
   // percurso novo (semente nova) ou o mesmo de antes
-  const start = useCallback((same: boolean) => {
-    const g = game.current!;
-    if (!same || seed.current === 0) {
-      seed.current = newSeed();
-    }
-    startMatch(g, seed.current);
-    input.current = { ...NO_INPUT };
-    setPhase(g.phase);
-  }, []);
+  const start = useCallback(
+    (same: boolean) => {
+      const g = game.current!;
+      if (!same || seed.current === 0) {
+        seed.current = newSeed();
+      }
+      startMatch(g, seed.current);
+      input.current = { ...NO_INPUT };
+      setPhase(g.phase);
+      onEvent('start', { mode: MODE, score: 0 });
+    },
+    [onEvent],
+  );
 
   // perder o foco (clicou noutro app) pausa
   useGameKeys(
@@ -112,9 +141,6 @@ function NotEco({ width, height, character, characterName, onEvent, onLook, onEx
   const handle = (e: EngineEvent) => {
     const g = game.current!;
     switch (e.kind) {
-      case 'start':
-        report('start');
-        break;
       case 'checkpoint':
         report('hit');
         break;
@@ -125,7 +151,12 @@ function NotEco({ width, height, character, characterName, onEvent, onLook, onEx
         const saved = recordResult(RESULTS_KEY, e.total, true);
         setResults(saved.results);
         setResult({ total: e.total, penalty: g.penalty, collisions: g.collisions, splits: [...g.splits], record: saved.record });
-        report(saved.record ? 'record' : 'win', formatTime(e.total));
+        audio.onEvent(saved.record ? 'record' : 'win', {
+          mode: MODE,
+          score: g.reached,
+          result: formatTime(e.total),
+          metrics: { collisions: g.collisions, penaltySeconds: g.penalty, flightSeconds: Math.round(g.time * 10) / 10, letters: g.reached },
+        });
         break;
       }
       default:
@@ -211,4 +242,7 @@ export const notEco: MiniGame = {
   id: 'noteco',
   name: mapLocalized(TEXT, (t) => t.name),
   Component: NotEco,
+  // polegar esquerdo gira, o direito freia e acelera
+  touch: { left: [TOUCH.left, TOUCH.right], right: [TOUCH.down, TOUCH.up] },
+  orientation: 'landscape',
 };

@@ -2,11 +2,13 @@
 // cada vez mais rápido, e vá o mais longe possível. As regras estão em engine.ts,
 // o desenho em render.ts; aqui ficam o laço, o teclado e os painéis (início, pausa,
 // fim). Tela inteira (shared/layout.ts `arenaLayout`): o corredor, de paredes de
-// blocos, fica na faixa entre o placar e ela, que assiste ao lado. O estado do jogo
-// vive numa ref e o React só re-renderiza quando a fase muda.
+// blocos, fica na faixa entre o placar e o mascote, que assiste ao lado. No toque, um
+// botão segurado em cada polegar (◀ e ▶) aperta as mesmas setas. O estado do jogo vive
+// numa ref e o React só re-renderiza quando a fase muda.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from '../shared/ui';
 
+import { renderRatio } from '../core/device';
 import type { GameEvent } from '../core/signals';
 import { mapLocalized } from '../core/i18n';
 import { useLang } from '../core/lang';
@@ -15,6 +17,7 @@ import { arenaLayout } from '../shared/layout';
 import { loadResults, recordResult, Results, useFrameLoop, useGameKeys } from '../shared/loop';
 import { Sfx, useGameAudio } from '../shared/audio/useGameAudio';
 import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
+import { TOUCH } from '../host/TouchControls';
 import { COMMON } from '../shared/text';
 import type { MiniGame, MiniGameProps } from '../types';
 import { createGame, EngineEvent, Game, Input, meters, Phase, resizeGame, RULES, startMatch, step, togglePause } from './engine';
@@ -38,7 +41,7 @@ type Result = { meters: number; level: number; bonuses: number; record: boolean 
 // efeitos sonoros dos eventos do motor (a música e as vinhetas vêm de useGameAudio)
 const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { bonus: 'coleta', over: 'explosao' };
 
-function DesvioInfinito({ width, height, character, onEvent, onLook, onExit }: MiniGameProps) {
+function DesvioInfinito({ width, height, character, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
@@ -59,18 +62,21 @@ function DesvioInfinito({ width, height, character, onEvent, onLook, onExit }: M
     resizeGame(game.current!, layout.arena.width, layout.arena.height, layout.her, layout.hudBox);
     const c = canvas.current;
     if (c) {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = renderRatio();
       c.width = Math.round(width * dpr);
       c.height = Math.round(height * dpr);
     }
   }, [width, height, layout]);
+
+  useEffect(() => onPhase?.(phase), [phase, onPhase]);
 
   const start = useCallback(() => {
     const g = game.current!;
     startMatch(g);
     input.current = { ...NO_INPUT };
     setPhase(g.phase);
-  }, []);
+    onEvent('start', { mode: MODE, score: 0 });
+  }, [onEvent]);
 
   // perder o foco (clicou noutro app) pausa
   useGameKeys(
@@ -105,11 +111,15 @@ function DesvioInfinito({ width, height, character, onEvent, onLook, onExit }: M
         const { results: saved, record } = recordResult(RESULTS_KEY, m, false);
         results.current = saved;
         setResult({ meters: m, level: g.level, bonuses: g.bonusesTaken, record });
-        report(record ? 'record' : 'over', `${m} m`);
+        audio.onEvent(record ? 'record' : 'over', { mode: MODE, score: m, result: `${m} m`, metrics: { level: g.level, bonuses: g.bonusesTaken, seconds: Math.round(g.time) } });
         break;
       }
+      case 'levelUp':
+        report('levelUp');
+        break;
       default:
-        report(e.kind);
+        // 'start' já foi avisado em start()
+        break;
     }
   };
 
@@ -182,4 +192,7 @@ export const desvioInfinito: MiniGame = {
   id: 'desvio-infinito',
   name: mapLocalized(TEXT, (t) => t.name),
   Component: DesvioInfinito,
+  // um lado em cada polegar: mais fácil para os pequenos do que os dois no mesmo canto
+  touch: { left: [TOUCH.left], right: [TOUCH.right] },
+  orientation: 'landscape',
 };

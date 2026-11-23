@@ -26,10 +26,10 @@ export const TEXT: Localized<NotEcoText> = {
   'pt-BR': {
     name: 'NotEco',
     goal: (last, penalty, name) =>
-      `Corrida contra o tempo: saia de A e passe pelos pontos em ordem até ${last}. Bater num obstáculo te devolve ao último ponto, parado, com +${penalty} s. ${name} é parede: o foguete ricocheteia nela.`,
+      `Corrida pelo alfabeto: saia do A e passe pelas letras em ordem (B, C, D…) até o ${last}, o mais rápido que puder. Bater num obstáculo te leva de volta à última letra, com +${penalty} s. ${name} é parede: o foguete quica nela.`,
     brakeKey: 'S / ↓  frear',
     noRecord: 'Ainda sem recorde.',
-    progress: (time, reached, total) => `${time} · ${reached}/${total} pontos`,
+    progress: (time, reached, total) => `${time} · ${reached}/${total} letras`,
     finished: 'Chegou!',
     collisions: (n, penalty) => (n === 0 ? 'Sem colisões.' : `${n} ${n === 1 ? 'colisão' : 'colisões'} · +${penalty} s de penalidade`),
     newCourse: 'Novo percurso (Enter)',
@@ -41,10 +41,10 @@ export const TEXT: Localized<NotEcoText> = {
   en: {
     name: 'NotEco',
     goal: (last, penalty, name) =>
-      `Race against the clock: leave A and pass the points in order up to ${last}. Hitting an obstacle sends you back to the last point, stopped, with +${penalty} s. ${name} is a wall: the rocket bounces off her.`,
+      `Alphabet race: leave A and fly through the letters in order (B, C, D…) up to ${last}, as fast as you can. Hitting an obstacle sends you back to the last letter, with +${penalty} s. ${name} is a wall: the rocket bounces off her.`,
     brakeKey: 'S / ↓  brake',
     noRecord: 'No record yet.',
-    progress: (time, reached, total) => `${time} · ${reached}/${total} points`,
+    progress: (time, reached, total) => `${time} · ${reached}/${total} letters`,
     finished: 'Finished!',
     collisions: (n, penalty) => (n === 0 ? 'No collisions.' : `${n} ${n === 1 ? 'collision' : 'collisions'} · +${penalty} s penalty`),
     newCourse: 'New course (Enter)',
@@ -56,10 +56,10 @@ export const TEXT: Localized<NotEcoText> = {
   es: {
     name: 'NotEco',
     goal: (last, penalty, name) =>
-      `Carrera contra el reloj: sal de A y pasa por los puntos en orden hasta ${last}. Chocar con un obstáculo te regresa al último punto, detenido, con +${penalty} s. ${name} es una pared: el cohete rebota en ella.`,
+      `Carrera por el alfabeto: sal de la A y pasa por las letras en orden (B, C, D…) hasta la ${last}, lo más rápido que puedas. Chocar con un obstáculo te regresa a la última letra, con +${penalty} s. ${name} es una pared: el cohete rebota en ella.`,
     brakeKey: 'S / ↓  frenar',
     noRecord: 'Aún sin récord.',
-    progress: (time, reached, total) => `${time} · ${reached}/${total} puntos`,
+    progress: (time, reached, total) => `${time} · ${reached}/${total} letras`,
     finished: '¡Llegaste!',
     collisions: (n, penalty) => (n === 0 ? 'Sin colisiones.' : `${n} ${n === 1 ? 'colisión' : 'colisiones'} · +${penalty} s de penalización`),
     newCourse: 'Nuevo recorrido (Enter)',

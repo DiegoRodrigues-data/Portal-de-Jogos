@@ -1,8 +1,10 @@
 // Duelo de Reflexo: você contra ela, quem reagir primeiro ao sinal ganha. As regras estão
-// em engine.ts, o desenho em render.ts; aqui ficam o laço, o teclado, o mouse e os painéis.
+// em engine.ts, o desenho em render.ts; aqui ficam o laço, o teclado, o toque/mouse e os
+// painéis. Um toque em qualquer lugar do jogo é a reação.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from '../shared/ui';
 
+import { isTouch, renderRatio } from '../core/device';
 import { mapLocalized } from '../core/i18n';
 import { useLang } from '../core/lang';
 import { Sfx } from '../shared/audio/player';
@@ -13,7 +15,7 @@ import { loadBest, loadResults, recordResult, saveBest, useFrameLoop, useGameKey
 import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
 import { COMMON } from '../shared/text';
 import type { MiniGame, MiniGameProps } from '../types';
-import { createGame, EngineEvent, Game, Phase, press, RULES, startMatch, step, togglePause } from './engine';
+import { averageReaction, createGame, duelLayoutOn, EngineEvent, Game, Phase, press, RULES, startMatch, step, togglePause } from './engine';
 import { draw } from './render';
 import { TEXT } from './text';
 
@@ -25,12 +27,15 @@ const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { bluff: 'passo', sign
 
 type Result = { score: number; won: number; duels: number; reaction: number | null; duelsRecord: boolean; reactionRecord: boolean };
 
-function DueloReflexo({ width, height, character, characterName, onEvent, onLook, onExit, onGesture }: MiniGameProps) {
+function DueloReflexo({ width, height, character, characterName, onEvent, onPhase, onLook, onExit, onGesture }: MiniGameProps) {
   const lang = useLang();
-  const t = TEXT[lang];
+  const touch = isTouch();
+  // no toque, o gatilho diz "TOQUE" em vez de "ESPAÇO"
+  const t = useMemo(() => (touch ? { ...TEXT[lang], trigger: TEXT[lang].tap } : TEXT[lang]), [lang, touch]);
   const common = COMMON[lang];
   const herX = character.x + character.width / 2;
   const layout = useMemo(() => arenaLayout(width, height, character), [width, height, character]);
+  const column = useMemo(() => duelLayoutOn(layout.arena.width, height, layout.her, layout.free, layout.hudBox).state, [layout, height]);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const game = useRef<Game | null>(null);
   game.current ??= createGame();
@@ -47,19 +52,23 @@ function DueloReflexo({ width, height, character, characterName, onEvent, onLook
   useEffect(() => {
     const c = canvas.current;
     if (c) {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = renderRatio();
       c.width = Math.round(width * dpr);
       c.height = Math.round(height * dpr);
     }
   }, [width, height]);
 
+  useEffect(() => onPhase?.(phase), [phase, onPhase]);
+
   const start = useCallback(() => {
     const g = game.current!;
     startMatch(g);
     setPhase(g.phase);
-  }, []);
+    onEvent('start', { mode: MODE, score: 0 });
+  }, [onEvent]);
 
-  const react = () => press(game.current!, (performance.now() - lastFrame.current) / 1000);
+  /** `at`: instante do aperto (timeStamp do evento, no relógio de performance.now). */
+  const react = (at = performance.now()) => press(game.current!, (at - lastFrame.current) / 1000);
 
   useGameKeys(
     NO_HELD,
@@ -97,7 +106,13 @@ function DueloReflexo({ width, height, character, characterName, onEvent, onLook
       reactionRecord = record;
     }
     setResult({ score: g.score, won: g.won, duels: g.history.length, reaction, duelsRecord, reactionRecord });
-    audio.onEvent(duelsRecord || reactionRecord ? 'record' : 'over', { mode: MODE, score: g.score });
+    const avg = averageReaction(g);
+    const metrics: Record<string, number> = { level: g.duel, won: g.won, duels: g.history.length };
+    if (avg !== null) {
+      metrics.reactionMs = Math.round(avg * 1000);
+      metrics.bestReactionMs = reaction!;
+    }
+    audio.onEvent(duelsRecord || reactionRecord ? 'record' : 'over', { mode: MODE, score: g.score, metrics });
   };
 
   const handle = (e: EngineEvent) => {
@@ -116,6 +131,7 @@ function DueloReflexo({ width, height, character, characterName, onEvent, onLook
         break;
       case 'lost':
         onGesture?.('laugh');
+        // todo duelo perdido (lento, largada queimada, blefe) já conta como erro pela vida
         audio.onEvent('lifeLost', info);
         break;
       case 'over':
@@ -144,7 +160,7 @@ function DueloReflexo({ width, height, character, characterName, onEvent, onLook
     }
     // ela encara você: olha para o meio do espaço livre
     if (g.phase === 'playing') {
-      onLook?.(layout.arena.x + layout.free.x + layout.free.width / 2, height * 0.5);
+      onLook?.(layout.arena.x + column.x + column.width / 2, column.y + column.height / 2);
     }
   });
 
@@ -153,11 +169,13 @@ function DueloReflexo({ width, height, character, characterName, onEvent, onLook
       <canvas
         ref={canvas}
         onPointerDown={(e) => {
+          // qualquer ponto do jogo vale: o toque é a reação
           if (e.button === 0) {
-            react();
+            e.preventDefault();
+            react(e.timeStamp > 0 && e.timeStamp <= performance.now() ? e.timeStamp : performance.now());
           }
         }}
-        style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'pointer' : 'default' }}
+        style={{ position: 'absolute', left: 0, top: 0, width, height, touchAction: 'none', cursor: phase === 'playing' ? 'pointer' : 'default' }}
       />
       {phase !== 'playing' && (
         <Panel width={width} herX={herX}>
@@ -165,7 +183,7 @@ function DueloReflexo({ width, height, character, characterName, onEvent, onLook
             <>
               <Text style={panel.title}>{t.name}</Text>
               <Text style={panel.body}>{t.goal(characterName, RULES.lives)}</Text>
-              <Keys lines={[t.keys.react, common.keys.pause]} />
+              {touch ? <Text style={panel.hint}>{t.touch}</Text> : <Keys lines={[t.keys.react, common.keys.pause]} />}
               {bestDuels.current > 0 && <Text style={panel.hint}>{t.recordDuels(bestDuels.current)}</Text>}
               {bestMs.current !== null && <Text style={panel.hint}>{t.recordReaction(bestMs.current)}</Text>}
               {bestDuels.current <= 0 && bestMs.current === null && <Text style={panel.hint}>{t.noRecord}</Text>}
@@ -202,4 +220,6 @@ export const dueloReflexo: MiniGame = {
   name: mapLocalized(TEXT, (t) => t.name),
   Component: DueloReflexo,
   directsHer: true,
+  // toque em qualquer lugar da tela: sem botões de toque; em pé, a coluna fica acima dela
+  orientation: 'any',
 };

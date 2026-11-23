@@ -20,7 +20,7 @@ import {
   type SkillId,
   type SkillScore,
 } from '@portal/shared';
-import { and, desc, eq, gte, inArray } from 'drizzle-orm';
+import { and, desc, gte, inArray } from 'drizzle-orm';
 import type { Ctx } from '../../context';
 import { sessions } from '../../db/schema';
 import { getGroup, getOrg, listChildren, listGroups } from '../orgs/service';

@@ -429,6 +429,26 @@ export function moveBasket(g: Game, input: Input, dt: number) {
   }
 }
 
+/** Perto assim do ponto, a cesta já chegou. */
+export const STEER_DONE = 10;
+
+/**
+ * As teclas que levam a cesta até `x` sem passar do ponto: o toque e o mouse movem a cesta
+ * com a mesma física das setas (acelera, freia ao soltar), então a dificuldade não muda.
+ */
+export function steerTo(g: Game, x: number): Input {
+  const goal = Math.max(g.laneMin, Math.min(g.laneMax, x));
+  const dist = goal - g.basketX;
+  if (Math.abs(dist) < STEER_DONE) {
+    return { left: false, right: false };
+  }
+  // já vem para cá e a freada leva até o ponto: solta
+  if (g.basketV * dist > 0 && (g.basketV * g.basketV) / (2 * RULES.basketBrake) >= Math.abs(dist)) {
+    return { left: false, right: false };
+  }
+  return { left: dist < 0, right: dist > 0 };
+}
+
 function burst(g: Game, x: number, y: number, kind: ItemKind, count: number, rng: () => number) {
   for (let i = 0; i < count; i++) {
     const a = rng() * Math.PI * 2;

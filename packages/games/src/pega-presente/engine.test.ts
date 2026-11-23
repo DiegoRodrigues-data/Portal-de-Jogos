@@ -5,7 +5,7 @@ import { describe, it } from 'vitest';
 import { arenaLayout, Box, herBody } from '../shared/layout';
 import { mulberry32 } from '../shared/random';
 import {
-  ballistics, bombClearance, capLevel, createGame, EngineEvent, Game, gapFor, gravityFor, hopLimit, Input, Item, ItemKind, moveBasket, multiplier, reachIn, resizeGame, RULES, startMatch, step, togglePause,
+  ballistics, bombClearance, capLevel, createGame, EngineEvent, Game, gapFor, gravityFor, hopLimit, Input, Item, ItemKind, moveBasket, multiplier, reachIn, resizeGame, RULES, startMatch, steerTo, step, togglePause,
 } from './engine';
 
 const SCREENS = [
@@ -61,6 +61,45 @@ function eachThrow(g: Game, level: number, frames: number, seed: number, visit: 
     }
     g.events.length = 0;
   }
+}
+
+// Piloto automático que joga pelas teclas e só enxerga cada item depois do tempo de reação.
+function pilot(g: Game, dodge = true): Input {
+  return pilotKeys(g, goalOf(g, dodge));
+}
+
+/** Para onde o piloto quer levar a cesta: o próximo item bom, esperando a bomba passar. */
+function goalOf(g: Game, dodge = true): number {
+  const seen = g.items.filter((it) => !it.passed && g.time - it.born >= RULES.reaction).sort((a, b) => a.landAt - b.landAt);
+  const next = seen.find((it) => it.kind !== 'bomb');
+  let goal = next ? next.tx : g.basketX;
+  const zone = RULES.basketHalf + RULES.bombPad + 14;
+  for (const b of seen) {
+    if (!dodge || b.kind !== 'bomb' || (next && b.landAt > next.landAt)) {
+      continue;
+    }
+    const lo = Math.min(g.basketX, goal) - zone;
+    const hi = Math.max(g.basketX, goal) + zone;
+    if (b.tx >= lo && b.tx <= hi) {
+      // espera do lado de cá até a bomba passar
+      const side = Math.sign(g.basketX - b.tx) || 1;
+      const near = b.tx + side * zone;
+      goal = near < g.laneMin || near > g.laneMax ? b.tx - side * zone : near;
+    }
+  }
+  return goal;
+}
+
+function pilotKeys(g: Game, goal: number): Input {
+  const dist = goal - g.basketX;
+  if (Math.abs(dist) < 10) {
+    return IDLE;
+  }
+  const toward = g.basketV * dist > 0;
+  if (toward && (g.basketV * g.basketV) / (2 * RULES.basketBrake) >= Math.abs(dist)) {
+    return IDLE;
+  }
+  return { left: dist < 0, right: dist > 0 };
 }
 
 describe('Pega-Presente', () => {
@@ -598,36 +637,6 @@ describe('Pega-Presente', () => {
     }
   });
 
-  // Piloto automático que joga pelas teclas e só enxerga cada item depois do tempo de reação.
-  function pilot(g: Game, dodge = true): Input {
-    const seen = g.items.filter((it) => !it.passed && g.time - it.born >= RULES.reaction).sort((a, b) => a.landAt - b.landAt);
-    const next = seen.find((it) => it.kind !== 'bomb');
-    let goal = next ? next.tx : g.basketX;
-    const zone = RULES.basketHalf + RULES.bombPad + 14;
-    for (const b of seen) {
-      if (!dodge || b.kind !== 'bomb' || (next && b.landAt > next.landAt)) {
-        continue;
-      }
-      const lo = Math.min(g.basketX, goal) - zone;
-      const hi = Math.max(g.basketX, goal) + zone;
-      if (b.tx >= lo && b.tx <= hi) {
-        // espera do lado de cá até a bomba passar
-        const side = Math.sign(g.basketX - b.tx) || 1;
-        const near = b.tx + side * zone;
-        goal = near < g.laneMin || near > g.laneMax ? b.tx - side * zone : near;
-      }
-    }
-    const dist = goal - g.basketX;
-    if (Math.abs(dist) < 10) {
-      return IDLE;
-    }
-    const toward = g.basketV * dist > 0;
-    if (toward && (g.basketV * g.basketV) / (2 * RULES.basketBrake) >= Math.abs(dist)) {
-      return IDLE;
-    }
-    return { left: dist < 0, right: dist > 0 };
-  }
-
   it('jogável: o piloto chega ao nível máximo em todas as telas e segue vivo', () => {
     const cap = capLevel();
     for (const s of SCREENS) {
@@ -651,6 +660,19 @@ describe('Pega-Presente', () => {
     }
   });
 
+  it('steerTo leva a cesta até o dedo e para lá, sem passar do vão', () => {
+    const g = newGame(SCREENS[2]);
+    g.plan = null;
+    for (const x of [g.laneMin + 40, g.laneMax - 40, -500, 1e5]) {
+      for (let f = 0; f < 120; f++) {
+        moveBasket(g, steerTo(g, x), DT);
+      }
+      const goal = Math.max(g.laneMin, Math.min(g.laneMax, x));
+      assert.ok(Math.abs(g.basketX - goal) <= 12, `parou em ${g.basketX}, alvo ${goal}`);
+      assert.equal(g.basketV, 0);
+    }
+  });
+
   it('as bombas ameaçam de verdade: quem só corre atrás dos itens acaba pegando alguma', () => {
     for (const s of SCREENS) {
       const g = newGame(s, 80);
@@ -665,6 +687,38 @@ describe('Pega-Presente', () => {
         g.events.length = 0;
       }
       assert.ok(bombs >= 3, `${s.name}: pegou só ${bombs} bombas sem desviar`);
+    }
+  });
+});
+
+describe('Pega-Presente nas telas do portal', () => {
+  // o mesmo piloto, mas levando a cesta pelo dedo (steerTo), como no toque
+  const touchPilot = (g: Game) => steerTo(g, goalOf(g));
+
+  it('em toda tela deitada (computador, tablet, celular) a cesta cabe e o piloto pelo toque chega ao nível máximo', async () => {
+    const { LANDSCAPE_SCREENS } = await import('../shared/screens');
+    const cap = capLevel();
+    for (const s of LANDSCAPE_SCREENS) {
+      const { body, width } = layoutOf(s);
+      for (let seed = 1; seed <= 3; seed++) {
+        const g = newGame(s, seed * 17);
+        assert.ok(g.laneMin - RULES.basketHalf >= 0 && g.laneMax + RULES.basketHalf <= width, `${s.name}: cesta fora da tela`);
+        assert.ok(g.herRight ? g.laneMax + RULES.basketHalf <= body.x : g.laneMin - RULES.basketHalf >= body.x + body.width, `${s.name}: cesta atrás dela`);
+        const rng = mulberry32(seed * 19);
+        let cleanFrames = 0;
+        for (let f = 0; f < 60 * 60 * 10 && g.phase === 'playing' && cleanFrames < 60 * 30; f++) {
+          step(g, touchPilot(g), DT, rng);
+          for (const it of g.items) {
+            assert.ok(it.x >= 0 && it.x <= width && it.y <= s.height + 1, `${s.name}: item fora da tela`);
+          }
+          g.events.length = 0;
+          if (g.level >= cap) {
+            cleanFrames++;
+          }
+        }
+        assert.equal(g.phase, 'playing', `${s.name}, semente ${seed}: perdeu no nível ${g.level}`);
+        assert.ok(g.level >= cap, `${s.name}, semente ${seed}: parou no nível ${g.level}`);
+      }
     }
   });
 });

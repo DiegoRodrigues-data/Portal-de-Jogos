@@ -381,3 +381,41 @@ describe('NotEco', () => {
     assert.deepEqual({ x: g.ship.x, y: g.ship.y }, g.points[0]);
   });
 });
+
+describe('NotEco nas telas do portal', () => {
+  /** Os cantos de baixo com os botões de toque, como o index.tsx calcula (em pixels da arena). */
+  function touchZones(width: number, height: number, scale: number, arenaX: number): Box[] {
+    const size = Math.max(56, Math.min(76, Math.min(width, height) * scale * 0.17));
+    const w = (14 + size * 2 + 12) / scale;
+    const h = (14 + size) / scale;
+    return [
+      { x: -arenaX, y: height - h, width: w, height: h },
+      { x: width - arenaX - w, y: height - h, width: w, height: h },
+    ];
+  }
+
+  it('em toda tela deitada, com e sem os botões de toque, o piloto chega ao fim e nenhuma letra nasce sob os botões', async () => {
+    const { LANDSCAPE_SCREENS, hostLayout } = await import('../shared/screens');
+    const sizes: Record<string, [number, number]> = { desktop: [1920, 1050], notebook: [1366, 768], tablet: [1024, 768], celular: [844, 390] };
+    for (const s of LANDSCAPE_SCREENS) {
+      const l = arenaLayout(s.width, s.height, s.her);
+      const scale = hostLayout(...sizes[s.name]).scale;
+      for (const controls of [[], touchZones(s.width, s.height, scale, l.arena.x)]) {
+        for (let seed = 1; seed <= 6; seed++) {
+          const g = createGame(l.arena.width, l.arena.height, l.her, l.hudBox, controls);
+          startMatch(g, seed * 104729);
+          for (const p of g.points) {
+            for (const c of controls) {
+              assert.ok(boxDistance({ x: p.x / g.width, y: p.y / g.height }, normalizeBox(c, g.width, g.height)) > 0, `${s.name} ${seed}: letra sob os botões de toque`);
+            }
+          }
+          run(g, RULES.countdown + 0.05);
+          run(g, 240, pilot);
+          const tag = `${s.name} ${seed}${controls.length ? ' (toque)' : ''}: ${g.reached}/${RULES.points}, ${g.collisions} colisões, ${totalTime(g).toFixed(1)} s`;
+          assert.equal(g.phase, 'over', `piloto não chegou (${tag})`);
+          assert.ok(totalTime(g) < 120, tag);
+        }
+      }
+    }
+  });
+});

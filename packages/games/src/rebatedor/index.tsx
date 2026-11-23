@@ -1,12 +1,14 @@
-// Rebatedor: rebata a bola com a raquete e quebre todos os blocos da fase, na área de
-// trabalho inteira; ela fica no canto e a bola quica nela. A física e as regras estão em engine.ts, o desenho em
-// render.ts; aqui ficam o laço, o teclado e os painéis (início, pausa, fim). O
+// Rebatedor: rebata a bola com a raquete e quebre todos os blocos da fase, na tela
+// inteira; ela fica no canto e a bola quica nela. A física e as regras estão em engine.ts, o desenho em
+// render.ts; aqui ficam o laço, o teclado, o toque (arrastar o dedo leva a raquete até
+// ele; tocar lança a bola) e os painéis (início, pausa, fim). O
 // estado do jogo vive numa ref e o React só re-renderiza quando a fase muda.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from '../shared/ui';
 
 import type { GameEvent } from '../core/signals';
 import { mapLocalized, POINTS } from '../core/i18n';
+import { isTouch, localPoint, renderRatio } from '../core/device';
 import { useLang } from '../core/lang';
 import { makeStars } from '../shared/draw';
 import { arenaLayout } from '../shared/layout';
@@ -15,7 +17,7 @@ import { Sfx, useGameAudio } from '../shared/audio/useGameAudio';
 import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
 import { COMMON } from '../shared/text';
 import type { MiniGame, MiniGameProps } from '../types';
-import { createGame, EngineEvent, Game, Input, Phase, resizeGame, startMatch, step, togglePause } from './engine';
+import { createGame, EngineEvent, Game, Input, Phase, resizeGame, startMatch, step, steerTo, togglePause } from './engine';
 import { draw } from './render';
 import { TEXT } from './text';
 
@@ -39,9 +41,10 @@ type Result = { score: number; level: number; broken: number; bestChain: number;
 // efeitos sonoros dos eventos do motor (a música e as vinhetas vêm de useGameAudio)
 const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { launch: 'pulo', paddle: 'quique', bounceHer: 'quique', crack: 'racha', hit: 'estouro', combo: 'combo', lifeLost: 'perdeu' };
 
-function Rebatedor({ width, height, character, characterName, onEvent, onLook, onExit }: MiniGameProps) {
+function Rebatedor({ width, height, character, characterName, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
   const lang = useLang();
-  const t = TEXT[lang];
+  // no toque, o aviso do canvas fala em tocar, não na tecla
+  const t = useMemo(() => (isTouch() ? { ...TEXT[lang], hud: { ...TEXT[lang].hud, launchHint: TEXT[lang].hud.launchTouch } } : TEXT[lang]), [lang]);
   const common = COMMON[lang];
   const herX = character.x + character.width / 2;
   // a tela inteira é o jogo; ela no canto de baixo, o placar no canto de cima oposto
@@ -50,6 +53,8 @@ function Rebatedor({ width, height, character, characterName, onEvent, onLook, o
   const game = useRef<Game | null>(null);
   game.current ??= createGame(layout.arena.width, layout.arena.height, layout.her, layout.hudBox);
   const input = useRef<Input>({ ...NO_INPUT });
+  /** Dedo (ou mouse apertado) na tela: x na arena, para onde a raquete vai; encostar também lança. */
+  const finger = useRef<number | null>(null);
   const stars = useRef(makeStars(140));
   const best = useRef(loadBest(BEST_KEY));
   const [phase, setPhase] = useState<Phase>('start');
@@ -61,16 +66,19 @@ function Rebatedor({ width, height, character, characterName, onEvent, onLook, o
     resizeGame(game.current!, layout.arena.width, layout.arena.height, layout.her, layout.hudBox);
     const c = canvas.current;
     if (c) {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = renderRatio();
       c.width = Math.round(width * dpr);
       c.height = Math.round(height * dpr);
     }
   }, [width, height, layout]);
 
+  useEffect(() => onPhase?.(phase), [phase, onPhase]);
+
   const start = useCallback(() => {
     const g = game.current!;
     startMatch(g);
     input.current = { ...NO_INPUT };
+    finger.current = null;
     setPhase(g.phase);
   }, []);
 
@@ -111,7 +119,7 @@ function Rebatedor({ width, height, character, characterName, onEvent, onLook, o
           saveBest(BEST_KEY, g.score);
         }
         setResult({ score: g.score, level: g.level, broken: g.broken, bestChain: g.bestChain, record });
-        report(record ? 'record' : 'over');
+        audio.onEvent(record ? 'record' : 'over', { mode: MODE, score: g.score, metrics: { level: g.level, broken: g.broken, bestChain: g.bestChain } });
         break;
       }
       default:
@@ -122,7 +130,8 @@ function Rebatedor({ width, height, character, characterName, onEvent, onLook, o
   // um passo e um desenho por quadro
   useFrameLoop((dt) => {
     const g = game.current!;
-    step(g, input.current, dt);
+    const x = finger.current;
+    step(g, x === null ? input.current : { ...input.current, ...steerTo(g, x), launch: true }, dt);
     for (const e of g.events) {
       audio.engine(e.kind);
       handle(e);
@@ -145,7 +154,21 @@ function Rebatedor({ width, height, character, characterName, onEvent, onLook, o
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <canvas ref={canvas} style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'none' : 'default' }} />
+      <canvas
+        ref={canvas}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+          finger.current = localPoint(e, width, height).x - layout.arena.x;
+        }}
+        onPointerMove={(e) => {
+          if (finger.current !== null) {
+            finger.current = localPoint(e, width, height).x - layout.arena.x;
+          }
+        }}
+        onPointerUp={() => (finger.current = null)}
+        onPointerCancel={() => (finger.current = null)}
+        style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'none' : 'default', touchAction: 'none' }}
+      />
       {phase !== 'playing' && (
         <Panel width={width} herX={herX}>
           {phase === 'start' && (
@@ -184,4 +207,7 @@ export const rebatedor: MiniGame = {
   id: 'rebatedor',
   name: mapLocalized(TEXT, (t) => t.name),
   Component: Rebatedor,
+  // joga-se tocando direto na tela (sem botões: nos cantos de baixo cobririam a raquete):
+  // a raquete segue o dedo arrastado e encostar o dedo lança a bola
+  orientation: 'landscape',
 };

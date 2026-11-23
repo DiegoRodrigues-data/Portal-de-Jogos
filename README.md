@@ -1,0 +1,95 @@
+# Lumi · Portal de Jogos
+
+Portal de jogos para crianças de **4 a 10 anos**, no computador, tablet ou celular. Os jogos (casuais, educativos e
+de aprendizagem) são organizados por **idade** e por **habilidade** — coordenação motora, agilidade, atenção,
+memória, lógica, noção espacial, ritmo, planejamento, leitura e escrita, matemática e idiomas — e **toda partida vira
+telemetria**: um painel mostra a gestores de escola e às famílias os pontos fortes de cada criança e o que vale
+praticar, com dicas e jogos recomendados.
+
+Segue a arquitetura do projeto `../Xadrez` (Peão Brabo). Os jogos vieram de `../Char/Mini_Jogos`, adaptados para o
+navegador e para o toque, com o mascote **Lumi** no lugar da personagem original.
+
+## Como rodar localmente
+
+Requisitos: **Node 22+** e **pnpm 9** (via `corepack`). Docker é opcional.
+
+```bash
+corepack enable                  # ou use "corepack pnpm" no lugar de "pnpm"
+pnpm install
+cp .env.example apps/api/.env
+pnpm dev                         # API em :3001 e web em :5173
+```
+
+Sem `DATABASE_URL` a API usa **PGlite** (Postgres em WASM) em `apps/api/.data/pglite`; apague a pasta para zerar.
+Com o banco vazio, `SEED_DEMO=true` cria uma escola de demonstração (3 turmas, 32 crianças) e uma família, com
+partidas simuladas dos últimos 60 dias:
+
+| Quem | E-mail | Senha |
+| --- | --- | --- |
+| Gestora da escola | `gestor@lumi.local` | `lumi12345` |
+| Educadora | `educadora@lumi.local` | `lumi12345` |
+| Responsável (família + 2 crianças da escola) | `familia@lumi.local` | `lumi12345` |
+| Administração da plataforma | `admin@lumi.local` | `admin12345` (variáveis `ADMIN_EMAIL`/`ADMIN_PASSWORD`) |
+
+Para entrar como criança: em `/`, "Entrar na minha turma", e o código da turma que aparece em Painel → Turmas e
+crianças. Ou "Jogar agora" como visitante (só a idade).
+
+## Comandos
+
+| Comando | O que faz |
+| --- | --- |
+| `pnpm dev` | API (tsx watch) + web (Vite) |
+| `pnpm test` | testes (Vitest): motores dos jogos nas telas do portal, telemetria, API |
+| `pnpm lint` / `pnpm typecheck` / `pnpm build` | qualidade e build de produção |
+| `pnpm db:generate` | gera migração SQL a partir de `apps/api/src/db/schema.ts` |
+
+## Estrutura
+
+```
+apps/
+  api/        Fastify 5 + Drizzle (Postgres/PGlite): contas, escolas, turmas, crianças, telemetria, painéis
+  web/        React 19 + Vite 6 + Tailwind 4 + TanStack Query + Zustand: área das crianças e painel dos adultos
+packages/
+  shared/     habilidades, catálogo dos jogos, cálculo de desempenho e perfil, esquemas Zod
+  games/      os 25 jogos (motores puros + canvas), GameHost, mascote Lumi, botões de toque, gravador de telemetria
+infra/        nginx.conf e scripts de backup
+docs/         PORTAR_JOGO.md (como adaptar ou criar um jogo)
+```
+
+Detalhes: [CLAUDE.md](CLAUDE.md) (arquitetura), [DECISIONS.md](DECISIONS.md) (decisões e riscos),
+[ROADMAP.md](ROADMAP.md) (andamento e próximos jogos).
+
+## Como funciona
+
+- **Crianças** não têm e-mail nem senha: a escola (ou a família) cadastra primeiro nome, mês de nascimento e avatar.
+  No aparelho, a criança digita o código da turma, toca no próprio bichinho e, se a escola quiser, toca duas figuras
+  (senha de figuras). O aparelho lembra dela por 60 dias.
+- **Partidas** ficam numa fila no aparelho e sobem em lotes (funciona sem rede e reenvia depois, sem duplicar).
+- **Nota de habilidade (0–100)**: cada partida é comparada com o esperado para a idade e, quando há 20+ partidas na
+  mesma faixa etária, com a distribuição real (percentis); a precisão (acertos × erros) também conta. Cada habilidade
+  é a média ponderada das partidas dos jogos que a treinam (pesos no catálogo), com as recentes pesando mais.
+- **Painéis**: escola (números, habilidades, turmas × habilidades, faixas etárias, quem precisa de atenção, destaques,
+  atividade, jogos), turma (criança × habilidade) e criança (pontos fortes, o que melhorar com dicas, comparação com
+  colegas da mesma idade, jogos recomendados, partidas). Responsáveis veem só as crianças vinculadas pelo código.
+
+## Deploy (VPS com Dokploy)
+
+1. No Dokploy, crie um serviço **Compose** apontando para este repositório e o arquivo `docker-compose.prod.yml`.
+2. Variáveis: `POSTGRES_PASSWORD`, `JWT_SECRET` (longo e aleatório), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `PUBLIC_WEB_URL`
+   (ex.: `https://jogos.seudominio.com`). Opcional: `SIGNUP_OPEN=false` para só a administração criar escolas.
+3. Em **Domains**, aponte o domínio para o serviço **web**, porta **80**, com HTTPS. Se aparecer `404 page not found`
+   com o certificado `TRAEFIK DEFAULT CERT` e os containers saudáveis, o domínio foi criado depois do container:
+   confira serviço/porta e faça um novo Deploy.
+4. Faça o Deploy. A API aplica as migrações ao subir e cria a conta de administração.
+5. Confira depois de cada deploy:
+
+```bash
+curl -s https://SEU_DOMINIO/api/health                               # {"status":"ok","dbKind":"postgres",...}
+curl -sI https://SEU_DOMINIO/ | grep -i cache-control                 # no-cache
+curl -sI https://SEU_DOMINIO/painel/x | grep -i cache-control         # no-cache (fallback da SPA)
+curl -s https://SEU_DOMINIO/ | grep -o '/assets/index-[^"]*\.js'      # mesmo hash do build local
+curl -sI https://SEU_DOMINIO/assets/<arquivo>.js | grep -i cache-control   # public, max-age=31536000, immutable
+```
+
+Backups diários do Postgres no volume `backups` (14 dias); para restaurar, pare a `api` e rode
+`infra/backup/restore.sh /backups/lumi-<data>.sql.gz` no container `backup`.

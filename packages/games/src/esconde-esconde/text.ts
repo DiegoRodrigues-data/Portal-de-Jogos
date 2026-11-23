@@ -6,6 +6,8 @@ export type EscondeText = {
   name: string;
   goal: (name: string, penalty: number) => string;
   keys: { move: string; open: string };
+  /** Como jogar no toque (no lugar da lista de teclas). */
+  touch: string;
   noRecord: string;
   over: string;
   /** "7 rodadas achadas". */
@@ -25,8 +27,9 @@ export const TEXT: Localized<EscondeText> = {
   'pt-BR': {
     name: 'Esconde-Esconde',
     goal: (name, penalty) =>
-      `${name} se escondeu atrás de um dos esconderijos. Mova a lanterna e siga a pista: congelando, frio, morno, quente, pelando. Abrir o errado custa ${penalty} s. Cada rodada tem mais esconderijos e menos tempo, e o que sobra do relógio vira pontos.`,
+      `${name} se escondeu numa caixa! Mova a lanterna: quanto mais quente, mais perto. Abra a caixa certa antes do tempo acabar. A errada tira ${penalty} segundos.`,
     keys: { move: 'setas / WASD ou mouse  mover a lanterna', open: 'espaço / Enter ou clique  abrir' },
+    touch: 'Arraste o dedo para mover a lanterna. Toque na caixa para abrir.',
     noRecord: 'Ainda sem recorde.',
     over: 'Acabou o tempo',
     stats: (rounds) => `${rounds} ${rounds === 1 ? 'rodada achada' : 'rodadas achadas'}`,
@@ -41,8 +44,9 @@ export const TEXT: Localized<EscondeText> = {
   en: {
     name: 'Hide and Seek',
     goal: (name, penalty) =>
-      `${name} is hiding behind one of the hiding spots. Move the flashlight and follow the clue: freezing, cold, warm, hot, burning. Opening the wrong one costs ${penalty} s. Each round has more spots and less time, and what's left on the clock becomes points.`,
+      `${name} is hiding in a box! Move the flashlight: the hotter it gets, the closer you are. Open the right box before time runs out. The wrong one takes away ${penalty} seconds.`,
     keys: { move: 'arrows / WASD or mouse  move the flashlight', open: 'space / Enter or click  open' },
+    touch: 'Drag your finger to move the flashlight. Tap a box to open it.',
     noRecord: 'No record yet.',
     over: "Time's up",
     stats: (rounds) => `${rounds} ${rounds === 1 ? 'round found' : 'rounds found'}`,
@@ -57,8 +61,9 @@ export const TEXT: Localized<EscondeText> = {
   es: {
     name: 'Escondite',
     goal: (name, penalty) =>
-      `${name} se escondió detrás de uno de los escondites. Mueve la linterna y sigue la pista: helado, frío, tibio, caliente, ardiendo. Abrir el equivocado cuesta ${penalty} s. Cada ronda tiene más escondites y menos tiempo, y lo que queda en el reloj se vuelve puntos.`,
+      `¡${name} se escondió en una caja! Mueve la linterna: cuanto más caliente, más cerca. Abre la caja correcta antes de que se acabe el tiempo. La equivocada quita ${penalty} segundos.`,
     keys: { move: 'flechas / WASD o ratón  mover la linterna', open: 'espacio / Enter o clic  abrir' },
+    touch: 'Arrastra el dedo para mover la linterna. Toca la caja para abrirla.',
     noRecord: 'Todavía sin récord.',
     over: 'Se acabó el tiempo',
     stats: (rounds) => `${rounds} ${rounds === 1 ? 'ronda encontrada' : 'rondas encontradas'}`,

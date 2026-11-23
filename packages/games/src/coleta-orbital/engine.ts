@@ -121,6 +121,16 @@ function inBox(p: { x: number; y: number }, b: Box, pad: number) {
   return p.x > b.x - pad && p.x < b.x + b.width + pad && p.y > b.y - pad && p.y < b.y + b.height + pad;
 }
 
+/**
+ * Canto de baixo à esquerda coberto pelos botões de toque (dois botões lado a lado, até
+ * 76 px de tela cada, a 14 px da borda), em pixels do jogo.
+ */
+export function touchCorner(width: number, height: number, scale: number): Box {
+  const w = (14 + 76 * 2 + 12 + 10) / (scale || 1);
+  const h = (14 + 76 + 10) / (scale || 1);
+  return { x: 0, y: height - h, width: Math.min(w, width), height: h };
+}
+
 export function crystalLifeAt(level: number) {
   const { start, step, min } = RULES.crystalLife;
   return Math.max(min, start - step * (level - 1));

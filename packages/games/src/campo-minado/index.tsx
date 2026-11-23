@@ -1,18 +1,20 @@
-// Campo Minado Orbital: a grade cobre a tela e contorna ela e o placar. As regras estão
-// em engine.ts, o desenho em render.ts; aqui ficam o laço, o teclado, o mouse e os
-// painéis. A semente segue o modelo do Labirinto: Enter sorteia um campo novo, "Repetir
-// (R)" joga o mesmo.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+// Campo Minado Orbital: a grade cobre a tela e contorna a Lumi, o placar e os botões do
+// portal. As regras estão em engine.ts, o desenho em render.ts; aqui ficam o laço, o
+// teclado, o toque/mouse e os painéis. No toque: tocar abre, segurar o dedo (~0,45 s) põe
+// bandeira, e o botão 🚩 troca o que o toque faz (abrir ou bandeira). A semente segue o
+// modelo do Labirinto: Enter sorteia um campo novo, "Repetir (R)" joga o mesmo.
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from '../shared/ui';
 
 import type { GameEvent } from '../core/signals';
 import { mapLocalized } from '../core/i18n';
+import { isTouch, localPoint, renderRatio } from '../core/device';
 import { useLang } from '../core/lang';
 import { Sfx, useGameAudio } from '../shared/audio/useGameAudio';
 import { makeStars } from '../shared/draw';
 import { arenaLayout, herBody } from '../shared/layout';
 import { loadResults, recordResult, Results, useFrameLoop, useGameKeys } from '../shared/loop';
-import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
+import { HostScaleContext, Keys, Panel, panel, PanelButtons } from '../shared/Panel';
 import { formatTime, newSeed } from '../shared/random';
 import { COMMON } from '../shared/text';
 import type { MiniGame, MiniGameProps } from '../types';
@@ -30,6 +32,7 @@ import {
   panelReady,
   Phase,
   pointCursor,
+  portalHoles,
   progress,
   resizeGame,
   selectSize,
@@ -43,7 +46,10 @@ import {
 import { draw } from './render';
 import { CampoText, TEXT } from './text';
 
-const MODE = 'minesweeper';
+/** Segurar o dedo numa casa por este tempo põe (ou tira) a bandeira. */
+const LONG_PRESS_MS = 450;
+/** Tecla (e botão de toque 🚩) que troca o que o toque/clique faz: abrir ou bandeira. */
+const FLAG_MODE_KEY = 'KeyB';
 /** Recorde e últimos tempos por tamanho. */
 const resultsKey = (size: SizeId) => `campo-minado:${size}`;
 
@@ -56,13 +62,15 @@ const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { start: 'largada', op
 type Result = { time: number; opened: number; total: number; record: boolean };
 
 function SizeChooser({ chosen, onChoose, info, results, t }: { chosen: SizeId; onChoose: (size: SizeId) => void; info: Record<SizeId, { cells: number; mines: number }>; results: Record<SizeId, Results>; t: CampoText }) {
+  const touch = isTouch();
   return (
     <View style={styles.sizes}>
       {SIZES.map((size, i) => {
         const best = results[size].best;
         return (
           <Pressable key={size} style={[styles.size, size === chosen && styles.chosen]} onPress={() => onChoose(size)}>
-            <Text style={styles.sizeName}>{`${i + 1}  ${t.sizes[size]}`}</Text>
+            {/* sem o número da tecla no toque */}
+            <Text style={styles.sizeName}>{touch ? t.sizes[size] : `${i + 1}  ${t.sizes[size]}`}</Text>
             <Text style={styles.sizeLine}>
               {t.sizeLine(info[size].cells, info[size].mines)}
               {best !== null ? ` · ${formatTime(best)}` : ''}
@@ -74,16 +82,23 @@ function SizeChooser({ chosen, onChoose, info, results, t }: { chosen: SizeId; o
   );
 }
 
-function CampoMinado({ width, height, character, characterName, onEvent, onLook, onExit }: MiniGameProps) {
+function CampoMinado({ width, height, character, characterName, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
   const herX = character.x + character.width / 2;
   const layout = useMemo(() => arenaLayout(width, height, character), [width, height, character]);
   const body = useMemo(() => herBody(layout.her), [layout]);
+  const touch = isTouch();
+  const scale = useContext(HostScaleContext);
+  // a grade não passa por baixo do placar nem dos botões do portal
+  const holes = useMemo(() => [layout.hudBox, ...portalHoles(width, height, layout.arena.x, scale, touch)], [layout, width, height, scale, touch]);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const game = useRef<Game | null>(null);
-  game.current ??= createGame(layout.arena.width, layout.arena.height, body, layout.hudBox);
+  game.current ??= createGame(layout.arena.width, layout.arena.height, body, holes);
+  // o que o toque (ou o clique) faz: abrir ou pôr bandeira; e o dedo que está segurando uma casa
+  const flagMode = useRef(false);
+  const press = useRef<{ id: number; cell: number; x: number; y: number; at: number; done: boolean } | null>(null);
   const input = useRef<Input>({ ...NO_INPUT });
   const stars = useRef(makeStars(140));
   const results = useRef({} as Record<SizeId, Results>);
@@ -97,28 +112,37 @@ function CampoMinado({ width, height, character, characterName, onEvent, onLook,
   const audio = useGameAudio('enigma', phase, onEvent, SOUNDS);
   const [result, setResult] = useState<Result>({ time: 0, opened: 0, total: 0, record: false });
   const info = useMemo(() => {
-    const grid = (size: SizeId) => gridFor(size, layout.arena.width, layout.arena.height, body, layout.hudBox);
+    const grid = (size: SizeId) => gridFor(size, layout.arena.width, layout.arena.height, body, holes);
     return { pequeno: grid('pequeno'), medio: grid('medio'), grande: grid('grande') };
-  }, [layout, body]);
+  }, [layout, body, holes]);
 
   // a janela cresce depois de o jogo montar
   useEffect(() => {
-    resizeGame(game.current!, layout.arena.width, layout.arena.height, body, layout.hudBox);
+    resizeGame(game.current!, layout.arena.width, layout.arena.height, body, holes);
     const c = canvas.current;
     if (c) {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = renderRatio();
       c.width = Math.round(width * dpr);
       c.height = Math.round(height * dpr);
     }
-  }, [width, height, layout, body]);
+  }, [width, height, layout, body, holes]);
 
-  const begin = useCallback((seed: number, size: SizeId) => {
-    const g = game.current!;
-    startMatch(g, seed, size);
-    input.current = { ...NO_INPUT };
-    setChosen(size);
-    setPhase(g.phase);
-  }, []);
+  useEffect(() => onPhase?.(phase), [phase, onPhase]);
+
+  const begin = useCallback(
+    (seed: number, size: SizeId) => {
+      const g = game.current!;
+      startMatch(g, seed, size);
+      input.current = { ...NO_INPUT };
+      flagMode.current = false;
+      press.current = null;
+      setChosen(size);
+      setPhase(g.phase);
+      // o modo da partida é o tamanho do campo: os tempos só se comparam no mesmo tamanho
+      onEvent('start', { mode: size, score: 0 });
+    },
+    [onEvent],
+  );
   const newField = () => begin(newSeed(), chosen);
   const repeat = () => begin(game.current!.seed, game.current!.size);
   const choose = (size: SizeId) => {
@@ -148,6 +172,8 @@ function CampoMinado({ width, height, character, characterName, onEvent, onLook,
         open(g, cursorCell(g));
       } else if (code === 'KeyF') {
         toggleFlag(g, cursorCell(g));
+      } else if (code === FLAG_MODE_KEY && g.phase === 'playing') {
+        flagMode.current = !flagMode.current;
       }
     },
     () => {
@@ -157,14 +183,23 @@ function CampoMinado({ width, height, character, characterName, onEvent, onLook,
     },
   );
 
-  const report = (event: GameEvent, value?: string) => audio.onEvent(event, { mode: MODE, score: game.current!.opened, result: value });
+  const report = (event: GameEvent, value?: string) => audio.onEvent(event, { mode: game.current!.size, score: game.current!.opened, result: value });
+  // no fim: nível = tamanho (1 a 3), casas abertas, total seguro, bandeiras e segundos
+  const finalInfo = (value: string) => {
+    const g = game.current!;
+    return {
+      mode: g.size,
+      score: g.opened,
+      result: value,
+      metrics: { level: SIZES.indexOf(g.size) + 1, opened: g.opened, safeCells: g.cells - g.mines, mines: g.mines, flags: g.flags, seconds: Math.round(g.time) },
+    };
+  };
   const handle = (e: EngineEvent) => {
     const g = game.current!;
     const total = g.cells - g.mines;
     switch (e.kind) {
       case 'start':
-        report('start');
-        break;
+        break; // já avisado em begin()
       case 'bigOpen':
         report('hit');
         break;
@@ -173,13 +208,13 @@ function CampoMinado({ width, height, character, characterName, onEvent, onLook,
         break;
       case 'boom':
         setResult({ time: g.time, opened: g.opened, total, record: false });
-        report('over', `${Math.floor(progress(g) * 100)}%`);
+        audio.onEvent('over', finalInfo(`${Math.floor(progress(g) * 100)}%`));
         break;
       case 'win': {
         const { results: next, record } = recordResult(resultsKey(g.size), e.time, true);
         results.current[g.size] = next;
         setResult({ time: e.time, opened: g.opened, total, record });
-        report(record ? 'record' : 'win', formatTime(e.time));
+        audio.onEvent(record ? 'record' : 'win', finalInfo(formatTime(e.time)));
         break;
       }
       default:
@@ -190,6 +225,17 @@ function CampoMinado({ width, height, character, characterName, onEvent, onLook,
   useFrameLoop((dt) => {
     const g = game.current!;
     step(g, input.current, dt);
+    // dedo parado numa casa: vira bandeira
+    const p = press.current;
+    if (p && !p.done && g.phase === 'playing' && performance.now() - p.at >= LONG_PRESS_MS) {
+      p.done = true;
+      toggleFlag(g, p.cell);
+      try {
+        navigator.vibrate?.(25);
+      } catch {
+        // sem vibração
+      }
+    }
     for (const e of g.events) {
       audio.engine(e.kind);
       handle(e);
@@ -206,7 +252,8 @@ function CampoMinado({ width, height, character, characterName, onEvent, onLook,
     if (ctx) {
       const dpr = canvas.current!.width / width;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      draw(ctx, g, { stars: stars.current, best: results.current[g.size].best, width, height, layout, t, common });
+      const held = p && !p.done ? { cell: p.cell, t: (performance.now() - p.at) / LONG_PRESS_MS } : null;
+      draw(ctx, g, { stars: stars.current, best: results.current[g.size].best, width, height, layout, t, common, tapMode: touch || flagMode.current ? (flagMode.current ? 'flag' : 'open') : null, press: held });
     }
     // ela acompanha o cursor com o olhar
     if (g.phase === 'playing') {
@@ -215,7 +262,23 @@ function CampoMinado({ width, height, character, characterName, onEvent, onLook,
     }
   });
 
-  const cellOf = (e: { clientX: number; clientY: number }) => cellAt(game.current!, e.clientX - layout.arena.x, e.clientY - layout.arena.y);
+  const pointOf = (e: { clientX: number; clientY: number; currentTarget: Element }) => {
+    const p = localPoint(e, width, height);
+    return { x: p.x - layout.arena.x, y: p.y - layout.arena.y };
+  };
+  const cellOf = (e: { clientX: number; clientY: number; currentTarget: Element }) => {
+    const p = pointOf(e);
+    return cellAt(game.current!, p.x, p.y);
+  };
+  // toque curto (ou clique): abre, ou põe bandeira no modo 🚩
+  const tap = (i: number) => {
+    const g = game.current!;
+    if (flagMode.current) {
+      toggleFlag(g, i);
+    } else {
+      open(g, i);
+    }
+  };
   const played = game.current.size;
   const recent = results.current[played].recent;
   const showPanel = phase !== 'playing' && (phase !== 'over' || ready);
@@ -225,7 +288,20 @@ function CampoMinado({ width, height, character, characterName, onEvent, onLook,
       <canvas
         ref={canvas}
         onContextMenu={(e) => e.preventDefault()}
-        onPointerMove={(e) => pointCursor(game.current!, cellOf(e))}
+        onPointerMove={(e) => {
+          if (e.pointerType === 'mouse') {
+            pointCursor(game.current!, cellOf(e));
+            return;
+          }
+          // o dedo escorregou para longe da casa: não é toque nem bandeira
+          const p = press.current;
+          if (p && p.id === e.pointerId) {
+            const q = pointOf(e);
+            if (Math.hypot(q.x - p.x, q.y - p.y) > game.current!.cell * 0.6) {
+              press.current = null;
+            }
+          }
+        }}
         onPointerDown={(e) => {
           const g = game.current!;
           const i = cellOf(e);
@@ -233,14 +309,30 @@ function CampoMinado({ width, height, character, characterName, onEvent, onLook,
             return;
           }
           pointCursor(g, i);
+          if (e.pointerType !== 'mouse') {
+            // toque: decide no soltar (toque curto) ou no quadro em que completar o tempo (segurar)
+            const q = pointOf(e);
+            press.current = { id: e.pointerId, cell: i, x: q.x, y: q.y, at: performance.now(), done: false };
+            return;
+          }
           // no Mac, Ctrl + clique também é o botão direito
           if (e.button === 2 || (e.button === 0 && e.ctrlKey)) {
             toggleFlag(g, i);
           } else if (e.button === 0) {
-            open(g, i);
+            tap(i);
           }
         }}
-        style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'pointer' : 'default' }}
+        onPointerUp={(e) => {
+          const p = press.current;
+          if (p && p.id === e.pointerId) {
+            press.current = null;
+            if (!p.done) {
+              tap(p.cell);
+            }
+          }
+        }}
+        onPointerCancel={() => (press.current = null)}
+        style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'pointer' : 'default', touchAction: 'none', WebkitTouchCallout: 'none' }}
       />
       {showPanel && (
         <Panel width={width} herX={herX}>
@@ -249,7 +341,7 @@ function CampoMinado({ width, height, character, characterName, onEvent, onLook,
               <Text style={panel.title}>{t.name}</Text>
               <Text style={panel.body}>{t.goal(characterName)}</Text>
               <SizeChooser chosen={chosen} onChoose={choose} info={info} results={results.current} t={t} />
-              <Keys lines={[t.keys.size, t.keys.move, t.keys.open, t.keys.flag, t.keys.chord, common.keys.pause]} />
+              {touch ? <Text style={panel.hint}>{t.touchHelp}</Text> : <Keys lines={[t.keys.size, t.keys.move, t.keys.open, t.keys.flag, t.keys.chord, common.keys.pause]} />}
               <Text style={panel.hint}>{results.current[chosen].best !== null ? common.record(formatTime(results.current[chosen].best!)) : t.noRecord}</Text>
               <PanelButtons primary={common.startEnter} onPrimary={newField} onExit={onExit} />
             </>
@@ -279,16 +371,32 @@ function CampoMinado({ width, height, character, characterName, onEvent, onLook,
   );
 }
 
+// botões de tamanho no visual do painel (fundo claro), com altura de dedo
 const styles = StyleSheet.create({
-  sizes: { gap: 6, paddingVertical: 2 },
-  size: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: 'rgba(232, 246, 255, 0.3)' },
-  chosen: { borderColor: '#7df9ff', backgroundColor: 'rgba(125, 249, 255, 0.16)' },
-  sizeName: { color: '#e8f6ff', fontSize: 14, fontWeight: '700', fontFamily: 'ui-monospace, Menlo, Consolas, monospace' },
-  sizeLine: { color: 'rgba(232, 246, 255, 0.75)', fontSize: 12 },
+  sizes: { gap: 8, paddingVertical: 2 },
+  size: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    minHeight: 52,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 16,
+    borderWidth: 3,
+    borderStyle: 'solid',
+    borderColor: 'transparent',
+    backgroundColor: '#ece6ff',
+    boxShadow: '0 4px 0 0 #c9bdf5',
+  },
+  chosen: { borderColor: '#6c4cf5', backgroundColor: '#ffffff' },
+  sizeName: { color: '#2a1f4a', fontSize: 17, fontWeight: 800 },
+  sizeLine: { color: 'rgba(42, 31, 74, 0.7)', fontSize: 13 },
 });
 
 export const campoMinado: MiniGame = {
   id: 'campo-minado',
   name: mapLocalized(TEXT, (t) => t.name),
   Component: CampoMinado,
+  // toca direto nas casas; o botão 🚩 (por cima dela) troca o toque entre abrir e bandeira
+  touch: { right: [{ code: FLAG_MODE_KEY, label: '🚩', color: 'rgba(240, 62, 62, 0.65)' }] },
+  orientation: 'any',
 };

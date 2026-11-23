@@ -1,23 +1,26 @@
-// Salto Rítmico: um corredor que não para, numa pista que atravessa a área de
-// trabalho no pé da tela; os obstáculos saem de trás dela e vêm até ele. Pule os
+// Salto Rítmico: um corredor que não para, numa pista que atravessa a tela no pé
+// dela (no toque, logo acima dos botões); os obstáculos saem de trás dela e vêm até ele. Pule os
 // blocos e buracos, agache sob as peças aéreas e vá o mais longe possível. A física
 // e as regras estão em engine.ts, o desenho em render.ts; aqui ficam o laço, o
 // teclado e os painéis (início, pausa, fim). O estado do jogo vive numa ref e o React
 // só re-renderiza quando a fase muda.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from '../shared/ui';
 
 import type { GameEvent } from '../core/signals';
 import { mapLocalized } from '../core/i18n';
+import { isTouch, renderRatio } from '../core/device';
 import { useLang } from '../core/lang';
 import { makeStars } from '../shared/draw';
 import { arenaLayout, herBody } from '../shared/layout';
 import { loadResults, recordResult, Results, useFrameLoop, useGameKeys } from '../shared/loop';
 import { Sfx, useGameAudio } from '../shared/audio/useGameAudio';
-import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
+import { HostScaleContext, Keys, Panel, panel, PanelButtons } from '../shared/Panel';
 import { COMMON } from '../shared/text';
+import { TOUCH } from '../host/TouchControls';
 import type { MiniGame, MiniGameProps } from '../types';
 import {
+  aboveButtons,
   createGame,
   EngineEvent,
   Game,
@@ -33,6 +36,7 @@ import {
   toArenaX,
   toArenaY,
   togglePause,
+  TOUCH_STRIP,
 } from './engine';
 import { draw } from './render';
 import { SaltoText, TEXT } from './text';
@@ -59,14 +63,19 @@ const recentLine = (t: SaltoText, r: Results) => (r.recent.length > 0 ? t.recent
 // efeitos sonoros dos eventos do motor (a música e as vinhetas vêm de useGameAudio)
 const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { jump: 'pulo', nearMiss: 'raspao', milestone: 'coleta', over: 'explosao' };
 
-function SaltoRitmico({ width, height, character, characterName, onEvent, onLook, onExit }: MiniGameProps) {
+function SaltoRitmico({ width, height, character, characterName, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
   const herX = character.x + character.width / 2;
   // a tela inteira; o corpo dela é a saída dos obstáculos, o placar fica no canto oposto
   const layout = useMemo(() => arenaLayout(width, height, character), [width, height, character]);
-  const body = useMemo(() => herBody(layout.her), [layout]);
+  // no toque, a pista sobe para os botões dos cantos de baixo não cobrirem o corredor
+  const scale = useContext(HostScaleContext);
+  const body = useMemo(() => {
+    const b = herBody(layout.her);
+    return isTouch() ? aboveButtons(b, TOUCH_STRIP / (scale || 1)) : b;
+  }, [layout, scale]);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const game = useRef<Game | null>(null);
   game.current ??= createGame(layout.arena.width, layout.arena.height, body, layout.hudBox);
@@ -82,11 +91,13 @@ function SaltoRitmico({ width, height, character, characterName, onEvent, onLook
     resizeGame(game.current!, layout.arena.width, layout.arena.height, body, layout.hudBox);
     const c = canvas.current;
     if (c) {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = renderRatio();
       c.width = Math.round(width * dpr);
       c.height = Math.round(height * dpr);
     }
   }, [width, height, layout, body]);
+
+  useEffect(() => onPhase?.(phase), [phase, onPhase]);
 
   const start = useCallback(() => {
     const g = game.current!;
@@ -119,7 +130,8 @@ function SaltoRitmico({ width, height, character, characterName, onEvent, onLook
     },
   );
 
-  const report = (event: GameEvent, result?: string) => audio.onEvent(event, { mode: MODE, score: meters(game.current!), result });
+  const report = (event: GameEvent, result?: string, metrics?: Record<string, number>) =>
+    audio.onEvent(event, { mode: MODE, score: meters(game.current!), result, metrics });
   const handle = (e: EngineEvent) => {
     const g = game.current!;
     switch (e.kind) {
@@ -134,7 +146,7 @@ function SaltoRitmico({ width, height, character, characterName, onEvent, onLook
         const { results: next, record } = recordResult(RESULTS_KEY, m, false);
         results.current = next;
         setResult({ meters: m, cleared: g.cleared, jumps: g.jumps, level: g.level, reason: e.reason, record });
-        report(record ? 'record' : 'over', `${m} m`);
+        report(record ? 'record' : 'over', `${m} m`, { level: g.level, cleared: g.cleared, jumps: g.jumps, seconds: Math.round(g.time) });
         break;
       }
       default:
@@ -211,4 +223,7 @@ export const saltoRitmico: MiniGame = {
   id: 'salto-ritmico',
   name: mapLocalized(TEXT, (t) => t.name),
   Component: SaltoRitmico,
+  // polegar esquerdo agacha, o direito pula (segurar o pulo sobe mais)
+  touch: { left: [TOUCH.down], right: [{ ...TOUCH.up, color: 'rgba(240, 140, 0, 0.7)' }] },
+  orientation: 'landscape',
 };

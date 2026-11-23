@@ -28,8 +28,7 @@ export type LabirintoText = {
 export const TEXT: Localized<LabirintoText> = {
   'pt-BR': {
     name: 'Labirinto Cronometrado',
-    goal: (name) =>
-      `O labirinto cobre a tela toda e contorna ${name}. Pegue a chave dourada e chegue à porta do outro canto no menor tempo. Sem a chave, a porta não abre.`,
+    goal: (name) => `Pegue a chave dourada e depois chegue à porta, perto de ${name}. Sem a chave, a porta não abre!`,
     walkKeys: 'W A S D / setas  andar (segure para seguir)',
     levelBest: (level, time) => `Recorde nível ${level}: ${time}`,
     noRecord: 'Ainda sem recorde.',
@@ -46,8 +45,7 @@ export const TEXT: Localized<LabirintoText> = {
   },
   en: {
     name: 'Timed Maze',
-    goal: (name) =>
-      `The maze covers the whole screen and goes around ${name}. Grab the golden key and reach the door in the far corner as fast as you can. Without the key, the door won't open.`,
+    goal: (name) => `Grab the golden key, then reach the door near ${name}. Without the key, the door won't open!`,
     walkKeys: 'W A S D / arrows  move (hold to keep going)',
     levelBest: (level, time) => `Level ${level} record: ${time}`,
     noRecord: 'No record yet.',
@@ -64,8 +62,7 @@ export const TEXT: Localized<LabirintoText> = {
   },
   es: {
     name: 'Laberinto Cronometrado',
-    goal: (name) =>
-      `El laberinto cubre toda la pantalla y rodea a ${name}. Toma la llave dorada y llega a la puerta de la otra esquina en el menor tiempo. Sin la llave, la puerta no abre.`,
+    goal: (name) => `Toma la llave dorada y luego llega a la puerta, cerca de ${name}. ¡Sin la llave, la puerta no abre!`,
     walkKeys: 'W A S D / flechas  andar (mantén para seguir)',
     levelBest: (level, time) => `Récord nivel ${level}: ${time}`,
     noRecord: 'Aún sin récord.',

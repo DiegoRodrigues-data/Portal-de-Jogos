@@ -1,4 +1,4 @@
-// Desenho da Forca com Ela: véu translúcido, o buquê de balões preso nela, a palavra e
+// Desenho da Forca dos Balões: véu translúcido, o buquê de balões preso na Lumi, a palavra e
 // o teclado no espaço livre. As letras já usadas ficam apagadas; a tecla sob o mouse tem
 // o visual de jogador.
 import { COLORS, drawBackdrop, drawHudAt, drawPlayerHalo, outlined, PLAYER, playerStroke, Star, text } from '../shared/draw';

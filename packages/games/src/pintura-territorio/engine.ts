@@ -1,6 +1,6 @@
-// Motor da Pintura de Território: um véu cobre a área de trabalho e você o recorta,
+// Motor da Pintura de Território: um véu cobre a figura escondida e você o recorta,
 // riscando fora da parte já aberta (estilo Qix). O que fica fechado sem inimigos dentro
-// se abre e o papel de parede aparece. TypeScript puro, testado com node --test.
+// se abre e a figura (o cenário do portal) aparece. TypeScript puro, testado com node --test.
 //
 // Regras: a tela é uma grade. A borda e o corpo dela já começam abertos. Você anda livre
 // no aberto; ao entrar no véu deixa um rastro, e ao voltar para o aberto a parte sem

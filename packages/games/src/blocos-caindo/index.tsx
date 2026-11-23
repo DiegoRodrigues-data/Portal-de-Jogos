@@ -1,8 +1,10 @@
 // Blocos Caindo: encaixe as peças e limpe linhas. As regras estão em engine.ts, o
-// desenho em render.ts; aqui ficam o laço, o teclado e os painéis.
+// desenho em render.ts; aqui ficam o laço, o teclado (e os botões de toque, que apertam
+// as mesmas teclas: ◀ ▶ ▼ segurados, girar e soltar) e os painéis.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from '../shared/ui';
 
+import { renderRatio } from '../core/device';
 import { mapLocalized } from '../core/i18n';
 import { useLang } from '../core/lang';
 import { Sfx } from '../shared/audio/player';
@@ -11,6 +13,7 @@ import { makeStars } from '../shared/draw';
 import { arenaLayout } from '../shared/layout';
 import { loadBest, saveBest, useFrameLoop, useGameKeys } from '../shared/loop';
 import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
+import { TOUCH } from '../host/TouchControls';
 import { COMMON } from '../shared/text';
 import type { MiniGame, MiniGameProps } from '../types';
 import { boxSize, createGame, EngineEvent, Game, hardDrop, holdPiece, Phase, pressMove, rotate, RULES, startMatch, step, togglePause, wellLayout } from './engine';
@@ -38,7 +41,7 @@ const HELD: Record<string, keyof Held> = { ArrowLeft: 'left', KeyA: 'left', Arro
 
 type Result = { score: number; level: number; lines: number; record: boolean };
 
-function BlocosCaindo({ width, height, character, characterName, onEvent, onLook, onExit }: MiniGameProps) {
+function BlocosCaindo({ width, height, character, characterName, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
@@ -59,18 +62,21 @@ function BlocosCaindo({ width, height, character, characterName, onEvent, onLook
   useEffect(() => {
     const c = canvas.current;
     if (c) {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = renderRatio();
       c.width = Math.round(width * dpr);
       c.height = Math.round(height * dpr);
     }
   }, [width, height]);
+
+  useEffect(() => onPhase?.(phase), [phase, onPhase]);
 
   const start = useCallback(() => {
     const g = game.current!;
     startMatch(g);
     held.current = { ...NO_INPUT };
     setPhase(g.phase);
-  }, []);
+    onEvent('start', { mode: MODE, score: 0 });
+  }, [onEvent]);
 
   useGameKeys<Held>(
     HELD,
@@ -122,7 +128,7 @@ function BlocosCaindo({ width, height, character, characterName, onEvent, onLook
           saveBest(BEST_KEY, g.score);
         }
         setResult({ score: g.score, level: g.level, lines: g.lines, record });
-        audio.onEvent(record ? 'record' : 'over', info);
+        audio.onEvent(record ? 'record' : 'over', { ...info, metrics: { level: g.level, lines: g.lines, seconds: Math.round(g.time) } });
         break;
       }
     }
@@ -189,8 +195,15 @@ function BlocosCaindo({ width, height, character, characterName, onEvent, onLook
   );
 }
 
+/** Botões de toque próprios: girar (↑) e soltar de uma vez (espaço). */
+const ROTATE = { code: 'ArrowUp', label: '↻', color: 'rgba(240, 140, 0, 0.7)' };
+const DROP = { code: 'Space', label: '⇓', color: 'rgba(240, 62, 62, 0.65)' };
+
 export const blocosCaindo: MiniGame = {
   id: 'blocos-caindo',
   name: mapLocalized(TEXT, (t) => t.name),
   Component: BlocosCaindo,
+  // polegar esquerdo: ◀ ▶ e ▼ (descer rápido) segurados; direito: girar e soltar
+  touch: { left: [TOUCH.left, TOUCH.right, TOUCH.down], right: [ROTATE, DROP] },
+  orientation: 'landscape',
 };

@@ -1,5 +1,5 @@
 // Desenho do NotEco num canvas 2D, um quadro por vez, na tela inteira: só o véu
-// translúcido (a área de trabalho aparece), sem moldura; a arena é transladada para
+// translúcido (o cenário do portal aparece), sem moldura; a arena é transladada para
 // (arena.x, arena.y) e o placar fica no canto de cima oposto ao dela. Ela é desenhada
 // por cima do canvas, então nada importante fica atrás dela. Pontos: o ativo
 // dourado e pulsando, os pendentes em anéis discretos, os concluídos verdes e cheios

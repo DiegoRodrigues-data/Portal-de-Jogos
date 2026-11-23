@@ -6,6 +6,8 @@ export type DefesaText = {
   /** Objetivo no painel de início: `base`/`her` = defesa que um míssil tira da base / dela. */
   goal: (name: string, base: number, her: number) => string;
   keys: { aim: string; fire: string };
+  /** Como jogar no toque (no lugar da lista de teclas). */
+  touchHelp: string;
   noRecord: string;
   /** Motivo do fim: a defesa caiu na onda `wave`. */
   fell: (wave: number) => string;
@@ -23,6 +25,7 @@ export const TEXT: Localized<DefesaText> = {
     goal: (name, base, her) =>
       `Gire o canhão e abata os mísseis antes que cheguem à base — ou a ${name}, que também é alvo. A explosão do tiro destrói os mísseis em volta, em cadeia, e cada um da cadeia vale mais. Míssil na base tira ${base} de defesa, nela tira ${her}; sem defesa, acabou.`,
     keys: { aim: 'A D / ← →  girar o canhão', fire: 'espaço  atirar (segure para rajada)' },
+    touchHelp: '◀ ▶ giram o canhão e ● atira (segure para rajada). Ou toque no céu: o canhão mira ali e atira.',
     noRecord: 'Ainda sem recorde.',
     fell: (wave) => `Defesa caiu na onda ${wave}`,
     summary: (kills, chain, accuracy) =>
@@ -35,6 +38,7 @@ export const TEXT: Localized<DefesaText> = {
     goal: (name, base, her) =>
       `Turn the cannon and shoot down the missiles before they reach the base — or ${name}, who is a target too. A shot’s blast takes out nearby missiles in a chain, and each one in the chain is worth more. A missile on the base costs ${base} defense, on her ${her}; with no defense left, it’s over.`,
     keys: { aim: 'A D / ← →  turn the cannon', fire: 'space  fire (hold for a burst)' },
+    touchHelp: '◀ ▶ turn the cannon and ● fires (hold for a burst). Or tap the sky: the cannon aims there and fires.',
     noRecord: 'No record yet.',
     fell: (wave) => `Defense fell on wave ${wave}`,
     summary: (kills, chain, accuracy) =>
@@ -47,6 +51,7 @@ export const TEXT: Localized<DefesaText> = {
     goal: (name, base, her) =>
       `Gira el cañón y derriba los misiles antes de que lleguen a la base, o a ${name}, que también es un blanco. La explosión del disparo destruye los misiles cercanos en cadena, y cada uno de la cadena vale más. Un misil en la base quita ${base} de defensa; en ella, ${her}. Sin defensa, se acabó.`,
     keys: { aim: 'A D / ← →  girar el cañón', fire: 'espacio  disparar (mantén para ráfaga)' },
+    touchHelp: '◀ ▶ giran el cañón y ● dispara (mantén para ráfaga). O toca el cielo: el cañón apunta allí y dispara.',
     noRecord: 'Aún sin récord.',
     fell: (wave) => `La defensa cayó en la oleada ${wave}`,
     summary: (kills, chain, accuracy) =>

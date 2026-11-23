@@ -6,6 +6,8 @@ export type DueloText = {
   name: string;
   goal: (name: string, lives: number) => string;
   keys: { react: string };
+  /** Como jogar no toque (no lugar da lista de teclas). */
+  touch: string;
   noRecord: string;
   over: string;
   /** "7 duelos ganhos de 10". */
@@ -26,6 +28,8 @@ export type DueloText = {
   outcome: Record<Outcome, (name: string) => string>;
   you: string;
   trigger: string;
+  /** O rótulo do gatilho no toque. */
+  tap: string;
   ms: (ms: number) => string;
   /** Quanto faltava para o sinal quando você queimou a largada. */
   early: (ms: number) => string;
@@ -37,8 +41,9 @@ export type DueloText = {
 export const TEXT: Localized<DueloText> = {
   'pt-BR': {
     name: 'Duelo de Reflexo',
-    goal: (name, lives) => `${name} desafia você. Espere o sinal e aperte antes dela. Ela começa devagar, fica mais rápida a cada duelo e às vezes blefa: apertar antes do JÁ! queima a largada. Você tem ${lives} vidas.`,
+    goal: (name, lives) => `Espere o JÁ! e aperte bem rápido, antes de ${name}. Se apertar antes do JÁ!, perde. Você tem ${lives} vidas.`,
     keys: { react: 'espaço ou clique  reagir' },
+    touch: 'Toque em qualquer lugar da tela.',
     noRecord: 'Ainda sem recorde.',
     over: 'Duelo encerrado',
     stats: (won, duels) => `${won} ${won === 1 ? 'duelo ganho' : 'duelos ganhos'} de ${duels}`,
@@ -61,6 +66,7 @@ export const TEXT: Localized<DueloText> = {
     },
     you: 'Você',
     trigger: 'ESPAÇO',
+    tap: 'TOQUE',
     ms: (ms) => `${ms} ms`,
     early: (ms) => `${ms} ms antes do sinal`,
     noPress: 'não apertou',
@@ -68,8 +74,9 @@ export const TEXT: Localized<DueloText> = {
   },
   en: {
     name: 'Reflex Duel',
-    goal: (name, lives) => `${name} challenges you. Wait for the signal and press before she does. She starts slow, gets faster every duel and sometimes bluffs: pressing before GO! is a false start. You have ${lives} lives.`,
+    goal: (name, lives) => `Wait for GO! and press fast, before ${name}. If you press before GO!, you lose. You have ${lives} lives.`,
     keys: { react: 'space or click  react' },
+    touch: 'Tap anywhere on the screen.',
     noRecord: 'No record yet.',
     over: 'Duel over',
     stats: (won, duels) => `${won} ${won === 1 ? 'duel won' : 'duels won'} out of ${duels}`,
@@ -92,6 +99,7 @@ export const TEXT: Localized<DueloText> = {
     },
     you: 'You',
     trigger: 'SPACE',
+    tap: 'TAP',
     ms: (ms) => `${ms} ms`,
     early: (ms) => `${ms} ms before the signal`,
     noPress: 'no press',
@@ -99,8 +107,9 @@ export const TEXT: Localized<DueloText> = {
   },
   es: {
     name: 'Duelo de Reflejos',
-    goal: (name, lives) => `${name} te desafía. Espera la señal y pulsa antes que ella. Empieza despacio, se vuelve más rápida en cada duelo y a veces hace un farol: pulsar antes del ¡YA! es salida en falso. Tienes ${lives} vidas.`,
+    goal: (name, lives) => `Espera el ¡YA! y pulsa rápido, antes que ${name}. Si pulsas antes del ¡YA!, pierdes. Tienes ${lives} vidas.`,
     keys: { react: 'espacio o clic  reaccionar' },
+    touch: 'Toca en cualquier lugar de la pantalla.',
     noRecord: 'Todavía sin récord.',
     over: 'Duelo terminado',
     stats: (won, duels) => `${won} ${won === 1 ? 'duelo ganado' : 'duelos ganados'} de ${duels}`,
@@ -123,6 +132,7 @@ export const TEXT: Localized<DueloText> = {
     },
     you: 'Tú',
     trigger: 'ESPACIO',
+    tap: 'TOCA',
     ms: (ms) => `${ms} ms`,
     early: (ms) => `${ms} ms antes de la señal`,
     noPress: 'no pulsaste',

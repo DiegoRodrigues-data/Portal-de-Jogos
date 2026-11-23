@@ -24,6 +24,8 @@ export const RULES = {
   maxRadius: 32,
   /** Folga do clique em volta da bolha, em px: ela está se mexendo. */
   aimSlack: 8,
+  /** Folga no toque: o dedo cobre o alvo e é menos preciso que o mouse (só a mira; os pontos não mudam). */
+  touchSlack: 18,
   /** Subida, em px/s, sorteada por grupo: grupos de velocidades diferentes se encontram. */
   minRise: 42,
   maxRise: 72,
@@ -267,13 +269,13 @@ export function addBubble(g: Game, x: number, y: number, color: number, o: Parti
   return b;
 }
 
-/** A bolha mais próxima sob o ponto que ainda não está numa cadeia. */
-export function bubbleAt(g: Game, x: number, y: number): Bubble | null {
+/** A bolha mais próxima sob o ponto que ainda não está numa cadeia (`slack`: folga da mira em volta dela). */
+export function bubbleAt(g: Game, x: number, y: number, slack: number = RULES.aimSlack): Bubble | null {
   let best: Bubble | null = null;
   let bestD = Infinity;
   for (const b of g.bubbles) {
     const d = Math.hypot(b.x - x, b.y - y);
-    if (!b.chain && d <= b.r + RULES.aimSlack && d < bestD) {
+    if (!b.chain && d <= b.r + slack && d < bestD) {
       best = b;
       bestD = d;
     }
@@ -315,12 +317,12 @@ export function chainFrom(g: Game, start: Bubble): Bubble[] {
   return queue;
 }
 
-/** Clique, Espaço ou Enter: estoura a bolha sob o cursor. Devolve se houve estouro. */
-export function pop(g: Game): boolean {
+/** Clique, toque, Espaço ou Enter: estoura a bolha sob o cursor. Devolve se houve estouro. */
+export function pop(g: Game, slack: number = RULES.aimSlack): boolean {
   if (g.phase !== 'playing' || g.cooldown > 0 || g.timeLeft <= 0) {
     return false;
   }
-  const b = bubbleAt(g, g.cx, g.cy);
+  const b = bubbleAt(g, g.cx, g.cy, slack);
   if (!b) {
     g.cooldown = g.cooldownFull = RULES.whiffCooldown;
     g.events.push({ kind: 'whiff' });

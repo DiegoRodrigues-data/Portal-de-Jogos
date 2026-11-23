@@ -265,8 +265,9 @@ export function draw(
   ctx.stroke(s.edges);
   ctx.fillStyle = DANGER;
   ctx.fill(s.marks);
-  // em monitor ultrawide a arena não chega à borda da tela: mostra onde o mundo dá a volta
-  if (layout.arena.x > 0) {
+  // em monitor ultrawide a arena não chega à borda da tela (e no toque o mundo termina acima
+  // dos botões): mostra onde o mundo dá a volta
+  if (layout.arena.x > 0 || g.height < layout.arena.height - 1) {
     ctx.lineWidth = 1;
     ctx.strokeStyle = BORDER;
     ctx.strokeRect(0, 0, g.width, g.height);

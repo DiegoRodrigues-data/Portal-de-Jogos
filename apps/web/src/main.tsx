@@ -1,12 +1,16 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 
 import { App } from './App';
+import { queryClient } from './lib/queries';
+import { useSession } from './lib/session';
+import { flush } from './lib/telemetry';
 import './styles.css';
 
-const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } } });
+void useSession.getState().bootstrap();
+void flush();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

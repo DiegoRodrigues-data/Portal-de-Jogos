@@ -4,7 +4,8 @@ import { describe, it } from 'vitest';
 
 import { arenaLayout, Box } from '../shared/layout';
 import { mulberry32 } from '../shared/random';
-import { createGame, Game, Pad, padBoxes, PADS, press, RULES, startMatch, step, stepTimeAt, togglePause } from './engine';
+import { PORTAL_SCREENS } from '../shared/screens';
+import { createGame, Game, Pad, padAt, padBoxes, padSpan, PADS, press, RULES, startMatch, step, stepTimeAt, togglePause } from './engine';
 
 const SCREENS = [
   { width: 1920, height: 1050, her: { x: 1540, y: 525, width: 360, height: 525 } },
@@ -119,6 +120,58 @@ describe('Siga o Mestre', () => {
         assert.ok(!overlaps(b, l.her));
         assert.ok(b.width >= 80, 'grande o bastante para ler');
       }
+    }
+  });
+});
+
+describe('Siga o Mestre nas telas do portal', () => {
+  it('em toda tela (deitada e em pé) os quatro botões cabem, ficam fora dela e são grandes para o dedo', () => {
+    for (const s of PORTAL_SCREENS) {
+      const l = arenaLayout(s.width, s.height, s.her);
+      const span = padSpan(l.arena.width, s.height, l.her, l.free);
+      const boxes = padBoxes(span, s.height);
+      for (const b of Object.values(boxes)) {
+        assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= l.arena.width && b.y + b.height <= s.height, `${s.name}: botão fora da tela`);
+        assert.ok(!overlaps(b, l.her), `${s.name}: botão atrás dela`);
+        assert.ok(b.width >= 80, `${s.name}: botão pequeno (${b.width})`);
+      }
+      // o progresso e a barra de tempo também ficam fora dela
+      const below = { x: span.x, y: boxes.down.y + boxes.down.height, width: span.width, height: 60 };
+      assert.ok(!overlaps(below, l.her) && below.y + below.height <= s.height, `${s.name}: progresso atrás dela`);
+    }
+  });
+
+  it('o toque no meio de cada botão aperta ele, e o vão entre dois não aperta os dois', () => {
+    for (const s of PORTAL_SCREENS) {
+      const l = arenaLayout(s.width, s.height, s.her);
+      const boxes = padBoxes(padSpan(l.arena.width, s.height, l.her, l.free), s.height);
+      for (const p of PADS) {
+        const b = boxes[p];
+        assert.equal(padAt(boxes, b.x + b.width / 2, b.y + b.height / 2), p);
+        assert.equal(padAt(boxes, b.x - 1, b.y + b.height / 2) === p || padAt(boxes, b.x - 1, b.y + b.height / 2) === null, true);
+      }
+      assert.equal(padAt(boxes, -100, -100), null);
+    }
+  });
+
+  it('jogável por toque: tocando nos botões na ordem certa, a partida avança sem perder vida', () => {
+    for (const s of PORTAL_SCREENS) {
+      const l = arenaLayout(s.width, s.height, s.her);
+      const boxes = padBoxes(padSpan(l.arena.width, s.height, l.her, l.free), s.height);
+      const g = createGame();
+      const rng = mulberry32(11);
+      startMatch(g, rng);
+      for (let round = 0; round < 9; round++) {
+        untilInput(g);
+        for (const pad of [...g.sequence]) {
+          const b = boxes[pad];
+          const at = padAt(boxes, b.x + b.width * 0.9, b.y + b.height * 0.1);
+          assert.ok(at, `${s.name}: toque não pegou o botão`);
+          press(g, at!, rng);
+        }
+      }
+      assert.equal(g.rounds, 9, s.name);
+      assert.equal(g.lives, RULES.lives, s.name);
     }
   });
 });

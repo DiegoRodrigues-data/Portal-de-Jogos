@@ -5,6 +5,8 @@ export type LimpaTelaText = {
   name: string;
   goal: (name: string, seconds: number, starEvery: number) => string;
   keys: { move: string; pop: string };
+  /** Como jogar no toque (no lugar da lista de teclas). */
+  touch: string;
   noRecord: string;
   over: string;
   points: (score: number) => string;
@@ -16,8 +18,9 @@ export type LimpaTelaText = {
 export const TEXT: Localized<LimpaTelaText> = {
   'pt-BR': {
     name: 'Limpa-Tela',
-    goal: (name, seconds, starEvery) => `Bolhas sobem pela sua tela por ${seconds} segundos. Estoure uma e as da mesma cor por perto estouram junto, em cadeia: quanto mais longa, mais pontos. A cada ${starEvery} segundos vem uma estrela, que estoura tudo em volta. Não dá para perder, e as bolhas desviam de ${name}.`,
+    goal: (name, seconds) => `Estoure as bolhas! As da mesma cor que estão perto estouram juntas: mais bolhas, mais pontos. A estrela estoura tudo em volta. São ${seconds} segundos, e não dá para perder.`,
     keys: { move: 'mouse / setas / WASD  mover', pop: 'clique / espaço / Enter  estourar' },
+    touch: 'Toque nas bolhas para estourar.',
     noRecord: 'Ainda sem recorde.',
     over: 'Tempo!',
     points: (score) => `${score} pontos`,
@@ -26,8 +29,9 @@ export const TEXT: Localized<LimpaTelaText> = {
   },
   en: {
     name: 'Screen Clean',
-    goal: (name, seconds, starEvery) => `Bubbles rise across your screen for ${seconds} seconds. Pop one and nearby bubbles of the same colour pop too, in a chain: the longer it is, the more points. Every ${starEvery} seconds a star arrives and pops everything around it. You can't lose, and the bubbles steer around ${name}.`,
+    goal: (name, seconds) => `Pop the bubbles! Nearby bubbles of the same color pop together: more bubbles, more points. The star pops everything around it. You have ${seconds} seconds, and you can't lose.`,
     keys: { move: 'mouse / arrows / WASD  move', pop: 'click / space / Enter  pop' },
+    touch: 'Tap the bubbles to pop them.',
     noRecord: 'No record yet.',
     over: "Time's up!",
     points: (score) => `${score} points`,
@@ -36,8 +40,9 @@ export const TEXT: Localized<LimpaTelaText> = {
   },
   es: {
     name: 'Limpia-Pantalla',
-    goal: (name, seconds, starEvery) => `Las burbujas suben por tu pantalla durante ${seconds} segundos. Revienta una y las del mismo color que estén cerca revientan también, en cadena: cuanto más larga, más puntos. Cada ${starEvery} segundos llega una estrella que revienta todo a su alrededor. No se puede perder, y las burbujas esquivan a ${name}.`,
+    goal: (name, seconds) => `¡Revienta las burbujas! Las del mismo color que están cerca revientan juntas: más burbujas, más puntos. La estrella revienta todo a su alrededor. Son ${seconds} segundos, y no se puede perder.`,
     keys: { move: 'ratón / flechas / WASD  mover', pop: 'clic / espacio / Enter  reventar' },
+    touch: 'Toca las burbujas para reventarlas.',
     noRecord: 'Todavía sin récord.',
     over: '¡Tiempo!',
     points: (score) => `${score} puntos`,

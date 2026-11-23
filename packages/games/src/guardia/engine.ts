@@ -728,3 +728,13 @@ export function nearestThreat(g: Game): Monster | null {
   }
   return best;
 }
+
+/**
+ * Teclas que levam o orbe até (tx, ty), olhando à frente o que a inércia ainda anda:
+ * no toque, o orbe segue o dedo arrastado na tela.
+ */
+export function steerTo(g: Game, tx: number, ty: number, dead = 10): Input {
+  const px = g.x + g.vx / RULES.orbDrag;
+  const py = g.y + g.vy / RULES.orbDrag;
+  return { left: px > tx + dead, right: px < tx - dead, up: py > ty + dead, down: py < ty - dead };
+}

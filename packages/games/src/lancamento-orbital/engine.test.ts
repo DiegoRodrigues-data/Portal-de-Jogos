@@ -390,3 +390,45 @@ describe('Lançamento Orbital', () => {
     assert.ok(Math.max(...rates) - Math.min(...rates) < 0.25, `sem desviar, por tela: ${rates.join(', ')}`);
   });
 });
+
+describe('Lançamento Orbital nas telas do portal', () => {
+  it('em toda tela deitada, o foguete fica na faixa livre, acima dos botões de toque, e quem desvia chega à órbita', async () => {
+    const { LANDSCAPE_SCREENS, hostLayout } = await import('../shared/screens');
+    const { arenaLayout } = await import('../shared/layout');
+    const PX: Record<string, [number, number]> = { desktop: [1920, 1050], notebook: [1366, 768], tablet: [1024, 768], celular: [844, 390] };
+    const times: number[] = [];
+    for (const s of LANDSCAPE_SCREENS) {
+      const l = arenaLayout(s.width, s.height, s.her);
+      const sc: Screen = { name: s.name, width: l.arena.width, height: l.arena.height, her: l.her, scene: { free: l.free, hudBox: l.hudBox } };
+      // topo dos botões de toque (cantos de baixo), em px da arena
+      const buttonsTop = l.arena.height - (14 + 76 + 10) / hostLayout(...PX[s.name]).scale;
+      let won = 0;
+      const seeds = 12;
+      for (let seed = 1; seed <= seeds; seed++) {
+        const g = make(sc);
+        startMatch(g, seed, 1);
+        // decolado, o foguete fica sempre acima da altura dos botões
+        let lowest = 0;
+        for (let t = 0; t < 600 && (g.phase === 'playing' || g.phase === 'countdown'); t += DT) {
+          const r = g.rocket;
+          const want = program(r.alt, g.target.targetAlt);
+          const thrust = !(threat(g) < 0);
+          if (g.phase === 'playing' && r.stage === 1 && r.fuel1 <= 0) {
+            separateStage(g);
+          }
+          step(g, { thrust, left: r.angle > want + 0.01, right: r.angle < want - 0.01 }, DT);
+          if (r.alt > 1000) {
+            lowest = Math.max(lowest, screenY(g, r.alt));
+          }
+        }
+        assert.ok(lowest < buttonsTop, `${s.name}: foguete na altura dos botões (${lowest.toFixed(0)} ≥ ${buttonsTop.toFixed(0)})`);
+        if (g.phase === 'won') {
+          won++;
+          times.push(g.time);
+        }
+      }
+      assert.ok(won >= seeds * 0.8, `${s.name}: venceu ${won}/${seeds}`);
+    }
+    assert.ok(times.every((t) => t > 30 && t < 120));
+  });
+});

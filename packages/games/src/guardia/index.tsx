@@ -1,10 +1,11 @@
 // Guardiã: monstrinhos caminham das bordas da tela até ela, e você os elimina com um
 // orbe guardião. As regras estão em engine.ts, o desenho em render.ts; aqui ficam o
-// laço, o teclado e os painéis.
+// laço, o teclado, o toque (arrastar o dedo leva o orbe até ele) e os painéis.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from '../shared/ui';
 
 import { mapLocalized } from '../core/i18n';
+import { localPoint, renderRatio } from '../core/device';
 import { useLang } from '../core/lang';
 import { Sfx } from '../shared/audio/player';
 import { useGameAudio } from '../shared/audio/useGameAudio';
@@ -13,8 +14,9 @@ import { arenaLayout, herBody } from '../shared/layout';
 import { loadBest, saveBest, useFrameLoop, useGameKeys } from '../shared/loop';
 import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
 import { COMMON } from '../shared/text';
+import { TOUCH } from '../host/TouchControls';
 import type { MiniGame, MiniGameProps } from '../types';
-import { createGame, EngineEvent, firePulse, Game, Input, nearestThreat, Phase, resizeGame, RULES, startMatch, step, togglePause } from './engine';
+import { createGame, EngineEvent, firePulse, Game, Input, nearestThreat, Phase, resizeGame, RULES, startMatch, step, steerTo, togglePause } from './engine';
 import { draw } from './render';
 import { TEXT } from './text';
 
@@ -39,7 +41,7 @@ type Result = { score: number; level: number; kills: number; streak: number; rec
 /** Monstrinhos andam pela janela inteira: sem o limite de proporção, ela nunca fica fora da arena. */
 const layoutOf = (width: number, height: number, character: MiniGameProps['character']) => arenaLayout(width, height, character, Infinity);
 
-function Guardia({ width, height, character, characterName, onEvent, onLook, onExit }: MiniGameProps) {
+function Guardia({ width, height, character, characterName, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
@@ -51,6 +53,8 @@ function Guardia({ width, height, character, characterName, onEvent, onLook, onE
   game.current ??= createGame(layout.arena.width, layout.arena.height, body, layout.hudBox);
   const stars = useRef(makeStars(140));
   const input = useRef<Held>({ ...NO_INPUT });
+  /** Dedo (ou mouse apertado) na tela, em coordenadas do jogo: o orbe vai até ele. */
+  const drag = useRef<{ x: number; y: number } | null>(null);
   const best = useRef(loadBest(BEST_KEY));
   const [phase, setPhase] = useState<Phase>('start');
   const audio = useGameAudio('orbita', phase, onEvent, SOUNDS);
@@ -60,17 +64,21 @@ function Guardia({ width, height, character, characterName, onEvent, onLook, onE
     resizeGame(game.current!, layout.arena.width, layout.arena.height, body, layout.hudBox);
     const c = canvas.current;
     if (c) {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = renderRatio();
       c.width = Math.round(width * dpr);
       c.height = Math.round(height * dpr);
     }
   }, [width, height, layout, body]);
 
+  useEffect(() => onPhase?.(phase), [phase, onPhase]);
+
   const start = useCallback(() => {
     const g = game.current!;
     startMatch(g);
+    drag.current = null;
     setPhase(g.phase);
-  }, []);
+    onEvent('start', { mode: MODE, score: 0 });
+  }, [onEvent]);
 
   useGameKeys<Held>(
     HELD,
@@ -114,7 +122,7 @@ function Guardia({ width, height, character, characterName, onEvent, onLook, onE
           saveBest(BEST_KEY, g.score);
         }
         setResult({ score: g.score, level: g.level, kills: g.kills, streak: g.bestStreak, record });
-        audio.onEvent(record ? 'record' : 'over', info);
+        audio.onEvent(record ? 'record' : 'over', { ...info, metrics: { level: g.level, kills: g.kills, bestStreak: g.bestStreak } });
         break;
       }
     }
@@ -122,7 +130,8 @@ function Guardia({ width, height, character, characterName, onEvent, onLook, onE
 
   useFrameLoop((dt) => {
     const g = game.current!;
-    step(g, input.current, dt);
+    const d = drag.current;
+    step(g, d ? steerTo(g, d.x - layout.arena.x, d.y - layout.arena.y) : input.current, dt);
     for (const e of g.events) {
       audio.engine(e.kind);
       handle(e);
@@ -146,7 +155,21 @@ function Guardia({ width, height, character, characterName, onEvent, onLook, onE
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <canvas ref={canvas} style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'none' : 'default' }} />
+      <canvas
+        ref={canvas}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+          drag.current = localPoint(e, width, height);
+        }}
+        onPointerMove={(e) => {
+          if (drag.current) {
+            drag.current = localPoint(e, width, height);
+          }
+        }}
+        onPointerUp={() => (drag.current = null)}
+        onPointerCancel={() => (drag.current = null)}
+        style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'none' : 'default', touchAction: 'none' }}
+      />
       {phase !== 'playing' && (
         <Panel width={width} herX={herX}>
           {phase === 'start' && (
@@ -184,4 +207,8 @@ export const guardia: MiniGame = {
   id: 'guardia',
   name: mapLocalized(TEXT, (t) => t.name),
   Component: Guardia,
+  // arrastar o dedo leva o orbe; o pulso fica à esquerda (embaixo à direita, cobriria a Lumi, que é o alvo)
+  touch: { left: [TOUCH.action] },
+  // monstrinhos vêm de todas as bordas: funciona em pé também (testado em PORTRAIT_SCREENS)
+  orientation: 'any',
 };

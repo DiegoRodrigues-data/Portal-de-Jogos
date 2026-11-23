@@ -4,7 +4,7 @@ import { describe, it } from 'vitest';
 
 import { arenaLayout } from '../shared/layout';
 import { mulberry32 } from '../shared/random';
-import { ballSpeedAt, Box, Brick, colsFor, createGame, Game, Input, paddleRange, rowsAt, RULES, startMatch, step, togglePause } from './engine';
+import { ballSpeedAt, Box, Brick, colsFor, createGame, Game, Input, paddleRange, rowsAt, RULES, startMatch, step, steerTo, togglePause } from './engine';
 
 /** As telas do roteiro: ela num canto de baixo, o placar no alto do lado oposto (como `arenaLayout`). */
 const SCREENS = [
@@ -394,4 +394,70 @@ describe('Rebatedor', () => {
       }
     });
   }
+});
+
+describe('Rebatedor nas telas do portal', () => {
+  /** Dedo automático: fica onde a raquete deve receber a bola (mirando um bloco, como o `bot`) e encosta para lançar. */
+  function finger(rng: () => number) {
+    let target: Brick | null = null;
+    let lastVy = 0;
+    let down = false;
+    return (g: Game): Input => {
+      const b = g.ball;
+      const p = g.paddle;
+      if (b.stuck) {
+        // tira e põe o dedo: encostar lança
+        down = !down;
+        return { left: false, right: false, launch: down };
+      }
+      if ((lastVy < 0 && b.vy > 0) || !target || !g.bricks.includes(target)) {
+        target = g.bricks[Math.floor(rng() * g.bricks.length)] ?? null;
+      }
+      lastVy = b.vy;
+      let aim = 0;
+      if (target) {
+        const a = Math.atan2(target.x + target.width / 2 - b.x, p.y - (target.y + target.height / 2));
+        aim = Math.max(-1, Math.min(1, a / RULES.maxBounce)) * (p.width / 2) * 0.9;
+      }
+      return { ...steerTo(g, b.x - aim), launch: true };
+    };
+  }
+
+  it('em toda tela deitada, arrastando o dedo, a fase 1 é limpa perdendo no máximo 1 vida', async () => {
+    const { LANDSCAPE_SCREENS } = await import('../shared/screens');
+    for (const s of LANDSCAPE_SCREENS) {
+      let clears = 0;
+      for (const seed of [1, 2, 3, 4]) {
+        const l = arenaLayout(s.width, s.height, s.her);
+        const g = createGame(l.arena.width, l.arena.height, l.her, l.hudBox);
+        startMatch(g, mulberry32(seed));
+        const rng = mulberry32(seed * 31);
+        const play = finger(mulberry32(seed + 100));
+        let cleared = false;
+        for (let t = 0; t < 240 && g.phase === 'playing' && !cleared; t += DT) {
+          step(g, play(g), DT, rng);
+          cleared = g.events.some((e) => e.kind === 'levelUp');
+          g.events = [];
+        }
+        clears += cleared ? 1 : 0;
+        assert.ok(g.lives >= RULES.lives - 1, `${s.name}, semente ${seed}: ${g.lives} vidas`);
+        assert.ok(cleared || g.bricks.length <= 2, `${s.name}, semente ${seed}: ${g.bricks.length} blocos restando`);
+      }
+      // a mira do dedo automático às vezes fica rondando o último bloco (a bola não cai: é só demora)
+      assert.ok(clears >= 3, `${s.name}: limpou só ${clears} de 4`);
+    }
+  });
+
+  it('steerTo leva a raquete até o dedo e para nele, sem passar da faixa livre', () => {
+    const g = match();
+    const [lo, hi] = paddleRange(g);
+    for (const x of [lo + 100, hi - 50, -1000, 1e5]) {
+      for (let t = 0; t < 2; t += DT) {
+        step(g, { ...steerTo(g, x), launch: false }, DT);
+      }
+      const want = Math.min(hi, Math.max(lo, x));
+      assert.ok(Math.abs(g.paddle.x - want) <= 6 * g.scale, `raquete em ${g.paddle.x.toFixed(1)}, dedo em ${want}`);
+      assert.ok(Math.abs(g.paddle.vx) < 1e-6, 'não parou');
+    }
+  });
 });

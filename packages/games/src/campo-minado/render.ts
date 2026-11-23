@@ -92,7 +92,19 @@ function drawCross(ctx: CanvasRenderingContext2D, x: number, y: number, s: numbe
 export function draw(
   ctx: CanvasRenderingContext2D,
   g: Game,
-  o: { stars: Star[]; best: number | null; width: number; height: number; layout: ArenaLayout; t: CampoText; common: CommonText },
+  o: {
+    stars: Star[];
+    best: number | null;
+    width: number;
+    height: number;
+    layout: ArenaLayout;
+    t: CampoText;
+    common: CommonText;
+    /** O que o toque faz agora (só em aparelhos de toque e no modo bandeira): vira uma linha do placar. */
+    tapMode?: 'open' | 'flag' | null;
+    /** Dedo segurando uma célula: anel que enche até virar bandeira (0 a 1). */
+    press?: { cell: number; t: number } | null;
+  },
 ) {
   const { t, common, layout, width, height } = o;
   drawBackdrop(ctx, width, height, o.stars);
@@ -182,6 +194,15 @@ export function draw(
     ctx.roundRect(b.x - 1, b.y - 1, s + 2, s + 2, 4);
     playerStroke(ctx, 3, null, PLAYER.stroke);
   }
+  if (g.phase === 'playing' && o.press && o.press.t > 0.15 && g.exists[o.press.cell]) {
+    const b = cellBox(g, o.press.cell);
+    ctx.beginPath();
+    ctx.arc(b.x + s / 2, b.y + s / 2, s * 0.42, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, o.press.t));
+    ctx.strokeStyle = FLAG_COLOR;
+    ctx.lineWidth = Math.max(3, s * 0.08);
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
   ctx.restore();
 
   drawHudAt(ctx, layout.hud.x, layout.hud.y, layout.hud.align, [
@@ -189,5 +210,6 @@ export function draw(
     [`${t.hud.mines}  ${minesLeft(g)}`],
     [t.sizes[g.size], COLORS.dim],
     ...(o.best !== null ? ([[`${common.hud.best}  ${formatTime(o.best)}`, COLORS.dim]] as [string, string][]) : []),
+    ...(o.tapMode ? ([[o.tapMode === 'flag' ? t.hud.tapFlag : t.hud.tapOpen, o.tapMode === 'flag' ? FLAG_COLOR : COLORS.hud]] as [string, string][]) : []),
   ]);
 }

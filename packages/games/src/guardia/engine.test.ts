@@ -4,7 +4,7 @@ import { describe, it } from 'vitest';
 
 import { arenaLayout, herBody } from '../shared/layout';
 import { mulberry32 } from '../shared/random';
-import { addMonster, boxDistance, comboMult, createGame, currentPulseRadius, exposure, firePulse, Game, Input, maxAlive, Monster, monsterSpeed, MonsterKind, nearestThreat, newKindAt, pulseRadius, resizeGame, RULES, spawnEvery, spawnGap, speedAt, startMatch, step, togglePause, unit, waveCount } from './engine';
+import { addMonster, boxDistance, comboMult, createGame, currentPulseRadius, exposure, firePulse, Game, Input, maxAlive, Monster, monsterSpeed, MonsterKind, nearestThreat, newKindAt, pulseRadius, resizeGame, RULES, spawnEvery, spawnGap, speedAt, startMatch, step, steerTo, togglePause, unit, waveCount } from './engine';
 
 type Screen = { name: string; width: number; height: number; her: { x: number; y: number; width: number; height: number } };
 const SIZE = { width: 360, height: 525 };
@@ -804,6 +804,39 @@ describe('Guardiã: jogabilidade', () => {
       assert.equal(g.integrity, 0);
       assert.equal(g.level, 1, `${s.name}: não dá para subir de nível sem jogar`);
     }
+  });
+
+  describe('Guardiã nas telas do portal', () => {
+    it('em toda tela, o piloto automático passa da estreia de todos os tipos, e um lento passa o nível 1', async () => {
+      const { LANDSCAPE_SCREENS, PORTRAIT_SCREENS } = await import('../shared/screens');
+      const goal = RULES.darterFrom + 1;
+      for (const s of [...LANDSCAPE_SCREENS, ...PORTRAIT_SCREENS]) {
+        let best = 0;
+        for (let seed = 1; seed <= 4 && best < goal; seed++) {
+          best = Math.max(best, play(s, seed, goal).level);
+        }
+        assert.ok(best >= goal, `${s.name}: chegou só ao nível ${best}, precisava de ${goal}`);
+        const slow = play(s, 3, 2, 0.35, false);
+        assert.ok(slow.level >= 2 && slow.integrity >= RULES.integrity - 1, `${s.name}: o piloto lento sofreu no nível 1`);
+      }
+    });
+
+    it('arrastando o dedo (steerTo), o orbe chega no ponto e para perto dele', async () => {
+      const { LANDSCAPE_SCREENS } = await import('../shared/screens');
+      for (const s of LANDSCAPE_SCREENS) {
+        const g = newGame(s);
+        quiet(g);
+        // do canto de cima oposto a ela até o meio da tela
+        g.x = RULES.orbRadius + 40;
+        g.y = g.height - RULES.orbRadius - 40;
+        const tx = g.width * 0.45;
+        const ty = g.height * 0.35;
+        for (let t = 0; t < 3; t += DT) {
+          step(g, steerTo(g, tx, ty), DT);
+        }
+        assert.ok(Math.hypot(g.x - tx, g.y - ty) < 30, `${s.name}: orbe em (${g.x.toFixed(0)}, ${g.y.toFixed(0)}), alvo (${tx}, ${ty})`);
+      }
+    });
   });
 
   it('a dificuldade alcança até o piloto automático: a partida não dura para sempre', () => {

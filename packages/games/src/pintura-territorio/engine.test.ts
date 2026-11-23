@@ -273,4 +273,41 @@ describe('Pintura de Território', () => {
       assert.ok(best >= 2, `${s.name}: não passou do nível 1`);
     }
   });
+
+  describe('nas telas do portal', () => {
+    it('em toda tela deitada (computador, tablet, celular) a borda e o mascote nascem abertos e o piloto passa do nível 1', async () => {
+      const { LANDSCAPE_SCREENS } = await import('../shared/screens');
+      for (const s of LANDSCAPE_SCREENS) {
+        const fresh = newGame(s, 1);
+        assert.equal(fresh.cells[idx(fresh, fresh.cx, fresh.cy)], OPEN, `${s.name}: jogador fora do aberto`);
+        assert.ok(fresh.cols >= 30 && fresh.rows >= 30, `${s.name}: grade ${fresh.cols}×${fresh.rows}`);
+        let best = 0;
+        for (let seed = 1; seed <= 6 && best < 2; seed++) {
+          const g = newGame(s, seed);
+          const rng = mulberry32(seed * 7);
+          const plan: Dir[] = [];
+          let lastCell = -1;
+          let progressFrames = 0;
+          for (let frame = 0; frame < 60 * 60 * 8 && g.phase === 'playing' && g.level < 2; frame++) {
+            const lives = g.lives;
+            const dir = bot(g, plan);
+            step(g, { dir }, DT, rng);
+            const cell = idx(g, g.cx, g.cy);
+            if (cell !== lastCell) {
+              lastCell = cell;
+              plan.shift();
+              progressFrames = 0;
+            } else if (++progressFrames > 20) {
+              plan.length = 0;
+            }
+            if (g.lives !== lives) {
+              plan.length = 0;
+            }
+          }
+          best = Math.max(best, g.level);
+        }
+        assert.ok(best >= 2, `${s.name}: não passou do nível 1`);
+      }
+    });
+  });
 });

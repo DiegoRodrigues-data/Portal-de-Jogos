@@ -1,13 +1,15 @@
 // Defesa de Base: gire o canhão fixo e abata os mísseis antes que cheguem à base.
 // As regras estão em engine.ts, o desenho em render.ts; aqui ficam o laço, o
-// teclado e os painéis (início, pausa, fim). Tela inteira (shared/layout.ts →
-// arenaLayout): ela está de pé no fim da base e também é alvo dos mísseis. O estado
-// do jogo vive numa ref e o React só re-renderiza quando a fase muda.
+// teclado, o toque e os painéis (início, pausa, fim). Tela inteira (shared/layout.ts →
+// arenaLayout): a Lumi está de pé no fim da base e também é alvo dos mísseis. No toque,
+// ◀ ▶ giram e ● atira; tocar no céu faz o canhão girar até ali e atirar. O estado do
+// jogo vive numa ref e o React só re-renderiza quando a fase muda.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from '../shared/ui';
 
 import type { GameEvent } from '../core/signals';
 import { mapLocalized, POINTS } from '../core/i18n';
+import { isTouch, localPoint, renderRatio } from '../core/device';
 import { useLang } from '../core/lang';
 import { makeStars } from '../shared/draw';
 import { arenaLayout } from '../shared/layout';
@@ -15,8 +17,9 @@ import { loadBest, saveBest, useFrameLoop, useGameKeys } from '../shared/loop';
 import { Sfx, useGameAudio } from '../shared/audio/useGameAudio';
 import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
 import { COMMON } from '../shared/text';
+import { TOUCH } from '../host/TouchControls';
 import type { MiniGame, MiniGameProps } from '../types';
-import { createGame, EngineEvent, Game, Input, mostDangerous, Phase, resizeGame, RULES, startMatch, step, togglePause } from './engine';
+import { aimAt, createGame, EngineEvent, Game, Input, mostDangerous, Phase, resizeGame, RULES, startMatch, step, togglePause } from './engine';
 import { draw } from './render';
 import { TEXT } from './text';
 
@@ -38,7 +41,7 @@ type Result = { score: number; wave: number; kills: number; bestChain: number; a
 // efeitos sonoros dos eventos do motor (a música e as vinhetas vêm de useGameAudio)
 const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { shot: 'tiro', hit: 'estouro', combo: 'combo', struck: 'estouro', lifeLost: 'explosao' };
 
-function DefesaDeBase({ width, height, character, characterName, onEvent, onLook, onExit }: MiniGameProps) {
+function DefesaDeBase({ width, height, character, characterName, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
@@ -50,6 +53,9 @@ function DefesaDeBase({ width, height, character, characterName, onEvent, onLook
   const input = useRef<Input>({ ...NO_INPUT });
   // toque rápido no espaço (apertou e soltou dentro de um quadro) ainda dispara
   const tapped = useRef(false);
+  // toque no céu: o canhão gira até o ponto (coordenadas da arena) e atira; com o dedo
+  // em cima, segue o dedo e atira em rajada
+  const aim = useRef<{ id: number; x: number; y: number; held: boolean; until: number } | null>(null);
   const stars = useRef(makeStars(140));
   const best = useRef(loadBest(BEST_KEY));
   const [phase, setPhase] = useState<Phase>('start');
@@ -61,19 +67,23 @@ function DefesaDeBase({ width, height, character, characterName, onEvent, onLook
     resizeGame(game.current!, layout.arena.width, layout.arena.height, layout.her, layout.hudBox);
     const c = canvas.current;
     if (c) {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = renderRatio();
       c.width = Math.round(width * dpr);
       c.height = Math.round(height * dpr);
     }
   }, [width, height, layout]);
+
+  useEffect(() => onPhase?.(phase), [phase, onPhase]);
 
   const start = useCallback(() => {
     const g = game.current!;
     startMatch(g);
     input.current = { ...NO_INPUT };
     tapped.current = false;
+    aim.current = null;
     setPhase(g.phase);
-  }, []);
+    onEvent('start', { mode: MODE, score: 0 });
+  }, [onEvent]);
 
   // perder o foco (clicou noutro app) pausa
   useGameKeys(
@@ -117,7 +127,21 @@ function DefesaDeBase({ width, height, character, characterName, onEvent, onLook
         herHits: g.herHits,
         record,
       });
-      report(record ? 'record' : 'over');
+      audio.onEvent(record ? 'record' : 'over', {
+        mode: MODE,
+        score: g.score,
+        metrics: {
+          level: g.wave,
+          kills: g.kills,
+          bestChain: g.bestChain,
+          shots: g.shots,
+          accuracy: g.shots > 0 ? Math.round((100 * g.shotHits) / g.shots) : 0,
+          baseHits: g.baseHits,
+          herHits: g.herHits,
+        },
+      });
+    } else if (e.kind === 'start') {
+      // já avisado em start()
     } else if (e.kind !== 'shot') {
       report(e.kind); // o tiro só tem som
     }
@@ -126,10 +150,22 @@ function DefesaDeBase({ width, height, character, characterName, onEvent, onLook
   // um passo e um desenho por quadro
   useFrameLoop((dt) => {
     const g = game.current!;
-    const held = input.current;
+    let held = input.current;
+    // toque no céu: as setas (botões ◀ ▶) têm preferência; sem elas, gira até o ponto
+    const a = aim.current;
+    if (a && (held.left || held.right || g.phase !== 'playing' || (!a.held && g.time > a.until))) {
+      aim.current = null;
+    } else if (a) {
+      const cmd = aimAt(g, a.x, a.y);
+      held = { left: cmd.left, right: cmd.right, fire: held.fire || cmd.fire };
+    }
     const fire = held.fire || tapped.current;
     tapped.current = false;
     step(g, fire === held.fire ? held : { ...held, fire }, dt);
+    // o toque rápido acaba no primeiro tiro
+    if (a && !a.held && g.events.some((e) => e.kind === 'shot')) {
+      aim.current = null;
+    }
     for (const e of g.events) {
       audio.engine(e.kind);
       handle(e);
@@ -153,14 +189,47 @@ function DefesaDeBase({ width, height, character, characterName, onEvent, onLook
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <canvas ref={canvas} style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'none' : 'default' }} />
+      <canvas
+        ref={canvas}
+        onPointerDown={(e) => {
+          const g = game.current!;
+          if (g.phase !== 'playing' || (e.pointerType === 'mouse' && !isTouch())) {
+            return; // no computador, o canhão é do teclado
+          }
+          const p = localPoint(e, width, height);
+          const x = p.x - layout.arena.x;
+          const y = p.y - layout.arena.y;
+          // só o céu acima do canhão
+          if (y < g.cannon.y - 20) {
+            (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+            aim.current = { id: e.pointerId, x, y, held: true, until: g.time + 1.5 };
+          }
+        }}
+        onPointerMove={(e) => {
+          const a = aim.current;
+          if (a && a.held && a.id === e.pointerId) {
+            const p = localPoint(e, width, height);
+            a.x = p.x - layout.arena.x;
+            a.y = Math.min(p.y - layout.arena.y, game.current!.cannon.y - 20);
+          }
+        }}
+        onPointerUp={(e) => {
+          const a = aim.current;
+          if (a && a.id === e.pointerId) {
+            // soltou antes de mirar: ainda gira até lá e dá um tiro (até 1,5 s)
+            a.held = false;
+          }
+        }}
+        onPointerCancel={() => (aim.current = null)}
+        style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'none' : 'default', touchAction: 'none' }}
+      />
       {phase !== 'playing' && (
         <Panel width={width} herX={herX}>
           {phase === 'start' && (
             <>
               <Text style={panel.title}>{t.name}</Text>
               <Text style={panel.body}>{t.goal(characterName, RULES.baseDamage, RULES.herDamage)}</Text>
-              <Keys lines={[t.keys.aim, t.keys.fire, common.keys.pause]} />
+              {isTouch() ? <Text style={panel.hint}>{t.touchHelp}</Text> : <Keys lines={[t.keys.aim, t.keys.fire, common.keys.pause]} />}
               <Text style={panel.hint}>{best.current > 0 ? common.record(best.current) : t.noRecord}</Text>
               <PanelButtons primary={common.start} onPrimary={start} onExit={onExit} />
             </>
@@ -193,4 +262,7 @@ export const defesaDeBase: MiniGame = {
   id: 'defesa-de-base',
   name: mapLocalized(TEXT, (t) => t.name),
   Component: DefesaDeBase,
+  // polegar esquerdo gira o canhão, o direito atira (segurar = rajada); tocar no céu também mira e atira
+  touch: { left: [TOUCH.left, TOUCH.right], right: [TOUCH.fire] },
+  orientation: 'landscape',
 };

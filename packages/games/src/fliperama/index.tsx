@@ -1,4 +1,4 @@
-// Fliperama: pinball com a área de trabalho como mesa e ela como rebatedor gigante. A
+// Fliperama: pinball com a tela como mesa e a Lumi como rebatedor gigante. A
 // física e as regras estão em engine.ts, o desenho em render.ts; aqui ficam o laço, o
 // teclado e os painéis. O estado vive numa ref e o React só re-renderiza quando a fase muda.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -6,6 +6,7 @@ import { StyleSheet, Text, View } from '../shared/ui';
 
 import type { GameEvent } from '../core/signals';
 import { mapLocalized, POINTS } from '../core/i18n';
+import { isTouch, renderRatio } from '../core/device';
 import { useLang } from '../core/lang';
 import { makeStars } from '../shared/draw';
 import { arenaLayout } from '../shared/layout';
@@ -14,6 +15,7 @@ import { Sfx, useGameAudio } from '../shared/audio/useGameAudio';
 import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
 import { COMMON } from '../shared/text';
 import type { MiniGame, MiniGameProps } from '../types';
+import type { FliperamaText } from './text';
 import { createGame, EngineEvent, Game, Input, Phase, resizeGame, RULES, startMatch, step, togglePause } from './engine';
 import { draw } from './render';
 import { TEXT } from './text';
@@ -48,9 +50,11 @@ const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = {
   lifeLost: 'perdeu',
 };
 
-function Fliperama({ width, height, character, characterName, onEvent, onLook, onExit }: MiniGameProps) {
+function Fliperama({ width, height, character, characterName, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
   const lang = useLang();
-  const t = TEXT[lang];
+  const touch = isTouch();
+  // no toque, o aviso do lançador fala do botão ⬇
+  const t: FliperamaText = touch ? { ...TEXT[lang], hud: { ...TEXT[lang].hud, launch: TEXT[lang].hud.launchTouch } } : TEXT[lang];
   const common = COMMON[lang];
   const herX = character.x + character.width / 2;
   const layout = useMemo(() => arenaLayout(width, height, character), [width, height, character]);
@@ -69,18 +73,21 @@ function Fliperama({ width, height, character, characterName, onEvent, onLook, o
     resizeGame(game.current!, layout.arena.width, layout.arena.height, layout.her, layout.hudBox);
     const c = canvas.current;
     if (c) {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = renderRatio();
       c.width = Math.round(width * dpr);
       c.height = Math.round(height * dpr);
     }
   }, [width, height, layout]);
+
+  useEffect(() => onPhase?.(phase), [phase, onPhase]);
 
   const start = useCallback(() => {
     const g = game.current!;
     startMatch(g);
     input.current = { ...NO_INPUT };
     setPhase(g.phase);
-  }, []);
+    onEvent('start', { mode: MODE, score: 0 });
+  }, [onEvent]);
 
   // perder o foco (clicou noutro app) pausa
   useGameKeys(
@@ -107,6 +114,9 @@ function Fliperama({ width, height, character, characterName, onEvent, onLook, o
   const handle = (e: EngineEvent) => {
     const g = game.current!;
     switch (e.kind) {
+      case 'target': // derrubar um alvo também é acerto
+        report('hit');
+        break;
       case 'hit':
       case 'combo':
       case 'lifeLost':
@@ -120,7 +130,11 @@ function Fliperama({ width, height, character, characterName, onEvent, onLook, o
           saveBest(BEST_KEY, g.score);
         }
         setResult({ score: g.score, level: g.level, dropped: g.dropped, bumps: g.bumps, herHits: g.herHits, record });
-        report(record ? 'record' : 'over');
+        audio.onEvent(record ? 'record' : 'over', {
+          mode: MODE,
+          score: g.score,
+          metrics: { level: g.level, targets: g.dropped, bumpers: g.bumps, herHits: g.herHits, seconds: Math.round(g.time) },
+        });
         break;
       }
       default:
@@ -160,7 +174,7 @@ function Fliperama({ width, height, character, characterName, onEvent, onLook, o
           {phase === 'start' && (
             <>
               <Text style={panel.title}>{t.name}</Text>
-              <Text style={panel.body}>{t.goal(characterName, RULES.lives)}</Text>
+              <Text style={panel.body}>{t.goal(characterName, RULES.lives, touch)}</Text>
               <Keys lines={[t.keys.flippers, t.keys.launch, common.keys.pause]} />
               <Text style={panel.hint}>{best.current > 0 ? common.record(best.current) : t.noRecord}</Text>
               <PanelButtons primary={common.startEnter} onPrimary={start} onExit={onExit} />
@@ -193,4 +207,13 @@ export const fliperama: MiniGame = {
   id: 'fliperama',
   name: mapLocalized(TEXT, (t) => t.name),
   Component: Fliperama,
+  // polegar esquerdo: flipper da esquerda; direito: mola (segurar e soltar) e flipper da direita
+  touch: {
+    left: [{ code: 'ArrowLeft', label: '◀', hold: true }],
+    right: [
+      { code: 'Space', label: '⬇', hold: true, color: 'rgba(240, 140, 0, 0.7)' },
+      { code: 'ArrowRight', label: '▶', hold: true },
+    ],
+  },
+  orientation: 'landscape',
 };

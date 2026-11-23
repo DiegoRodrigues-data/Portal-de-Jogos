@@ -4,7 +4,8 @@ import { describe, it } from 'vitest';
 
 import { arenaLayout, Box } from '../shared/layout';
 import { mulberry32 } from '../shared/random';
-import { bluffChanceAt, createGame, duelLayout, EngineEvent, Game, herBaseAt, herReactionAt, planBluffs, pointsFor, press, RULES, startMatch, step, togglePause } from './engine';
+import { PORTAL_SCREENS } from '../shared/screens';
+import { averageReaction, bluffChanceAt, createGame, duelLayout, duelLayoutOn, EngineEvent, Game, herBaseAt, herReactionAt, planBluffs, pointsFor, press, RULES, startMatch, step, togglePause } from './engine';
 
 const SCREENS = [
   { width: 1920, height: 1050, her: { x: 1540, y: 525, width: 360, height: 525 } },
@@ -571,5 +572,49 @@ describe('Duelo de Reflexo: jogabilidade', () => {
     const average = (RULES.waitMin + RULES.waitMax) / 2 + RULES.afterWin;
     assert.ok(average < 6, `duelo médio de ${average} s`);
     assert.ok(RULES.afterWin >= 1 && RULES.afterLoss >= RULES.afterWin, 'dá tempo de ler os tempos');
+  });
+});
+
+describe('Duelo de Reflexo nas telas do portal', () => {
+  it('em toda tela (deitada e em pé) a coluna cabe, não fica atrás dela nem sob o placar', () => {
+    for (const s of PORTAL_SCREENS) {
+      const l = arenaLayout(s.width, s.height, s.her);
+      const d = duelLayoutOn(l.arena.width, s.height, l.her, l.free, l.hudBox);
+      const boxes = [d.score, d.state, d.bar, d.trigger];
+      boxes.forEach((b, i) => {
+        assert.ok(b.width > 300 && b.height > 30, `${s.name}: caixa pequena demais`);
+        assert.ok(b.x >= 0 && b.x + b.width <= l.arena.width && b.y >= 0 && b.y + b.height <= s.height, `${s.name}: fora da tela`);
+        assert.ok(!overlaps(b, l.her), `${s.name}: atrás dela`);
+        assert.ok(!overlaps(b, l.hudBox), `${s.name}: embaixo do placar`);
+        if (i > 0) {
+          assert.ok(b.y >= boxes[i - 1].y + boxes[i - 1].height - 1e-9, `${s.name}: caixas sobrepostas`);
+        }
+      });
+      assert.ok(d.state.height + d.score.height > Math.min(s.height, l.her.y) * 0.3, `${s.name}: espaço do sinal pequeno`);
+    }
+  });
+
+  it('jogável por toque: um toque de 400 ms ganha os primeiros duelos e a média de reação vai para a telemetria', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const { g } = pilot(0.4, seed);
+      assert.equal(g.phase, 'over');
+      assert.ok(g.won >= 4, `semente ${seed}: ganhou ${g.won}`);
+      const avg = averageReaction(g);
+      assert.ok(avg !== null && avg >= 0.4 && avg < 0.4 + 2 * DT, `média ${avg}`);
+      // o piloto só aperta no sinal: os duelos perdidos por lentidão não têm tempo medido
+      assert.equal(g.reactions.length, g.won);
+    }
+  });
+
+  it('sem nenhuma reação medida, a média é nula; recomeçar limpa as reações', () => {
+    const g = createGame();
+    startMatch(g, mulberry32(1));
+    assert.equal(averageReaction(g), null);
+    untilSignal(g);
+    g.clock = 0.3;
+    press(g);
+    assert.equal(g.reactions.length, 1);
+    startMatch(g, mulberry32(2));
+    assert.equal(g.reactions.length, 0);
   });
 });

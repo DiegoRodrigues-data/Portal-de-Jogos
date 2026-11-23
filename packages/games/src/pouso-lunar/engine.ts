@@ -37,8 +37,11 @@ export type Point = { x: number; y: number };
 /** Retângulo em pixels da arena. */
 export type Box = { x: number; y: number; width: number; height: number };
 
-/** Onde ela está na arena: a caixa inteira (nada nasce atrás), o corpo (obstáculo) e o placar. */
-export type Scene = { her: Box; body: Box; hud: Box };
+/**
+ * Onde ela está na arena: a caixa inteira (nada nasce atrás), o corpo (obstáculo) e o
+ * placar; `controls` é o canto coberto pelos botões de toque (a plataforma não fica embaixo).
+ */
+export type Scene = { her: Box; body: Box; hud: Box; controls?: Box };
 
 export type Capsule = {
   x: number;
@@ -176,13 +179,37 @@ export function nextSeed(g: Game, rng: () => number = Math.random) {
   return seed;
 }
 
-/** Faixa da arena livre dela (em pixels), onde ficam a plataforma e o começo. */
-export function freeStrip(width: number, ppm: number, her: Box) {
+/**
+ * Faixa da arena livre dela (em pixels), onde ficam a plataforma e o começo. Com
+ * `controls` (o canto dos botões de toque), a faixa também começa depois dele.
+ */
+export function freeStrip(width: number, ppm: number, her: Box, controls?: Box) {
   const T = RULES.terrain;
   const herRight = her.x + her.width / 2 > width / 2;
-  return herRight
+  const strip = herRight
     ? { x0: T.edge * ppm, x1: Math.max(T.edge * ppm, her.x - T.herGap * ppm), herRight }
     : { x0: Math.min(width - T.edge * ppm, her.x + her.width + T.herGap * ppm), x1: width - T.edge * ppm, herRight };
+  if (controls && controls.width > 0) {
+    // sobra pelo menos metade da faixa: numa tela estreita demais, os botões ficam por cima
+    const half = (strip.x1 - strip.x0) / 2;
+    if (controls.x + controls.width / 2 < width / 2) {
+      strip.x0 = Math.min(strip.x0 + half, Math.max(strip.x0, controls.x + controls.width + T.edge * ppm));
+    } else {
+      strip.x1 = Math.max(strip.x1 - half, Math.min(strip.x1, controls.x - T.edge * ppm));
+    }
+  }
+  return strip;
+}
+
+/**
+ * Canto de baixo à esquerda coberto pelos botões de toque (dois botões lado a lado, até
+ * 76 px de tela cada, a 14 px da borda), em pixels da arena (que começa em `arenaX`).
+ */
+export function touchCorner(height: number, arenaX: number, scale: number): Box {
+  const k = 1 / (scale || 1);
+  const w = (14 + 76 * 2 + 12 + 10) * k;
+  const h = (14 + 76 + 10) * k;
+  return { x: -arenaX, y: height - h, width: w, height: h };
 }
 
 /**
@@ -196,7 +223,7 @@ export function generate(width: number, height: number, scene: Scene, seed: numb
   const ppm = height / RULES.worldHeight;
   const { her, hud } = scene;
   const zone = Math.floor(rng() * ZONES);
-  const strip = freeStrip(width, ppm, her);
+  const strip = freeStrip(width, ppm, her, scene.controls);
   const stripW = strip.x1 - strip.x0;
   const padW = Math.min(padWidthAt(level) * ppm, stripW);
   // terços contados a partir da borda (0) até o lado dela (2)

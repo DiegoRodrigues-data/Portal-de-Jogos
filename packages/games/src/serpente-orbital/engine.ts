@@ -329,6 +329,18 @@ function resetField(g: Game) {
   g.pops = [];
 }
 
+/** Faixa de baixo (px da tela) que os botões de toque do portal ocupam: até 76 px de botão e as margens. */
+export const TOUCH_STRIP = 14 + 76 + 10;
+
+/**
+ * Altura do mundo no toque: ele termina acima da faixa dos botões (senão a cobrinha e a
+ * comida passariam embaixo deles), até 60% da arena. `scale` é a redução com que o
+ * portal mostra a área (os botões não encolhem com ela).
+ */
+export function aboveButtons(height: number, scale: number): number {
+  return Math.max(height * 0.6, height - TOUCH_STRIP / (scale || 1));
+}
+
 export function createGame(width: number, height: number, her: Box, hud: Box): Game {
   const g: Game = {
     phase: 'start', width, height, her, hud, cols: 0, rows: 0, cw: RULES.cell, ch: RULES.cell, blocked: new Uint8Array(0), freeTotal: 0, body: [], occupied: new Uint8Array(0),

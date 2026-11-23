@@ -4,6 +4,7 @@ import { describe, it } from 'vitest';
 
 import { arenaLayout, Box, herBody } from '../shared/layout';
 import { mulberry32 } from '../shared/random';
+import { PORTAL_SCREENS } from '../shared/screens';
 import { addBubble, Bubble, bubbleAt, chainFrom, chainValue, createGame, Game, Input, levelGoal, pop, resizeGame, RULES, setCursor, STAR, startMatch, step, targetCount, togglePause } from './engine';
 
 const SCREENS = [
@@ -525,6 +526,79 @@ describe('Limpa-Tela', () => {
       });
       for (const r of dumb) {
         assert.ok(r.score >= levelGoal(1), `quem estoura ao acaso também sobe de nível: ${r.score}`);
+      }
+    }
+  });
+});
+
+describe('Limpa-Tela nas telas do portal', () => {
+  /** Toques de dedo: a cada tempo de reação, toca perto da bolha da maior cadeia (o dedo erra um pouco). */
+  function tapPlay(screen: { width: number; height: number; her: Box }, seed: number) {
+    const g = newGame(screen);
+    const rng = mulberry32(seed);
+    const finger = mulberry32(seed + 500);
+    const reaction = 0.6;
+    let think = reaction;
+    let taps = 0;
+    let misses = 0;
+    while (g.phase === 'playing') {
+      think -= DT;
+      if (think <= 0 && g.cooldown <= 0) {
+        const target = biggest(g, finger);
+        if (target) {
+          const a = finger() * Math.PI * 2;
+          const off = finger() * (target.r + RULES.touchSlack * 0.5);
+          setCursor(g, target.x + Math.cos(a) * off, target.y + Math.sin(a) * off);
+          taps += 1;
+          if (!pop(g, RULES.touchSlack)) {
+            misses += 1;
+          }
+          think = reaction;
+        }
+      }
+      step(g, IDLE, DT, rng);
+      for (const b of g.bubbles) {
+        assert.ok(b.x >= b.r - 1e-6 && b.x <= g.width - b.r + 1e-6 && b.y <= g.height - b.r + 1e-6, 'bolha fora da tela');
+      }
+      g.events.length = 0;
+    }
+    return { score: g.score, level: g.level, bestChain: g.bestChain, taps, misses };
+  }
+
+  it('em toda tela (deitada e em pé) o piloto das teclas faz cadeias longas e sobe de nível', () => {
+    for (const s of PORTAL_SCREENS) {
+      const seen = new Set<string>();
+      for (const seed of [51, 52]) {
+        const r = play(s, seed, biggest);
+        assert.ok(r.bestChain > RULES.comboAt, `${s.name}: maior cadeia ${r.bestChain}`);
+        assert.ok(r.level >= 3, `${s.name}: nível ${r.level}`);
+        r.seen.forEach((kind) => seen.add(kind));
+      }
+      // a estrela pode não achar lugar na base lotada de vez em quando (a tela em pé é estreita)
+      for (const kind of ['pop', 'chain', 'combo', 'star', 'levelUp', 'timeUp']) {
+        assert.ok(seen.has(kind), `${s.name}: faltou o evento ${kind}`);
+      }
+    }
+  });
+
+  it('jogável por toque: tocando perto das bolhas, quase todo toque estoura e a partida pontua bem', () => {
+    for (const s of PORTAL_SCREENS) {
+      const r = tapPlay(s, 61);
+      assert.ok(r.taps > 30, `${s.name}: só ${r.taps} toques`);
+      assert.equal(r.misses, 0, `${s.name}: o toque perto da bolha errou`);
+      assert.ok(r.score >= levelGoal(2), `${s.name}: ${r.score} pontos`);
+    }
+  });
+
+  it('nas telas do portal, nenhuma bolha nasce ou fica no corpo dela', () => {
+    for (const s of PORTAL_SCREENS) {
+      const g = newGame(s);
+      const rng = mulberry32(71);
+      for (let t = 0; t < RULES.duration; t += DT) {
+        step(g, IDLE, DT, rng);
+        for (const b of g.bubbles) {
+          assert.ok(!inBox(b, g.her), `${s.name}: bolha no corpo dela`);
+        }
       }
     }
   });

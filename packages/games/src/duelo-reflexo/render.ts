@@ -3,7 +3,7 @@
 import { COLORS, drawBackdrop, drawHudAt, drawPlayerHalo, HudLine, PLAYER, playerStroke, Star, text } from '../shared/draw';
 import type { ArenaLayout, Box } from '../shared/layout';
 import type { CommonText } from '../shared/text';
-import { duelLayout, DuelLayout, DuelResult, Game, RULES } from './engine';
+import { DuelLayout, duelLayoutOn, DuelResult, Game, RULES } from './engine';
 import type { DueloText } from './text';
 
 const FONT = 'ui-monospace, Menlo, Consolas, monospace';
@@ -138,7 +138,7 @@ export function draw(
     ctx.fillStyle = SIGNAL_BG;
     ctx.fillRect(0, 0, width, height);
   }
-  const d = duelLayout(layout.free, height, layout.hudBox);
+  const d = duelLayoutOn(layout.arena.width, height, layout.her, layout.free, layout.hudBox);
   const ink = signal ? SIGNAL_INK : COLORS.hud;
   ctx.save();
   ctx.translate(layout.arena.x, layout.arena.y);

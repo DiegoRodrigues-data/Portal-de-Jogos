@@ -1,0 +1,14 @@
+# Postgres real para desenvolvimento (opcional: sem ele a API usa PGlite em apps/api/.data/pglite).
+#   docker compose up -d
+#   DATABASE_URL=postgres://lumi:lumi@localhost:5432/lumi pnpm dev
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: lumi
+      POSTGRES_PASSWORD: lumi
+      POSTGRES_DB: lumi
+    ports: ['5432:5432']
+    volumes: [pgdata-dev:/var/lib/postgresql/data]
+volumes:
+  pgdata-dev:

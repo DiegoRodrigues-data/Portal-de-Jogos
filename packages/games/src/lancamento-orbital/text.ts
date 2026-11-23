@@ -31,6 +31,10 @@ export type LancamentoText = {
   orbit: (minVx: number) => string;
   go: string;
   separateHint: string;
+  /** O mesmo aviso no toque (fala do botão ✂). */
+  separateHintTouch: string;
+  /** Como jogar no toque (no lugar da lista de teclas). */
+  touchHelp: string;
   inOrbit: string;
   /** Fases que não estão em COMMON.phase (ou que aqui têm outro nome). */
   phase: { countdown: string; playing: string; won: string; over: string };
@@ -83,6 +87,8 @@ export const TEXT: Localized<LancamentoText> = {
     orbit: (v) => `ÓRBITA ≥ ${v} m/s`,
     go: 'JÁ!',
     separateHint: 'ESPAÇO: separar o estágio',
+    separateHintTouch: '✂: separar o estágio',
+    touchHelp: '▲ liga o propulsor (segure), ◀ ▶ inclinam o foguete e ✂ solta o 1º estágio quando ele secar.',
     inOrbit: 'EM ÓRBITA!',
     phase: { countdown: 'CONTAGEM', playing: 'EM VOO', won: 'EM ÓRBITA', over: 'FIM' },
     hud: {
@@ -131,6 +137,8 @@ export const TEXT: Localized<LancamentoText> = {
     orbit: (v) => `ORBIT ≥ ${v} m/s`,
     go: 'GO!',
     separateHint: 'SPACE: drop the stage',
+    separateHintTouch: '✂: drop the stage',
+    touchHelp: '▲ fires the thruster (hold), ◀ ▶ tilt the rocket and ✂ drops the 1st stage when it runs dry.',
     inOrbit: 'IN ORBIT!',
     phase: { countdown: 'COUNTDOWN', playing: 'IN FLIGHT', won: 'IN ORBIT', over: 'END' },
     hud: {
@@ -179,6 +187,8 @@ export const TEXT: Localized<LancamentoText> = {
     orbit: (v) => `ÓRBITA ≥ ${v} m/s`,
     go: '¡YA!',
     separateHint: 'ESPACIO: separar la etapa',
+    separateHintTouch: '✂: separar la etapa',
+    touchHelp: '▲ enciende el propulsor (mantenlo), ◀ ▶ inclinan el cohete y ✂ suelta la 1.ª etapa cuando se vacía.',
     inOrbit: '¡EN ÓRBITA!',
     phase: { countdown: 'CUENTA REGRESIVA', playing: 'EN VUELO', won: 'EN ÓRBITA', over: 'FIN' },
     hud: {

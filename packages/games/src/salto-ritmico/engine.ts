@@ -284,6 +284,17 @@ export function trackLayout(width: number, height: number, body: Box, hud: Box):
   };
 }
 
+/** Faixa de baixo (px da tela) que os botões de toque do portal ocupam: até 76 px de botão e as margens. */
+export const TOUCH_STRIP = 14 + 76 + 10;
+
+/**
+ * No toque, a pista sobe acima dos botões dos cantos de baixo (senão cobririam o
+ * corredor): o corpo dela "termina" `lift` px (do jogo) mais acima, até 60% dele.
+ */
+export function aboveButtons(body: Box, lift: number): Box {
+  return { ...body, height: Math.max(body.height * 0.4, body.height - lift) };
+}
+
 /** x da pista (u) → x da arena (px). */
 export function toArenaX(g: Game, x: number): number {
   return g.track.originX + g.track.dir * x * g.track.scale;

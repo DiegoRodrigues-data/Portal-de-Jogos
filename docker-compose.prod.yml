@@ -1,0 +1,80 @@
+# Produção (Dokploy → Compose). Aponte o domínio para o serviço "web" na porta 80.
+# Variáveis obrigatórias: POSTGRES_PASSWORD, JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD, PUBLIC_WEB_URL.
+services:
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    expose: ['80']
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-prod}
+    restart: unless-stopped
+    stop_grace_period: 20s
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://lumi:${POSTGRES_PASSWORD}@lumi-db:5432/lumi
+      JWT_SECRET: ${JWT_SECRET}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      WEB_ORIGIN: ${PUBLIC_WEB_URL}
+      PUBLIC_WEB_URL: ${PUBLIC_WEB_URL}
+      COOKIE_SECURE: 'true'
+      SIGNUP_OPEN: ${SIGNUP_OPEN:-true}
+      # demonstração com senha conhecida: deixe desligada em produção (ligue só num ambiente de apresentação)
+      SEED_DEMO: ${SEED_DEMO:-false}
+      LOG_LEVEL: info
+    depends_on:
+      postgres:
+        condition: service_healthy
+    expose: ['3001']
+    # Nome exclusivo na rede: outros projetos no mesmo Dokploy também têm um serviço "api".
+    networks:
+      default:
+        aliases: [lumi-api]
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lumi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: lumi
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks:
+      default:
+        aliases: [lumi-db]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U lumi -d lumi']
+      interval: 5s
+      retries: 20
+
+  # Backup diário do Postgres com retenção de 14 dias (volume "backups").
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      PGHOST: lumi-db
+      PGUSER: lumi
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: lumi
+      RETENTION_DAYS: 14
+    volumes:
+      - backups:/backups
+      - ./infra/backup/backup.sh:/backup.sh:ro
+    entrypoint: ['/bin/sh', '-c', 'while true; do /bin/sh /backup.sh; sleep 86400; done']
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  backups:

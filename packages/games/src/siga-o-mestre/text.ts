@@ -6,6 +6,8 @@ export type SigaText = {
   name: string;
   goal: (name: string, lives: number) => string;
   keys: { pads: string };
+  /** Como jogar no toque (no lugar da lista de teclas). */
+  touch: string;
   noRecord: string;
   over: string;
   /** "7 rodadas · nível 3". */
@@ -20,8 +22,9 @@ export type SigaText = {
 export const TEXT: Localized<SigaText> = {
   'pt-BR': {
     name: 'Siga o Mestre',
-    goal: (name, lives) => `Olhe bem: ${name} faz uma sequência de gestos, e cada gesto acende uma seta. Depois é a sua vez de repetir. A sequência cresce a cada rodada e você tem ${lives} chances.`,
+    goal: (name, lives) => `Olhe ${name}: cada gesto acende um botão. Depois, aperte os botões na mesma ordem. A cada rodada vem mais um. Você tem ${lives} chances.`,
     keys: { pads: 'setas / WASD ou clique  repetir' },
+    touch: 'Toque nos botões coloridos.',
     noRecord: 'Ainda sem recorde.',
     over: 'Perdeu o fio',
     stats: (rounds, level) => `${rounds} ${rounds === 1 ? 'rodada' : 'rodadas'} · nível ${level}`,
@@ -33,8 +36,9 @@ export const TEXT: Localized<SigaText> = {
   },
   en: {
     name: 'Follow the Leader',
-    goal: (name, lives) => `Watch closely: ${name} does a sequence of gestures, and each one lights up an arrow. Then it's your turn to repeat it. The sequence grows every round and you get ${lives} chances.`,
+    goal: (name, lives) => `Watch ${name}: each gesture lights up a button. Then press the buttons in the same order. Every round adds one more. You have ${lives} chances.`,
     keys: { pads: 'arrows / WASD or click  repeat' },
+    touch: 'Tap the colored buttons.',
     noRecord: 'No record yet.',
     over: 'Lost the thread',
     stats: (rounds, level) => `${rounds} ${rounds === 1 ? 'round' : 'rounds'} · level ${level}`,
@@ -46,8 +50,9 @@ export const TEXT: Localized<SigaText> = {
   },
   es: {
     name: 'Sigue a la Líder',
-    goal: (name, lives) => `Mira bien: ${name} hace una secuencia de gestos, y cada gesto enciende una flecha. Luego te toca repetirla. La secuencia crece en cada ronda y tienes ${lives} oportunidades.`,
+    goal: (name, lives) => `Mira a ${name}: cada gesto enciende un botón. Luego pulsa los botones en el mismo orden. Cada ronda trae uno más. Tienes ${lives} oportunidades.`,
     keys: { pads: 'flechas / WASD o clic  repetir' },
+    touch: 'Toca los botones de colores.',
     noRecord: 'Todavía sin récord.',
     over: 'Perdiste el hilo',
     stats: (rounds, level) => `${rounds} ${rounds === 1 ? 'ronda' : 'rondas'} · nivel ${level}`,

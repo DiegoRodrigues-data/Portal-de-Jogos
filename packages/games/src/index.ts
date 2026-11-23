@@ -12,7 +12,7 @@ import { limpaTela } from './limpa-tela';
 import { fliperama } from './fliperama';
 import { blocosCaindo } from './blocos-caindo';
 import { campoMinado } from './campo-minado';
-import { forca } from './forca';
+import { forca, forcaEspanhol, forcaIngles } from './forca';
 import { astroDefensor } from './astro-defensor';
 import { coletaOrbital } from './coleta-orbital';
 import { defesaDeBase } from './defesa-de-base';
@@ -55,6 +55,8 @@ export const MINI_GAMES: MiniGame[] = [
   blocosCaindo,
   campoMinado,
   forca,
+  forcaIngles,
+  forcaEspanhol,
 ];
 
 export const GAME_COMPONENTS: Record<string, MiniGame> = Object.fromEntries(MINI_GAMES.map((g) => [g.id, g]));

@@ -1,20 +1,22 @@
-// Coleta Orbital: pilote a nave sobre a área de trabalho e pegue os cristais antes
-// que expirem, desviando das minas. A física e as regras estão em engine.ts, o
+// Coleta Orbital: pilote a nave pela tela e pegue os cristais antes que expirem,
+// desviando das minas. A física e as regras estão em engine.ts, o
 // desenho em render.ts; aqui ficam o laço, o teclado e os painéis (início, pausa,
 // fim). O estado do jogo vive numa ref e o React só re-renderiza quando a fase muda.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from '../shared/ui';
 
 import type { GameEvent } from '../core/signals';
 import { mapLocalized, POINTS } from '../core/i18n';
+import { isTouch, renderRatio } from '../core/device';
 import { useLang } from '../core/lang';
 import { hudBox, makeStars } from '../shared/draw';
 import { loadBest, saveBest, useFrameLoop, useGameKeys } from '../shared/loop';
 import { Sfx, useGameAudio } from '../shared/audio/useGameAudio';
-import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
+import { HostScaleContext, Keys, Panel, panel, PanelButtons } from '../shared/Panel';
 import { COMMON } from '../shared/text';
+import { TOUCH } from '../host/TouchControls';
 import type { Box, MiniGame, MiniGameProps } from '../types';
-import { createGame, EngineEvent, Game, Input, Phase, resizeGame, RULES, startMatch, step, togglePause } from './engine';
+import { createGame, EngineEvent, touchCorner, Game, Input, Phase, resizeGame, RULES, startMatch, step, togglePause } from './engine';
 import { draw } from './render';
 import { TEXT } from './text';
 
@@ -37,13 +39,21 @@ type Result = { score: number; collected: number; bestCombo: number; reason: 'mi
 // efeitos sonoros dos eventos do motor (a música e as vinhetas vêm de useGameAudio)
 const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { collect: 'coleta', combo: 'combo', missed: 'perdeu', over: 'explosao' };
 
-function ColetaOrbital({ width, height, character, characterName, onEvent, onLook, onExit }: MiniGameProps) {
+function ColetaOrbital({ width, height, character, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
   const herX = character.x + character.width / 2;
-  // nada nasce atrás dela (ela fica por cima do jogo) nem embaixo do placar
-  const avoid = useMemo<Box[]>(() => [character, hudBox(width, herX)], [character, width, herX]);
+  const scale = useContext(HostScaleContext);
+  // nada nasce atrás dela (ela fica por cima do jogo), embaixo do placar nem embaixo
+  // dos botões de toque (canto de baixo à esquerda)
+  const avoid = useMemo<Box[]>(() => {
+    const boxes = [character, hudBox(width, herX)];
+    if (isTouch()) {
+      boxes.push(touchCorner(width, height, scale));
+    }
+    return boxes;
+  }, [character, width, height, herX, scale]);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const game = useRef<Game | null>(null);
   game.current ??= createGame(width, height, avoid);
@@ -59,18 +69,21 @@ function ColetaOrbital({ width, height, character, characterName, onEvent, onLoo
     resizeGame(game.current!, width, height, avoid);
     const c = canvas.current;
     if (c) {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = renderRatio();
       c.width = Math.round(width * dpr);
       c.height = Math.round(height * dpr);
     }
   }, [width, height, avoid]);
+
+  useEffect(() => onPhase?.(phase), [phase, onPhase]);
 
   const start = useCallback(() => {
     const g = game.current!;
     startMatch(g);
     input.current = { ...NO_INPUT };
     setPhase(g.phase);
-  }, []);
+    onEvent('start', { mode: MODE, score: 0 });
+  }, [onEvent]);
 
   // perder o foco (clicou noutro app) pausa
   useGameKeys(
@@ -107,9 +120,15 @@ function ColetaOrbital({ width, height, character, characterName, onEvent, onLoo
           saveBest(BEST_KEY, g.score);
         }
         setResult({ score: g.score, collected: g.collected, bestCombo: g.bestCombo, reason: e.reason, record });
-        report(record ? 'record' : 'over');
+        audio.onEvent(record ? 'record' : 'over', {
+          mode: MODE,
+          score: g.score,
+          metrics: { level: g.level, collected: g.collected, bestCombo: g.bestCombo, misses: g.misses, seconds: Math.round(g.time) },
+        });
         break;
       }
+      case 'start':
+        break; // já avisado em start()
       default:
         report(e.kind);
     }
@@ -181,4 +200,7 @@ export const coletaOrbital: MiniGame = {
   id: 'coleta-orbital',
   name: mapLocalized(TEXT, (t) => t.name),
   Component: ColetaOrbital,
+  // polegar esquerdo gira, o direito acelera
+  touch: { left: [TOUCH.left, TOUCH.right], right: [TOUCH.up] },
+  orientation: 'landscape',
 };

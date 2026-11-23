@@ -1,7 +1,7 @@
 // Desenho do Desvio Infinito num canvas 2D, um quadro por vez, na tela inteira
 // (sem moldura): só o véu de shared/draw, e o corredor delimitado por paredes de
 // blocos (os mesmos dos que caem, mais apagados) rolando na velocidade do jogo. Fora
-// delas a área de trabalho aparece. Blocos vermelhos (perigo), faixas de bônus
+// delas o cenário do portal aparece. Blocos vermelhos (perigo), faixas de bônus
 // douradas com setas, a nave ciano de shared/draw, um brilho dourado nas paredes ao
 // pegar bônus e o aviso "VELOCIDADE +", centrado no corredor.
 import type { ArenaLayout } from '../shared/layout';

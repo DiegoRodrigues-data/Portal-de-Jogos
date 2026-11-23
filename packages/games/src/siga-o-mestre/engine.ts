@@ -185,3 +185,31 @@ export function padBoxes(free: { x: number; width: number }, height: number): Re
   const box = (dx: number, dy: number): Box => ({ x: cx + dx * (size + gap) - size / 2, y: cy + dy * (size + gap) - size / 2, width: size, height: size });
   return { up: box(0, -1), right: box(1, 0), down: box(0, 1), left: box(-1, 0) };
 }
+
+/** Espaço abaixo dos botões para as bolinhas do progresso e a barra de tempo. */
+const BELOW_PADS = 64;
+
+/**
+ * Faixa horizontal dos botões: o lado livre dela nas telas deitadas; nas telas em pé (ela
+ * embaixo, à direita) a largura toda, se a cruz e o progresso couberem acima dela.
+ */
+export function padSpan(width: number, height: number, her: Box, free: { x: number; width: number }): { x: number; width: number } {
+  if (height <= width) {
+    return free;
+  }
+  const full = { x: 0, width };
+  const down = padBoxes(full, height).down;
+  return down.y + down.height + BELOW_PADS <= her.y ? full : free;
+}
+
+/** O botão sob o ponto (toque ou clique), com metade do vão entre eles de folga para o dedo. */
+export function padAt(boxes: Record<Pad, Box>, x: number, y: number): Pad | null {
+  for (const p of PADS) {
+    const b = boxes[p];
+    const slack = b.width * 0.07;
+    if (x >= b.x - slack && x <= b.x + b.width + slack && y >= b.y - slack && y <= b.y + b.height + slack) {
+      return p;
+    }
+  }
+  return null;
+}

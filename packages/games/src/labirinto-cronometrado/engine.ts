@@ -13,7 +13,8 @@
 // a célula é quadrada, com a altura da tela dividida pelas linhas, e as colunas são as
 // que cabem na largura. O labirinto contorna ela e o placar: as células sob a caixa
 // dela (com `herPad` células de folga) e sob o placar não existem, e o contorno delas
-// é parede (ela vira um bloco fechado dentro do labirinto). O labirinto é gerado só
+// é parede (ela vira um bloco fechado dentro do labirinto). No toque, os cantos de baixo
+// com os botões (`avoid`) também ficam fora. O labirinto é gerado só
 // sobre as células que sobram (a maior região conexa delas; ilhas soltas, que só
 // apareceriam numa janela muito estreita, ficam de fora).
 //
@@ -74,6 +75,8 @@ export type Game = {
   /** Ela e o placar, em coordenadas da arena: o labirinto passa em volta. */
   her: Box;
   hud: Box;
+  /** Outros cantos que o labirinto contorna (os botões de toque, no celular e no tablet). */
+  avoid: Box[];
   /** Lado da célula em pixels e onde a grade começa na arena. */
   cell: number;
   ox: number;
@@ -223,10 +226,24 @@ function overlaps(a: Box, b: Box) {
 }
 
 /**
+ * Cantos de baixo que os botões de toque do portal cobrem (dois botões lado a lado em
+ * cada canto, até 76 px da tela, com as margens), em pixels do jogo. `scale` é a
+ * redução com que o portal mostra a área (os botões não encolhem com ela).
+ */
+export function touchCorners(width: number, height: number, scale: number): Box[] {
+  const w = Math.min(width / 2, (14 + 76 * 2 + 12 + 10) / (scale || 1));
+  const h = Math.min(height / 2, (14 + 76 + 10) / (scale || 1));
+  return [
+    { x: 0, y: height - h, width: w, height: h },
+    { x: width - w, y: height - h, width: w, height: h },
+  ];
+}
+
+/**
  * Grade para a arena: célula quadrada pela altura, colunas pela largura, e quais
  * células existem (fora dela, com folga, e fora do placar; só a maior região conexa).
  */
-export function buildGrid(width: number, height: number, her: Box, hud: Box, rows: number) {
+export function buildGrid(width: number, height: number, her: Box, hud: Box, rows: number, avoid: Box[] = []) {
   const cell = Math.max(4, (height - 2 * RULES.edge) / rows);
   const cols = Math.max(2, Math.floor((width - 2 * RULES.edge) / cell));
   const ox = (width - cols * cell) / 2;
@@ -240,7 +257,7 @@ export function buildGrid(width: number, height: number, her: Box, hud: Box, row
     for (let x = 0; x < cols; x++) {
       box.x = ox + x * cell;
       box.y = oy + y * cell;
-      free[y * cols + x] = overlaps(box, herZone) || overlaps(box, hud) ? 0 : 1;
+      free[y * cols + x] = overlaps(box, herZone) || overlaps(box, hud) || avoid.some((a) => overlaps(box, a)) ? 0 : 1;
     }
   }
   // maior região conexa das células livres
@@ -289,14 +306,19 @@ export function buildGrid(width: number, height: number, her: Box, hud: Box, row
 }
 
 // Célula permitida, entre os cantos da grade (ou, sem canto livre, entre todas), mais
-// longe do ponto (x, y) em pixels; `except` fica de fora.
+// longe do ponto (x, y) em pixels; `except` fica de fora. Um canto de baixo sob os
+// botões de toque vale pela primeira célula acima deles.
 function farthestFrom(g: Game, px: number, py: number, except: Cell | null): Cell {
-  const corners: Cell[] = [
-    { x: 0, y: 0 },
-    { x: g.cols - 1, y: 0 },
-    { x: 0, y: g.rows - 1 },
-    { x: g.cols - 1, y: g.rows - 1 },
-  ];
+  const underButtons = (x: number, y: number) =>
+    !g.allowed[idx(g, x, y)] && g.avoid.some((a) => overlaps({ x: g.ox + x * g.cell, y: g.oy + y * g.cell, width: g.cell, height: g.cell }, a));
+  const lift = (x: number) => {
+    let y = g.rows - 1;
+    while (y > 0 && underButtons(x, y)) {
+      y--;
+    }
+    return { x, y };
+  };
+  const corners: Cell[] = [{ x: 0, y: 0 }, { x: g.cols - 1, y: 0 }, lift(0), lift(g.cols - 1)];
   const score = (c: Cell) => Math.hypot(g.ox + (c.x + 0.5) * g.cell - px, g.oy + (c.y + 0.5) * g.cell - py);
   const usable = (c: Cell) => g.allowed[idx(g, c.x, c.y)] === 1 && !(except && c.x === except.x && c.y === except.y);
   let best: Cell | null = null;
@@ -320,7 +342,7 @@ function farthestFrom(g: Game, px: number, py: number, except: Cell | null): Cel
 }
 
 /** Jogo na tela inicial. O labirinto só é gerado em `startMatch` (a janela ainda vai crescer). */
-export function createGame(width: number, height: number, her: Box, hud: Box, rows: number = RULES.rows.start): Game {
+export function createGame(width: number, height: number, her: Box, hud: Box, rows: number = RULES.rows.start, avoid: Box[] = []): Game {
   return {
     phase: 'start',
     resume: 'playing',
@@ -328,6 +350,7 @@ export function createGame(width: number, height: number, her: Box, hud: Box, ro
     height,
     her,
     hud,
+    avoid,
     cell: 1,
     ox: 0,
     oy: 0,
@@ -360,11 +383,12 @@ export function createGame(width: number, height: number, her: Box, hud: Box, ro
  * A janela (ou ela) mudou. Antes da partida só guarda; no meio de uma, mantém o
  * labirinto e só reajusta a célula para a grade caber na tela nova.
  */
-export function resizeGame(g: Game, width: number, height: number, her: Box, hud: Box) {
+export function resizeGame(g: Game, width: number, height: number, her: Box, hud: Box, avoid: Box[] = g.avoid) {
   g.width = width;
   g.height = height;
   g.her = her;
   g.hud = hud;
+  g.avoid = avoid;
   if (g.cols > 0) {
     g.cell = Math.max(4, Math.min((width - 2 * RULES.edge) / g.cols, (height - 2 * RULES.edge) / g.rows));
     g.ox = (width - g.cols * g.cell) / 2;
@@ -386,7 +410,7 @@ export function startMatch(g: Game, seed: number, rows: number = g.rows) {
   const rng = mulberry32(seed);
   g.seed = seed;
   g.rows = rows;
-  const grid = buildGrid(g.width, g.height, g.her, g.hud, rows);
+  const grid = buildGrid(g.width, g.height, g.her, g.hud, rows, g.avoid);
   g.cell = grid.cell;
   g.cols = grid.cols;
   g.ox = grid.ox;

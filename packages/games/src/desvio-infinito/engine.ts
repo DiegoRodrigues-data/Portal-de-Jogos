@@ -16,7 +16,7 @@
 // fica centrado na faixa entre o placar e ela (`corridorFor`), de modo que nada do
 // jogo passa atrás dela nem sob o placar; as paredes são colunas de blocos que o
 // desenho põe logo fora das bordas do corredor (`RULES.corridor.wall`), também
-// fora dela e do placar. Fora do corredor a área de trabalho aparece normalmente.
+// fora dela e do placar. Fora do corredor o cenário do portal aparece normalmente.
 //
 // Unidades: posições em pixels da arena, mas os números de `RULES` estão numa
 // unidade de referência (`u`) em que o corredor tem `refWidth` de largura; `g.unit`

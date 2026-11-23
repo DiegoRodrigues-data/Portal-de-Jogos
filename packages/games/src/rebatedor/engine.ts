@@ -659,3 +659,16 @@ export function step(g: Game, input: Input, dt: number, rng: () => number = Math
     }
   }
 }
+
+/**
+ * Teclas que levam a raquete até `x` (o dedo, no toque), freando a tempo de parar
+ * nele: a raquete anda com a mesma aceleração e velocidade das setas.
+ */
+export function steerTo(g: Game, x: number): Pick<Input, 'left' | 'right'> {
+  const p = g.paddle;
+  const [lo, hi] = paddleRange(g);
+  const want = clamp(x, lo, hi);
+  const stop = p.x + (p.vx * Math.abs(p.vx)) / (2 * RULES.paddle.brake * g.scale);
+  const dead = 4 * g.scale;
+  return { left: stop > want + dead, right: stop < want - dead };
+}

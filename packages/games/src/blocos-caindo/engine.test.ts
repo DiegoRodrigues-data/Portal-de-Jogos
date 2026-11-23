@@ -607,3 +607,37 @@ describe('Blocos Caindo', () => {
     });
   });
 });
+
+describe('Blocos Caindo nas telas do portal', () => {
+  it('em toda tela deitada: poço e caixas no espaço livre, longe dos botões de toque, e o piloto passa de 5 níveis', async () => {
+    const { LANDSCAPE_SCREENS, hostLayout } = await import('../shared/screens');
+    const sizes: Record<string, [number, number]> = { desktop: [1920, 1050], notebook: [1366, 768], tablet: [1024, 768], celular: [844, 390] };
+    LANDSCAPE_SCREENS.forEach((s, i) => {
+      const l = arenaLayout(s.width, s.height, s.her);
+      const w = wellLayout(l.free, l.arena.height, l.hudBox);
+      const scale = hostLayout(...sizes[s.name]).scale;
+      assert.ok(w.cell >= 24, `${s.name}: célula ${w.cell}`);
+      // na tela de verdade (px CSS), a célula ainda se enxerga bem
+      assert.ok(w.cell * scale >= 15, `${s.name}: célula de ${(w.cell * scale).toFixed(1)} px na tela`);
+      // os botões de toque: dois por fileira nos cantos de baixo (◀ ▶ / ▼ e girar, soltar), 56 a 76 px da tela
+      const size = Math.max(56, Math.min(76, Math.min(s.width, s.height) * scale * 0.17));
+      const bw = (14 + size * 2 + 12) / scale;
+      const bh = (14 + size * 2 + 12) / scale;
+      const buttons: Box[] = [
+        { x: 0, y: s.height - bh, width: bw, height: bh },
+        { x: s.width - bw, y: s.height - (14 + size) / scale, width: bw, height: (14 + size) / scale },
+      ];
+      for (const [name, b] of [['poço', w.well], ['guardada', w.hold], ['seguinte', w.next]] as [string, Box][]) {
+        const inWindow = { ...b, x: b.x + l.arena.x };
+        assert.ok(b.x >= l.free.x && b.x + b.width <= l.free.x + l.free.width, `${s.name}: ${name} fora do espaço livre`);
+        assert.ok(!overlaps(b, l.her) && !overlaps(b, l.hudBox), `${s.name}: ${name} atrás do mascote ou sob o placar`);
+        for (const button of buttons) {
+          assert.ok(!overlaps(inWindow, button), `${s.name}: ${name} sob os botões de toque`);
+        }
+      }
+      const g = newGame(300 + i);
+      autopilot(g, RULES.linesPerLevel * 5);
+      assert.equal(g.phase, 'playing', `${s.name}: acabou com ${g.lines} linhas`);
+    });
+  });
+});

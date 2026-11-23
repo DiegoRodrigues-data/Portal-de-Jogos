@@ -88,7 +88,8 @@ export type Game = Grid & {
   width: number;
   height: number;
   body: Box;
-  hud: Box;
+  /** O placar e outros cantos ocupados (botões do portal): a grade não passa por baixo. */
+  hud: Box | Box[];
   /** Ordem das células sorteada pela semente; as minas saem dela. */
   order: number[];
   /** As minas já foram postas (a primeira abertura aconteceu). */
@@ -117,6 +118,27 @@ export type Game = Grid & {
   events: EngineEvent[];
 };
 
+/**
+ * Botões do portal por cima do jogo, em pixels da tela (não mudam com a escala): a barra
+ * de cima à direita (pausa, som, tela cheia, sair) e, no toque, o botão 🚩 embaixo à direita.
+ */
+export const PORTAL_BUTTONS = { bar: { width: 10 + 4 * 46 + 3 * 8 + 8, height: 10 + 46 + 8 }, touch: 14 + 76 + 10 };
+
+/**
+ * Cantos que esses botões cobrem, em coordenadas da arena (a arena começa em `arenaX` da
+ * janela de `width`×`height` px do jogo, mostrada com a escala `scale`): a grade não passa
+ * por baixo deles, senão o toque iria para o botão e não para a casa.
+ */
+export function portalHoles(width: number, height: number, arenaX: number, scale: number, touch: boolean): Box[] {
+  const k = 1 / (scale || 1);
+  const { bar, touch: t } = PORTAL_BUTTONS;
+  const holes: Box[] = [{ x: width - bar.width * k - arenaX, y: 0, width: bar.width * k, height: bar.height * k }];
+  if (touch) {
+    holes.push({ x: width - t * k - arenaX, y: height - t * k, width: t * k, height: t * k });
+  }
+  return holes;
+}
+
 const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 
 /** Minas de um campo com `cells` células: sempre sobra lugar fora da área segura. */
@@ -124,8 +146,12 @@ export function mineCount(cells: number, size: SizeId): number {
   return Math.max(0, Math.min(Math.round(cells * RULES.sizes[size].density), cells - RULES.firstArea));
 }
 
-/** A grade de um tamanho nesse layout: células quadradas, centrada, sem as células sob ela e o placar. */
-export function gridFor(size: SizeId, width: number, height: number, body: Box, hud: Box): Grid {
+/**
+ * A grade de um tamanho nesse layout: células quadradas, centrada, sem as células sob ela,
+ * o placar e os outros cantos ocupados (`hud` pode ser uma lista de caixas).
+ */
+export function gridFor(size: SizeId, width: number, height: number, body: Box, hud: Box | Box[]): Grid {
+  const holes = Array.isArray(hud) ? hud : [hud];
   const base = RULES.sizes[size].cell;
   const cols = Math.max(1, Math.floor(width / base));
   const rows = Math.max(1, Math.floor(height / base));
@@ -137,7 +163,7 @@ export function gridFor(size: SizeId, width: number, height: number, body: Box, 
   for (let cy = 0; cy < rows; cy++) {
     for (let cx = 0; cx < cols; cx++) {
       const box = { x: ox + cx * cell, y: oy + cy * cell, width: cell, height: cell };
-      if (!overlaps(box, body) && !overlaps(box, hud)) {
+      if (!overlaps(box, body) && !holes.some((h) => overlaps(box, h))) {
         exists[cy * cols + cx] = 1;
         cells++;
       }
@@ -218,7 +244,7 @@ function buildField(g: Game) {
   }
 }
 
-export function createGame(width: number, height: number, body: Box, hud: Box, size: SizeId = 'pequeno'): Game {
+export function createGame(width: number, height: number, body: Box, hud: Box | Box[], size: SizeId = 'pequeno'): Game {
   const g = {
     phase: 'start',
     size,
@@ -244,7 +270,7 @@ export function createGame(width: number, height: number, body: Box, hud: Box, s
  * refeita para o layout novo; com um campo em jogo ele é mantido e só reescala para
  * continuar dentro da tela.
  */
-export function resizeGame(g: Game, width: number, height: number, body: Box, hud: Box) {
+export function resizeGame(g: Game, width: number, height: number, body: Box, hud: Box | Box[]) {
   g.width = width;
   g.height = height;
   g.body = body;

@@ -23,7 +23,7 @@ export const TEXT: Localized<SaltoText> = {
   'pt-BR': {
     name: 'Salto Rítmico',
     goal: (name, perLevel) =>
-      `O corredor não para, e os obstáculos saem de trás de ${name}. Pule os blocos e os buracos, agache sob as peças aéreas e vá o mais longe que puder. A velocidade sobe a cada ${perLevel} m.`,
+      `O corredor não para! Os obstáculos saem de trás de ${name}. Pule os blocos e os buracos (segure para pular mais alto) e abaixe sob as peças que voam. A cada ${perLevel} m, fica mais rápido.`,
     keys: { jump: 'W / ↑ / espaço  pular (segure: mais alto)', crouch: 'S / ↓  agachar (no ar: desce rápido)' },
     noRecord: 'Ainda sem recorde.',
     reason: { block: 'Bateu num obstáculo', air: 'Bateu num obstáculo aéreo', pit: 'Caiu num buraco' },
@@ -45,7 +45,7 @@ export const TEXT: Localized<SaltoText> = {
   en: {
     name: 'Rhythm Jump',
     goal: (name, perLevel) =>
-      `The runner never stops, and the obstacles come out from behind ${name}. Jump over blocks and pits, duck under the flying pieces and go as far as you can. The speed goes up every ${perLevel} m.`,
+      `The runner never stops! The obstacles come out from behind ${name}. Jump over blocks and pits (hold to jump higher) and duck under the flying pieces. Every ${perLevel} m, it gets faster.`,
     keys: { jump: 'W / ↑ / space  jump (hold: higher)', crouch: 'S / ↓  duck (in the air: drop fast)' },
     noRecord: 'No record yet.',
     reason: { block: 'Hit an obstacle', air: 'Hit a flying obstacle', pit: 'Fell into a pit' },
@@ -67,7 +67,7 @@ export const TEXT: Localized<SaltoText> = {
   es: {
     name: 'Salto Rítmico',
     goal: (name, perLevel) =>
-      `El corredor no se detiene, y los obstáculos salen de detrás de ${name}. Salta los bloques y los hoyos, agáchate bajo las piezas aéreas y llega lo más lejos que puedas. La velocidad sube cada ${perLevel} m.`,
+      `¡El corredor no se detiene! Los obstáculos salen de detrás de ${name}. Salta los bloques y los hoyos (mantén para saltar más alto) y agáchate bajo las piezas que vuelan. Cada ${perLevel} m, va más rápido.`,
     keys: { jump: 'W / ↑ / espacio  saltar (mantén: más alto)', crouch: 'S / ↓  agacharse (en el aire: baja rápido)' },
     noRecord: 'Todavía sin récord.',
     reason: { block: 'Chocó con un obstáculo', air: 'Chocó con un obstáculo aéreo', pit: 'Cayó en un hoyo' },

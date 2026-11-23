@@ -412,3 +412,50 @@ describe('Desvio Infinito', () => {
     );
   });
 });
+
+describe('Desvio Infinito nas telas do portal', () => {
+  const portal = async () => {
+    const { LANDSCAPE_SCREENS, hostLayout } = await import('../shared/screens');
+    const sizes: Record<string, [number, number]> = { desktop: [1920, 1050], notebook: [1366, 768], tablet: [1024, 768], celular: [844, 390] };
+    return LANDSCAPE_SCREENS.map((s) => ({ name: s.name, width: s.width, height: s.height, character: s.her, scale: hostLayout(...sizes[s.name]).scale }));
+  };
+
+  it('o corredor e a nave ficam fora dos botões de toque (◀ num canto de baixo, ▶ no outro)', async () => {
+    for (const s of await portal()) {
+      const l = arenaLayout(s.width, s.height, s.character);
+      const g = match(s);
+      // um botão por canto, de 56 a 76 px da tela, a 14 px da borda (host/TouchControls)
+      const size = Math.max(56, Math.min(76, Math.min(s.width, s.height) * s.scale * 0.17));
+      const side = (14 + size) / s.scale;
+      const wall = RULES.corridor.wall * g.unit;
+      const corridor: Box = { x: l.arena.x + g.left - wall, y: 0, width: g.cw + 2 * wall, height: s.height };
+      for (const button of [{ x: 0, y: s.height - side, width: side, height: side }, { x: s.width - side, y: s.height - side, width: side, height: side }]) {
+        assert.ok(!intersects(corridor, button), `${s.name}: corredor sob um botão de toque`);
+      }
+    }
+  });
+
+  it('o piloto (e um com 250 ms de atraso, como um dedo no botão) passa de 3000 m em toda tela deitada', async () => {
+    for (const s of await portal()) {
+      for (let seed = 1; seed <= 4; seed++) {
+        const g = match(s);
+        const rng = mulberry32(seed);
+        for (let t = 0; t < 400 && g.phase === 'playing' && g.distance < 3000; t += DT) {
+          step(g, pilot(g), DT, rng);
+          g.events = [];
+        }
+        assert.equal(g.phase, 'playing', `${s.name}, semente ${seed}: bateu aos ${meters(g)} m`);
+        const late = match(s);
+        const lateRng = mulberry32(seed);
+        const delay = Math.round(0.25 / DT);
+        const queue: Input[] = [];
+        for (let t = 0; t < 400 && late.phase === 'playing' && late.distance < 3000; t += DT) {
+          queue.push(latePilot(late, queue));
+          step(late, queue.length > delay ? queue.shift()! : IDLE, DT, lateRng);
+          late.events = [];
+        }
+        assert.equal(late.phase, 'playing', `${s.name}, semente ${seed}, com atraso: bateu aos ${meters(late)} m`);
+      }
+    }
+  });
+});

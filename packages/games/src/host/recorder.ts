@@ -26,7 +26,9 @@ type Open = {
   result: string | undefined;
 };
 
-const IDLE: GamePhase[] = ['start', 'paused', 'over'];
+/** Fases em que o relógio não corre. 'won' (Labirinto, Lançamento) é um fim de partida vencida. */
+const IDLE: GamePhase[] = ['start', 'paused', 'over', 'won', 'gameover', 'lost'];
+const ENDED: GamePhase[] = ['over', 'won', 'gameover', 'lost'];
 
 export type RecorderOptions = {
   gameId: string;
@@ -78,8 +80,8 @@ export class SessionRecorder {
     }
     if (o) {
       this.pauseClock(o);
-      if (phase === 'over') {
-        this.close(o.ended ?? 'over');
+      if (ENDED.includes(phase)) {
+        this.close(o.ended ?? (phase === 'won' ? 'win' : 'over'));
       } else if (phase === 'start' && prev !== 'start') {
         // voltou para a tela inicial sem terminar
         this.close(o.ended ?? 'quit');
@@ -97,7 +99,7 @@ export class SessionRecorder {
       }
       return;
     }
-    const o = this.open ?? (this.phase !== 'start' && this.phase !== 'over' ? this.begin() : null);
+    const o = this.open ?? (!IDLE.includes(this.phase) || this.phase === 'paused' ? this.begin() : null);
     if (!o) {
       return;
     }

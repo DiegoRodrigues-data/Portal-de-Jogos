@@ -16,7 +16,8 @@ export type SerpenteText = {
 export const TEXT: Localized<SerpenteText> = {
   'pt-BR': {
     name: 'Serpente Orbital',
-    goal: (name) => `Coma e cresça: a cada poucas comidas a serpente acelera. Não há paredes: quem sai por uma borda volta pela oposta, a não ser onde a borda está marcada em vermelho. Bater em ${name}, no placar ou em si mesma encerra a partida. A comida dourada some logo, mas vale muito mais.`,
+    goal: (name) =>
+      `Coma e cresça! A cada poucas comidas, a serpente fica mais rápida. Saiu por uma borda? Volta pela outra (menos onde a borda é vermelha). Não bata em ${name}, no placar nem em você mesma. A comida dourada some logo, mas vale muito mais.`,
     keys: { move: 'setas / WASD  virar' },
     noRecord: 'Ainda sem recorde.',
     over: { self: 'Mordeu a própria cauda', her: (name) => `Bateu em ${name}`, hud: 'Bateu no placar', full: 'Tela cheia!' },
@@ -27,7 +28,8 @@ export const TEXT: Localized<SerpenteText> = {
   },
   en: {
     name: 'Orbital Snake',
-    goal: (name) => `Eat and grow: every few bites the snake speeds up. There are no walls: leave by one edge and you come back on the opposite one, except where the edge is marked in red. Hitting ${name}, the scoreboard or yourself ends the game. Golden food vanishes quickly but is worth much more.`,
+    goal: (name) =>
+      `Eat and grow! Every few bites, the snake gets faster. Leave by one edge and you come back on the other (except where the edge is red). Don't hit ${name}, the scoreboard or yourself. Golden food vanishes fast, but it's worth much more.`,
     keys: { move: 'arrows / WASD  turn' },
     noRecord: 'No record yet.',
     over: { self: 'You bit your own tail', her: (name) => `You hit ${name}`, hud: 'You hit the scoreboard', full: 'Screen full!' },
@@ -38,7 +40,8 @@ export const TEXT: Localized<SerpenteText> = {
   },
   es: {
     name: 'Serpiente Orbital',
-    goal: (name) => `Come y crece: cada pocas comidas la serpiente acelera. No hay paredes: si sales por un borde vuelves por el opuesto, salvo donde el borde está marcado en rojo. Chocar con ${name}, con el marcador o contigo misma termina la partida. La comida dorada desaparece pronto, pero vale mucho más.`,
+    goal: (name) =>
+      `¡Come y crece! Cada pocas comidas, la serpiente va más rápido. ¿Saliste por un borde? Vuelves por el otro (menos donde el borde es rojo). No choques con ${name}, con el marcador ni contigo misma. La comida dorada desaparece pronto, pero vale mucho más.`,
     keys: { move: 'flechas / WASD  girar' },
     noRecord: 'Todavía sin récord.',
     over: { self: 'Te mordiste la cola', her: (name) => `Chocaste con ${name}`, hud: 'Chocaste con el marcador', full: '¡Pantalla llena!' },

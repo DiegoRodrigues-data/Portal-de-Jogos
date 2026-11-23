@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 
 import {
+  aboveButtons,
   createGame,
   FULL_JUMP,
   Game,
@@ -23,6 +24,7 @@ import {
   toArenaX,
   toArenaY,
   togglePause,
+  TOUCH_STRIP,
 } from './engine';
 import { arenaLayout, Box, herBody } from '../shared/layout';
 
@@ -415,6 +417,40 @@ describe('Salto Rítmico', () => {
         assert.ok(meters(g) >= 1600, `${screen.name}, semente ${seed}: parou em ${meters(g)} m (${g.overReason})`);
         assert.equal(g.level, RULES.speed.maxLevel);
         assert.deepEqual([...seen].sort(), ['air', 'block', 'pit']);
+      }
+    }
+  });
+});
+
+describe('Salto Rítmico nas telas do portal', () => {
+  it('em toda tela deitada (com e sem os botões de toque), a pista cabe e o jogador automático passa da velocidade máxima', async () => {
+    const { LANDSCAPE_SCREENS } = await import('../shared/screens');
+    for (const s of LANDSCAPE_SCREENS) {
+      const l = arena(s);
+      // botões do tamanho máximo com a área reduzida do celular deitado (o pior caso)
+      const lift = TOUCH_STRIP / (390 / 640);
+      for (const body of [l.body, aboveButtons(l.body, lift)]) {
+        const touch = body !== l.body;
+        const where = `${s.name}${touch ? ' com botões' : ''}`;
+        const g = createGame(l.arena.width, l.arena.height, body, l.hudBox);
+        assert.ok(g.width - FRONT >= RULES.minVisible - 1e-6, `${where}: pista de ${g.width - FRONT} u`);
+        const top = GROUND - FULL_JUMP.apex - RULES.runner.height;
+        const runner = arenaBox(g, RULES.runnerX, FRONT, top, GROUND);
+        assert.ok(!overlaps(runner, l.hudBox) && runner.y >= 0, `${where}: corredor sob o placar`);
+        if (touch) {
+          // o corredor fica acima da faixa dos botões
+          assert.ok(g.track.groundPx <= l.arena.height - lift, `${where}: chão em ${g.track.groundPx}`);
+        }
+        for (const seed of [1, 2, 3]) {
+          const m = createGame(l.arena.width, l.arena.height, body, l.hudBox);
+          startMatch(m);
+          const rng = seeded(seed);
+          for (let t = 0; t < 240 && m.phase === 'playing' && meters(m) < 1600; t += 1 / 60) {
+            step(m, autopilot(m), 1 / 60, rng);
+            m.events = [];
+          }
+          assert.ok(meters(m) >= 1600, `${where}, semente ${seed}: parou em ${meters(m)} m (${m.overReason})`);
+        }
       }
     }
   });

@@ -4,6 +4,7 @@ import { describe, it } from 'vitest';
 
 import { arenaLayout, Box } from '../shared/layout';
 import { mulberry32 } from '../shared/random';
+import { PORTAL_SCREENS } from '../shared/screens';
 import {
   centerOf,
   createGame,
@@ -647,3 +648,58 @@ function startRoundAt(g: Game, rng: () => number) {
   step(g, NO_KEYS, DT, rng);
   g.events.length = 0;
 }
+
+describe('Esconde-Esconde nas telas do portal', () => {
+  const full = Math.ceil((RULES.maxHideouts - RULES.startHideouts) / RULES.hideoutsPerRound) + 1;
+
+  it('em toda tela (deitada e em pé) os esconderijos cabem, não ficam sob o placar e são grandes para o dedo', () => {
+    for (const s of PORTAL_SCREENS) {
+      const l = arenaLayout(s.width, s.height, s.her);
+      for (let seed = 1; seed <= 5; seed++) {
+        const hs = scatter(l.arena.width, l.arena.height, l.hudBox, RULES.maxHideouts, mulberry32(seed));
+        assert.equal(hs.length, RULES.maxHideouts, `${s.name}: faltou esconderijo`);
+        for (const h of hs) {
+          assert.ok(h.x >= 0 && h.y >= 0 && h.x + h.width <= l.arena.width && h.y + h.height <= l.arena.height, `${s.name}: fora da tela`);
+          assert.ok(!overlaps(h, l.hudBox), `${s.name}: sob o placar`);
+          assert.ok(h.width >= 50, `${s.name}: esconderijo pequeno (${h.width})`);
+        }
+      }
+    }
+  });
+
+  it('ela aparece inteira na tela em qualquer esconderijo', () => {
+    for (const s of PORTAL_SCREENS) {
+      const g = newGame(s, 3);
+      g.hideouts = scatter(g.width, g.height, g.hudBox, RULES.maxHideouts, mulberry32(4));
+      g.hideouts.forEach((_, i) => {
+        const at = spotFor(g, i);
+        assert.ok(at.x >= 0 && at.y >= 0 && at.x + g.her.width <= g.width + 1e-6 && at.y + g.her.height <= g.height + 1e-6, `${s.name}: ela fora da tela`);
+      });
+    }
+  });
+
+  it('jogável: o piloto que segue a pista vence até o máximo de esconderijos, sem errar, em toda tela', () => {
+    for (const s of PORTAL_SCREENS) {
+      for (let seed = 1; seed <= 4; seed++) {
+        const g = newGame(s, seed);
+        pilot(g, full + 2, mulberry32(seed * 7));
+        assert.ok(g.rounds >= full + 2, `${s.name} semente ${seed}: parou em ${g.rounds}`);
+        assert.equal(g.misses, 0, `${s.name}: abriu o errado`);
+      }
+    }
+  });
+
+  it('jogável por toque: arrastar a lanterna até o esconderijo e tocar nele abre na hora', () => {
+    for (const s of PORTAL_SCREENS) {
+      const g = newGame(s, 9);
+      const rng = mulberry32(10);
+      toSeekQuiet(g, rng);
+      // o dedo vai direto (sem a velocidade das teclas) e toca no canto do esconderijo certo
+      const h = g.hideouts[g.target];
+      moveLamp(g, h.x + 2, h.y + h.height - 2);
+      openHere(g, rng);
+      assert.equal(g.stage, 'found', s.name);
+      assert.equal(g.misses, 0);
+    }
+  });
+});

@@ -1,6 +1,7 @@
-// Motor da Forca com Ela: ela segura um buquê de balões e cada letra errada estoura um;
-// sem balões, a palavra se perde. TypeScript puro, testado com node --test; o motor recebe
-// a lista de palavras por parâmetro e não sabe de idioma.
+// Motor da Forca dos Balões: a Lumi segura um buquê de balões e cada letra errada estoura
+// um; sem balões, a palavra se perde. TypeScript puro, testado com vitest; o motor recebe
+// a lista de palavras por parâmetro e não sabe de idioma (a Forca em Inglês e a em
+// Espanhol só trocam a lista).
 //
 // Regras: cada palavra começa com o buquê cheio. Acentos e cedilha não importam (A cobre
 // Á, Ã, Â; C cobre Ç; N cobre Ñ). Repetir letra não pune. Palavra completa dá pontos e
@@ -43,6 +44,11 @@ export const RULES = {
   columnMin: 500,
   keyMax: 64,
   keyGap: 8,
+  /** Abaixo disso o teclado QWERTY vira a grade em ordem alfabética, de 7 colunas (celular em pé). */
+  keyMin: 44,
+  abcColumns: 7,
+  /** Folga no topo para os botões do portal (pausa, som, sair) não cobrirem a palavra. */
+  topClear: 60,
   cellMax: 62,
   cellGap: 6,
   hintHeight: 34,
@@ -278,6 +284,10 @@ export type Scene = {
 };
 
 const KEY_ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+/** O alfabeto em fileiras de `RULES.abcColumns`, para telas estreitas (celular em pé). */
+const ABC_ROWS = Array.from({ length: Math.ceil(26 / RULES.abcColumns) }, (_, i) =>
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.slice(i * RULES.abcColumns, (i + 1) * RULES.abcColumns),
+);
 
 /** O buquê em unidades do raio: três fileiras, sem balões se cobrindo. O índice maior estoura primeiro. */
 const BOUQUET: [number, number][] = [
@@ -303,11 +313,18 @@ export function sceneLayout(l: Pick<ArenaLayout, 'arena' | 'her' | 'herRight' | 
   const body = herBody(her);
   const towardFree = herRight ? -1 : 1;
   const anchor = { x: her.x + her.width * (0.5 + towardFree * 0.2), y: her.y + her.height * 0.3 };
+  // em pé (celular ou tablet em retrato, com ela embaixo): o buquê fica ao lado dela e a
+  // palavra e o teclado usam a largura toda, acima dos dois
+  const tall = height > width;
 
   // o buquê acima dela, enquanto couber inteiro; senão, ao lado, no espaço livre
   const roomAbove = (body.y - margin - gap - bob * 2) / (BOUQUET_H + KNOT);
-  const beside = roomAbove < RULES.minBalloonR;
-  const r = beside ? Math.min(RULES.balloonR, (free.width * 0.35) / BOUQUET_W) : Math.min(RULES.balloonR, roomAbove);
+  const beside = tall || roomAbove < RULES.minBalloonR;
+  const r = tall
+    ? Math.max(0, Math.min(RULES.balloonR, (free.width - gap * 2) / BOUQUET_W, (height - margin - bob * 2) / (BOUQUET_H + KNOT)))
+    : beside
+      ? Math.min(RULES.balloonR, (free.width * 0.35) / BOUQUET_W)
+      : Math.min(RULES.balloonR, roomAbove);
   const w = BOUQUET_W * r;
   const h = (BOUQUET_H + KNOT) * r;
   const cx = beside
@@ -319,10 +336,12 @@ export function sceneLayout(l: Pick<ArenaLayout, 'arena' | 'her' | 'herRight' | 
   const cy = top + (BOUQUET_H * r) / 2;
   const balloons = BOUQUET.map(([dx, dy]) => ({ x: cx + dx * r, y: cy + dy * r, r }));
 
-  // a coluna fica no espaço livre que o buquê deixou, do lado dela
-  let left = free.x;
-  let right = free.x + free.width;
-  if (herRight) {
+  // a coluna fica no espaço livre que o buquê deixou, do lado dela (em pé, na largura toda)
+  let left = tall ? 0 : free.x;
+  let right = tall ? width : free.x + free.width;
+  if (tall) {
+    // nada a cortar: o buquê fica embaixo, e a coluna termina acima dele
+  } else if (herRight) {
     right = Math.min(right, cx - w / 2 - gap);
   } else {
     left = Math.max(left, cx + w / 2 + gap);
@@ -353,13 +372,20 @@ export function sceneLayout(l: Pick<ArenaLayout, 'arena' | 'her' | 'herRight' | 
   // de cima para baixo: dica, palavra e teclado, com a palavra acima do painel de fim
   const blockH = RULES.hintHeight + RULES.wordHeight;
   const wanted = height / 2 - RULES.panelClear - blockH;
-  const hintY = Math.max(clearOfHud ? margin : hudBox.y + hudBox.height + gap, wanted);
+  const hintY = Math.max(clearOfHud ? RULES.topClear : hudBox.y + hudBox.height + gap, wanted);
   const wordRow = { x: colX, y: hintY + RULES.hintHeight, width: columnW, height: RULES.wordHeight };
   const keysTop = wordRow.y + wordRow.height + RULES.wordToKeys;
-  const roomForKeys = height - margin - keysTop - RULES.pauseHeight - RULES.keyGap;
-  const key = Math.max(0, Math.min(RULES.keyMax, (columnW - 9 * RULES.keyGap) / 10, roomForKeys / KEY_ROWS.length - RULES.keyGap));
+  const bottom = tall ? Math.min(her.y, top - bob) - gap : height - margin;
+  const roomForKeys = bottom - keysTop - RULES.pauseHeight - RULES.keyGap;
+  const keySize = (rows: string[]) => {
+    const cols = Math.max(...rows.map((row) => row.length));
+    return Math.max(0, Math.min(RULES.keyMax, (columnW - (cols - 1) * RULES.keyGap) / cols, roomForKeys / rows.length - RULES.keyGap));
+  };
+  // numa coluna estreita, o QWERTY fica miúdo: a grade alfabética tem teclas maiores
+  const rows = keySize(KEY_ROWS) < RULES.keyMin && keySize(ABC_ROWS) > keySize(KEY_ROWS) ? ABC_ROWS : KEY_ROWS;
+  const key = keySize(rows);
   const keysCx = colX + columnW / 2;
-  const keys: KeyBox[] = KEY_ROWS.flatMap((row, ri) => {
+  const keys: KeyBox[] = rows.flatMap((row, ri) => {
     const rowW = row.length * key + (row.length - 1) * RULES.keyGap;
     return Array.from(row).map((letter, i) => ({
       letter,
@@ -371,7 +397,7 @@ export function sceneLayout(l: Pick<ArenaLayout, 'arena' | 'her' | 'herRight' | 
   });
   const pause = {
     x: keysCx - RULES.pauseWidth / 2,
-    y: keysTop + KEY_ROWS.length * (key + RULES.keyGap),
+    y: keysTop + rows.length * (key + RULES.keyGap),
     width: RULES.pauseWidth,
     height: RULES.pauseHeight,
   };
