@@ -9,16 +9,18 @@ Marque cada item conforme for concluído: `[ ]` → `[x]`.
 
 ## Estado atual (23/11/2026)
 
-**Funcional e testado localmente:** monorepo no padrão do Xadrez; 23 jogos do `Char/Mini_Jogos` adaptados para
-navegador, toque e celular (+ Forca em inglês e em espanhol = 25 no catálogo), com o mascote Guará; telemetria de cada
-partida (fila no aparelho, envio em lote, idempotente); API com escolas, famílias, turmas, crianças (código da turma +
-senha de figuras), responsáveis por código, educadores; painéis da escola, da turma e da criança; administração da
-plataforma; demonstração com 2.231 partidas simuladas.
-**Verificação:** 568 testes dos jogos (motores + telas do portal + gravador), 13 do contrato/telemetria, 12 de
-integração da API; lint, typecheck e build; navegação real no Chrome (entrada pela turma, partida, telemetria
-chegando ao painel, painéis).
-**Faltando:** testar em celular e tablet de verdade; publicar na VPS; voz oficial do Guará; jogos de conteúdo
-(planejados nas Fases 7 a 10); telemetria por conteúdo e painéis mais simples (planejados nas Fases 11 e 12).
+**Funcional e testado localmente:** 165 jogos — 25 de habilidade (arcade, com dificuldade pela idade) e 140 de
+conteúdo sobre 13 moldes, de 4 a 10 anos, em matemática, leitura e escrita, idiomas, ciências, mundo e sociedade,
+emoções, lógica, atenção e artes (6 esperam a voz oficial); 236 objetivos de aprendizagem ligados à BNCC, com erros
+típicos; motor com nível adaptativo, revisão espaçada, intercalação e dicas; telemetria por resposta e domínio em 4
+degraus; painéis em linguagem simples para família, professor, gestão e rede; trilha da criança (missão do dia,
+mapa, álbum, aviso de pausa); API com escolas, famílias, turmas, crianças, tarefas e anotações; demonstração com
+2.225 partidas e 10.757 respostas simuladas.
+**Verificação:** 1.160 testes dos jogos (motores, telas do portal, todo item gerado de todo jogo de conteúdo), 20 do
+contrato/telemetria/domínio, 19 de integração da API; lint, typecheck e build; conferência no Chrome (painéis,
+mapa da turma, relatório da criança, missão, mapa, moldes e vários jogos novos).
+**Faltando:** testar em aparelhos de verdade; publicar na VPS; voz oficial; ilustrações dos 132 jogos novos; revisão
+pedagógica dos conteúdos e códigos BNCC; envio do e-mail semanal (SMTP); testes E2E (Playwright).
 
 ---
 
@@ -66,25 +68,25 @@ chegando ao painel, painéis).
 - [ ] Conferências pós-deploy: hash do bundle, `/api/health`, cabeçalhos de cache (`curl -I`)
 - [ ] Ambiente de apresentação com `SEED_DEMO=true` (separado da produção)
 
-## Fase 6 — Qualidade da medição ⬜
+## Fase 6 — Qualidade da medição 🟡
 Os números do painel só valem o que a métrica de cada jogo vale; aqui ficam os ajustes que os testes apontaram.
 
-- [ ] Calibrar as estimativas (`prior`) do catálogo com os percentis reais da tela Plataforma, depois de 2–4 semanas de uso
-- [ ] Comparar por nível onde o resultado depende dele: Labirinto (tempo por nível), Campo Minado (tamanho e tela), Pintura (área da tela) — usar `metrics.level`, `mode` e `moves/shortest`
-- [ ] Separar a distribuição por aparelho nos jogos em que a tela muda a dificuldade (Fliperama, Campo Minado)
-- [ ] Dificuldade adaptativa por idade (velocidades e tempos em `RULES` escalados para 4–6 anos)
+- [ ] Calibrar as estimativas (`prior`) do catálogo com os percentis reais da tela Plataforma, depois de 2–4 semanas de uso — a tela de sugestão está pronta em Administração → "Calibrar o catálogo"; falta ter 2–4 semanas de partidas reais
+- [x] Comparar por nível onde o resultado depende dele: Labirinto (tempo por nível), Campo Minado (tamanho e tela), Pintura (área da tela) — usar `metrics.level`, `mode` e `moves/shortest`
+- [x] Separar a distribuição por aparelho nos jogos em que a tela muda a dificuldade (Fliperama, Campo Minado)
+- [x] Dificuldade adaptativa por idade (velocidades e tempos em `RULES` escalados para 4–6 anos)
 - [x] Ajudante comum `touchZones()` em `shared/screens.ts` (áreas da barra e dos botões em pixels do jogo), no lugar das cópias em NotEco, Coleta, Pouso, Labirinto, Salto, Serpente e Campo Minado
 - [x] Cruz direcional de 4 botões em `TouchControls` (Labirinto, Serpente, Pintura) e botão com estado liga/desliga (🚩 do Campo Minado)
 - [x] Serpente em retrato (os becos sem saída entre o placar, o Guará e a borda viram parede; liberada em pé)
 - [x] Palavras raras na Forca (fora, em `RARE_WORDS`) e listas por faixa etária (7–8 curtas, 9–10 maiores)
-- [ ] Testes E2E (Playwright): entrada pela turma, partida, painel
+- [ ] Testes E2E (Playwright): entrada pela turma, partida, painel — pendente: a instalação do Playwright precisa da sua autorização
 
-## Fase 7 — Base pedagógica e infraestrutura de conteúdo ⬜
+## Fase 7 — Base pedagógica e infraestrutura de conteúdo 🟡
 Os jogos novos (Fases 8 a 10) só ensinam de verdade se todos seguirem os mesmos princípios e reaproveitarem as mesmas
 peças. Esta fase vem antes deles.
 
 **Princípios pedagógicos (valem para todo jogo novo)**
-- [ ] Escrever `docs/PEDAGOGIA.md` com os princípios abaixo e uma lista de conferência por jogo
+- [x] Escrever `docs/PEDAGOGIA.md` com os princípios abaixo e uma lista de conferência por jogo
   - **Um objetivo de aprendizagem por partida**, dito em uma frase ("somar até 10"), ligado à BNCC
   - **Do concreto ao abstrato**: primeiro objetos, depois figuras, por último símbolos (números, letras)
   - **Dificuldade que se ajusta**: o jogo sobe ou desce de nível para a criança acertar perto de 80 % (desafio
@@ -101,339 +103,339 @@ peças. Esta fase vem antes deles.
 - [ ] Revisão dos princípios e dos conteúdos por um(a) pedagogo(a) antes de construir a primeira leva
 
 **Mapa de objetivos de aprendizagem**
-- [ ] `packages/shared/src/objectives.ts`: cada objetivo com disciplina, faixa etária, pré-requisitos e o código da
+- [x] `packages/shared/src/objectives.ts`: cada objetivo com disciplina, faixa etária, pré-requisitos e o código da
   BNCC correspondente (Educação Infantil: campos de experiência; 1º ao 5º ano: habilidades por componente)
-- [ ] Cada jogo novo declara no catálogo quais objetivos treina (além das habilidades de hoje)
-- [ ] Decidir as habilidades novas em `skills.ts`: **ciências e natureza**, **mundo e sociedade** (geografia e
+- [x] Cada jogo novo declara no catálogo quais objetivos treina (além das habilidades de hoje)
+- [x] Decidir as habilidades novas em `skills.ts`: **ciências e natureza**, **mundo e sociedade** (geografia e
   história), **socioemocional**, **artes e criatividade**; pensamento computacional entra em lógica
 
 **Banco de itens**
-- [ ] `packages/shared/src/content/`: itens (pergunta, resposta, alternativas com o erro típico de cada uma, nível,
+- [x] `packages/shared/src/content/`: itens (pergunta, resposta, alternativas com o erro típico de cada uma, nível,
   objetivo, figura e áudio) em arquivos por disciplina, com validação Zod e testes de consistência
-- [ ] Ferramenta de autoria simples (planilha → JSON) para pedagogos escreverem itens sem programar
-- [ ] Gerador de itens para o que é calculável (contas, sequências, frações), com semente fixa nos testes
+- [ ] Ferramenta de autoria simples (planilha → JSON) para pedagogos escreverem itens sem programar — hoje os itens ficam nos geradores em TypeScript
+- [x] Gerador de itens para o que é calculável (contas, sequências, frações), com semente fixa nos testes
 
 **Motor de aprendizagem (comum a todos os jogos)**
-- [ ] `packages/games/src/learn/`: escolhe o próximo item (ajuste de nível + revisão espaçada + intercalação), aplica
+- [x] `packages/games/src/learn/`: escolhe o próximo item (ajuste de nível + revisão espaçada + intercalação), aplica
   as dicas em degraus e devolve o resultado de cada item para a telemetria
-- [ ] Estado de revisão por criança guardado no aparelho e sincronizado com a API (o que revisar hoje)
+- [ ] Estado de revisão por criança guardado no aparelho e sincronizado com a API (o que revisar hoje) — hoje o nível e a revisão ficam no aparelho; o domínio já vai para a API
 
 **Moldes de jogo (para muitos jogos custarem pouco)**
-- [ ] Tocar na resposta (2 a 4 alternativas grandes) · arrastar e soltar · parear · ordenar · traçar com o dedo ·
+- [x] Tocar na resposta (2 a 4 alternativas grandes) · arrastar e soltar · parear · ordenar · traçar com o dedo ·
   montar com peças (letras, sílabas, blocos) · digitar no teclado da tela · tocar no ritmo · simulação com previsão
   ("o que você acha que vai acontecer?")
-- [ ] Cada molde já vem com painel, dicas, retorno, telemetria por item e testes nas telas do portal
+- [x] Cada molde já vem com painel, dicas, retorno, telemetria por item e testes nas telas do portal
 
 **Voz, imagens e acessibilidade**
 - [ ] Definir a voz oficial do Guará (gravada ou sintetizada) e religar a narração (`VOICE_ENABLED` em
-  `packages/shared/src/constants.ts`; hoje desligada em toda a plataforma). **Bloqueia os jogos de 4–5 anos e os de
-  som das letras e idiomas**, que dependem de ouvir
+  `packages/shared/src/constants.ts`; hoje desligada em toda a plataforma). Hoje 6 jogos que só funcionam
+  ouvindo (`needsVoice`) ficam fora da vitrine por isso
 - [ ] Narração em todo enunciado (botão 🔊) e pronúncia nativa gravada para inglês e espanhol
-- [ ] Biblioteca de figuras no estilo do Guará (objetos, bichos, alimentos, lugares) e ilustração de cada jogo novo
+- [ ] Biblioteca de figuras no estilo do Guará (objetos, bichos, alimentos, lugares) e ilustração de cada jogo novo — os jogos novos usam emoji; as ilustrações dos 132 jogos novos precisam ser geradas (/DCR-equipeIA)
 - [ ] Acessibilidade: letra bastão maiúscula para alfabetização, opção de fonte maior, não depender só de cor,
-  alvos de toque ≥ 64 px para 4–5 anos, modo sem tempo
+  alvos de toque ≥ 64 px para 4–5 anos, modo sem tempo — feito: letra de escola, alvos grandes, modo sem tempo, cor sempre com forma ou nome; falta a opção de fonte maior
 
 **Trilha da criança (motivação)**
-- [ ] "Missão do dia": 3 jogos escolhidos pelo motor (uma revisão, uma novidade, um à escolha), 10–15 min
-- [ ] Mapa de aventura pelo Cerrado por disciplina, que mostra o caminho já percorrido
-- [ ] Álbum de figurinhas dos bichos do Cerrado, ganhas por esforço e constância (não por acertar mais que os outros)
-- [ ] Aviso gentil de pausa depois de 20–30 min seguidos (limite configurável pela escola ou família)
+- [x] "Missão do dia": 3 jogos escolhidos pelo motor (uma revisão, uma novidade, um à escolha), 10–15 min
+- [x] Mapa de aventura pelo Cerrado por disciplina, que mostra o caminho já percorrido
+- [x] Álbum de figurinhas dos bichos do Cerrado, ganhas por esforço e constância (não por acertar mais que os outros)
+- [x] Aviso gentil de pausa depois de 20–30 min seguidos (limite configurável pela escola ou família)
 
 ---
 
-## Fase 8 — Jogos novos: 4 e 5 anos (Educação Infantil) ⬜
+## Fase 8 — Jogos novos: 4 e 5 anos (Educação Infantil) ✅
 Sem leitura: tudo com figura e narração. Sem relógio, sem perder vida. Foco em contagem, sons da fala, vocabulário,
 corpo e emoções, que são a base da alfabetização e da matemática. **Depende da voz oficial (Fase 7).**
 
 **Matemática**
-- [ ] **Conta Bolhas** — conta os bichinhos e toca no número. *Aprende:* contar até 5, depois até 10; ligar
+- [x] **Conta Bolhas** — conta os bichinhos e toca no número. *Aprende:* contar até 5, depois até 10; ligar
   quantidade ao numeral. *Técnica:* concreto → figura → numeral
-- [ ] **Lanche do Guará** — dá um lanche para cada bicho. *Aprende:* correspondência um a um; mais, menos, igual
-- [ ] **Olho Rápido** — pontinhos aparecem e somem: quantos eram? *Aprende:* ver quantidades até 5 sem contar
-- [ ] **Escadinha dos Números** — o Guará pula na ordem certa. *Aprende:* sequência de 1 a 10, antes e depois
-- [ ] **Caixa de Formas** — encaixa cada forma na sua sombra. *Aprende:* círculo, quadrado, triângulo, retângulo
-- [ ] **Grande e Pequeno** — põe em ordem de tamanho. *Aprende:* comparar e ordenar (maior, menor, comprido, curto)
-- [ ] **Trenzinho de Padrões** — qual vagão vem depois? *Aprende:* padrões de cor, forma e tamanho (AB, AAB, ABC)
-- [ ] **Cada Coisa no Seu Lugar** — separa por cor, forma ou tipo. *Aprende:* classificar e explicar o critério
+- [x] **Lanche do Guará** — dá um lanche para cada bicho. *Aprende:* correspondência um a um; mais, menos, igual
+- [x] **Olho Rápido** — pontinhos aparecem e somem: quantos eram? *Aprende:* ver quantidades até 5 sem contar
+- [x] **Escadinha dos Números** — o Guará pula na ordem certa. *Aprende:* sequência de 1 a 10, antes e depois
+- [x] **Caixa de Formas** — encaixa cada forma na sua sombra. *Aprende:* círculo, quadrado, triângulo, retângulo
+- [x] **Grande e Pequeno** — põe em ordem de tamanho. *Aprende:* comparar e ordenar (maior, menor, comprido, curto)
+- [x] **Trenzinho de Padrões** — qual vagão vem depois? *Aprende:* padrões de cor, forma e tamanho (AB, AAB, ABC)
+- [x] **Cada Coisa no Seu Lugar** — separa por cor, forma ou tipo. *Aprende:* classificar e explicar o critério
 
 **Linguagem (preparação para ler e escrever)**
-- [ ] **Som Inicial** — ouve a palavra e toca a figura que começa igual. *Aprende:* consciência dos sons da fala
-- [ ] **Rimas do Guará** — qual figura rima com esta? *Aprende:* rima
-- [ ] **Palmas das Sílabas** — um toque para cada pedaço da palavra. *Aprende:* separar sílabas de ouvido
-- [ ] **Caça-Letras** — acha a letra que o Guará falou. *Aprende:* nome e forma das letras, começando pelas do nome
-- [ ] **Meu Nome** — monta o próprio nome com letras móveis. *Aprende:* escrever o primeiro nome
-- [ ] **Traçado Mágico** — segue o caminho com o dedo: linhas, formas, depois letras e números. *Aprende:* movimento
+- [x] **Som Inicial** — ouve a palavra e toca a figura que começa igual. *Aprende:* consciência dos sons da fala
+- [x] **Rimas do Guará** — qual figura rima com esta? *Aprende:* rima
+- [x] **Palmas das Sílabas** — um toque para cada pedaço da palavra. *Aprende:* separar sílabas de ouvido
+- [x] **Caça-Letras** — acha a letra que o Guará falou. *Aprende:* nome e forma das letras, começando pelas do nome
+- [x] **Meu Nome** — monta o próprio nome com letras móveis. *Aprende:* escrever o primeiro nome
+- [x] **Traçado Mágico** — segue o caminho com o dedo: linhas, formas, depois letras e números. *Aprende:* movimento
   da escrita (também coordenação fina)
-- [ ] **Hora da História** — ouve uma historinha e põe 3 cenas em ordem. *Aprende:* começo, meio e fim; escuta
-- [ ] **Qual é a Palavra?** — ouve a dica ("é amarela e a gente descasca") e toca a figura. *Aprende:* vocabulário
+- [x] **Hora da História** — ouve uma historinha e põe 3 cenas em ordem. *Aprende:* começo, meio e fim; escuta
+- [x] **Qual é a Palavra?** — ouve a dica ("é amarela e a gente descasca") e toca a figura. *Aprende:* vocabulário
 
 **Idiomas (inglês e espanhol, só de ouvido)**
-- [ ] **Ouça e Toque** — ouve a palavra e toca a figura (cores, bichos, comidas). *Técnica:* repetição espaçada
-- [ ] **Guará Mandou** — "touch your nose!": toca a parte certa do Guará. *Aprende:* corpo e comandos, respondendo
+- [x] **Ouça e Toque** — ouve a palavra e toca a figura (cores, bichos, comidas). *Técnica:* repetição espaçada
+- [x] **Guará Mandou** — "touch your nose!": toca a parte certa do Guará. *Aprende:* corpo e comandos, respondendo
   com ação
 
 **Natureza e mundo**
-- [ ] **Bichos do Cerrado** — ouve o som ou vê a sombra: que bicho é? Onde mora, o que come
-- [ ] **Dia e Noite** — o que a gente faz de dia e de noite; ordem da rotina
-- [ ] **Que Roupa Eu Uso?** — sol, chuva ou frio: veste o Guará. *Aprende:* observar o tempo
-- [ ] **Horta do Guará** — planta, rega e espera: põe o crescimento em ordem
-- [ ] **Cinco Sentidos** — com que parte do corpo a gente percebe isto?
-- [ ] **Onde Está?** — em cima, embaixo, dentro, atrás, ao lado. *Aprende:* palavras de posição
+- [x] **Bichos do Cerrado** — ouve o som ou vê a sombra: que bicho é? Onde mora, o que come
+- [x] **Dia e Noite** — o que a gente faz de dia e de noite; ordem da rotina
+- [x] **Que Roupa Eu Uso?** — sol, chuva ou frio: veste o Guará. *Aprende:* observar o tempo
+- [x] **Horta do Guará** — planta, rega e espera: põe o crescimento em ordem
+- [x] **Cinco Sentidos** — com que parte do corpo a gente percebe isto?
+- [x] **Onde Está?** — em cima, embaixo, dentro, atrás, ao lado. *Aprende:* palavras de posição
 
 **Emoções e convivência**
-- [ ] **Carinhas do Guará** — que careta é esta? Como ele se sente nesta situação? *Aprende:* nomear emoções (usa
+- [x] **Carinhas do Guará** — que careta é esta? Como ele se sente nesta situação? *Aprende:* nomear emoções (usa
   as 16 poses que já temos)
-- [ ] **Respira com o Guará** — enche o balão respirando devagar. *Aprende:* acalmar-se. Sem pontos
-- [ ] **O Que Eu Faço?** — o amigo caiu, quero o mesmo brinquedo: escolhe uma atitude. *Aprende:* empatia, dividir
+- [x] **Respira com o Guará** — enche o balão respirando devagar. *Aprende:* acalmar-se. Sem pontos
+- [x] **O Que Eu Faço?** — o amigo caiu, quero o mesmo brinquedo: escolhe uma atitude. *Aprende:* empatia, dividir
 
 **Atenção, autocontrole e movimento**
-- [ ] **Estátua!** — toca enquanto a música toca e para quando ela para. *Aprende:* esperar e se controlar
-- [ ] **Siga a Trilha** — leva o Guará pelo caminho sem sair da linha. *Aprende:* coordenação fina
+- [x] **Estátua!** — toca enquanto a música toca e para quando ela para. *Aprende:* esperar e se controlar
+- [x] **Siga a Trilha** — leva o Guará pelo caminho sem sair da linha. *Aprende:* coordenação fina
 
 **Artes e música**
-- [ ] **Ateliê das Cores** — mistura duas cores para chegar na que foi pedida
-- [ ] **Bandinha** — repete a batida com tambor e chocalho; forte e fraco, rápido e devagar
+- [x] **Ateliê das Cores** — mistura duas cores para chegar na que foi pedida
+- [x] **Bandinha** — repete a batida com tambor e chocalho; forte e fraco, rápido e devagar
 
 ---
 
-## Fase 9 — Jogos novos: 6 e 7 anos (1º e 2º ano) ⬜
+## Fase 9 — Jogos novos: 6 e 7 anos (1º e 2º ano) ✅
 Fase da alfabetização e dos números até 100. Leitura curta, sempre com apoio de figura e narração opcional.
 
 **Matemática**
-- [ ] **Trem dos Números** — completa o vagão que falta. *Aprende:* sequência até 100; contar de 2 em 2, 5 em 5 e
+- [x] **Trem dos Números** — completa o vagão que falta. *Aprende:* sequência até 100; contar de 2 em 2, 5 em 5 e
   10 em 10
-- [ ] **Amigos do 10** — junta os pares que somam 10. *Aprende:* fatos básicos da adição, com o quadro de dez
-- [ ] **Reta Saltitante** — o Guará pula para frente e para trás na reta numérica. *Aprende:* somar e subtrair até
+- [x] **Amigos do 10** — junta os pares que somam 10. *Aprende:* fatos básicos da adição, com o quadro de dez
+- [x] **Reta Saltitante** — o Guará pula para frente e para trás na reta numérica. *Aprende:* somar e subtrair até
   20, depois até 100
-- [ ] **Balança do Guará** — equilibra os dois pratos. *Aprende:* maior, menor, igual; o sinal de igual como
+- [x] **Balança do Guará** — equilibra os dois pratos. *Aprende:* maior, menor, igual; o sinal de igual como
   equilíbrio
-- [ ] **Fábrica de Dezenas** — amarra 10 palitos e forma uma dezena. *Aprende:* unidades e dezenas (valor
+- [x] **Fábrica de Dezenas** — amarra 10 palitos e forma uma dezena. *Aprende:* unidades e dezenas (valor
   posicional)
-- [ ] **Historinhas de Conta** — problemas contados com figuras: juntar, tirar, comparar. *Técnica:* desenho da
+- [x] **Historinhas de Conta** — problemas contados com figuras: juntar, tirar, comparar. *Técnica:* desenho da
   situação antes da conta
-- [ ] **Dobro e Metade** — espelha ou reparte a quantidade
-- [ ] **Cofrinho** — reconhece moedas e cédulas e junta o valor pedido
-- [ ] **Que Horas São?** — acerta o relógio: horas cheias e meias; a rotina do dia
-- [ ] **Formas pela Cidade** — acha figuras planas e sólidos nos objetos; conta lados e pontas
-- [ ] **Medir com o Guará** — mede com palmos, clipes e régua; compara comprimentos e pesos
-- [ ] **Gráfico dos Bichos** — monta um gráfico de colunas com figuras e responde "qual tem mais?"
-- [ ] **Espelho Mágico** — completa o desenho do outro lado. *Aprende:* simetria
+- [x] **Dobro e Metade** — espelha ou reparte a quantidade
+- [x] **Cofrinho** — reconhece moedas e cédulas e junta o valor pedido
+- [x] **Que Horas São?** — acerta o relógio: horas cheias e meias; a rotina do dia
+- [x] **Formas pela Cidade** — acha figuras planas e sólidos nos objetos; conta lados e pontas
+- [x] **Medir com o Guará** — mede com palmos, clipes e régua; compara comprimentos e pesos
+- [x] **Gráfico dos Bichos** — monta um gráfico de colunas com figuras e responde "qual tem mais?"
+- [x] **Espelho Mágico** — completa o desenho do outro lado. *Aprende:* simetria
 
 **Leitura e escrita**
-- [ ] **Sílabas Mágicas** — junta as sílabas e forma o nome da figura
-- [ ] **Fábrica de Palavras** — troca uma letra e nasce outra palavra (pato → gato → rato). *Aprende:* cada som
+- [x] **Sílabas Mágicas** — junta as sílabas e forma o nome da figura
+- [x] **Fábrica de Palavras** — troca uma letra e nasce outra palavra (pato → gato → rato). *Aprende:* cada som
   muda a palavra
-- [ ] **Letra que Falta** — completa a palavra; depois ch, lh, nh, rr, ss, m antes de p e b
-- [ ] **Leia e Ligue** — lê a palavra ou a frase e liga à figura. *Aprende:* ler com compreensão
-- [ ] **Frase Bagunçada** — põe as palavras em ordem; letra maiúscula e ponto final
-- [ ] **Ditado de Figuras** — escreve o nome da figura com letras móveis
-- [ ] **Pequenas Leituras** — texto de 2 a 4 frases e uma pergunta: quem? onde? o que aconteceu?
-- [ ] **Caça-Palavras do Cerrado** — palavras curtas por tema
-- [ ] **Estante em Ordem** — arruma os livros em ordem alfabética
-- [ ] **Bilhete para o Guará** — monta um bilhete ou convite escolhendo as partes. *Aprende:* para que serve cada
+- [x] **Letra que Falta** — completa a palavra; depois ch, lh, nh, rr, ss, m antes de p e b
+- [x] **Leia e Ligue** — lê a palavra ou a frase e liga à figura. *Aprende:* ler com compreensão
+- [x] **Frase Bagunçada** — põe as palavras em ordem; letra maiúscula e ponto final
+- [x] **Ditado de Figuras** — escreve o nome da figura com letras móveis
+- [x] **Pequenas Leituras** — texto de 2 a 4 frases e uma pergunta: quem? onde? o que aconteceu?
+- [x] **Caça-Palavras do Cerrado** — palavras curtas por tema
+- [x] **Estante em Ordem** — arruma os livros em ordem alfabética
+- [x] **Bilhete para o Guará** — monta um bilhete ou convite escolhendo as partes. *Aprende:* para que serve cada
   tipo de texto
 
 **Idiomas**
-- [ ] **Memória Bilíngue** — pares de figura e palavra no outro idioma
-- [ ] **Pinte em Inglês** — "paint the triangle blue": cores, números e formas
-- [ ] **Mochila do Viajante** — palavras por tema (escola, casa, comida, família), com revisão espaçada
-- [ ] **Olá, Amigo!** — cumprimentos e frases curtas: escolhe a resposta certa na conversa
+- [x] **Memória Bilíngue** — pares de figura e palavra no outro idioma
+- [x] **Pinte em Inglês** — "paint the triangle blue": cores, números e formas
+- [x] **Mochila do Viajante** — palavras por tema (escola, casa, comida, família), com revisão espaçada
+- [x] **Olá, Amigo!** — cumprimentos e frases curtas: escolhe a resposta certa na conversa
 
 **Ciências**
-- [ ] **Corpo em Ação** — partes do corpo, higiene, prato colorido, sono
-- [ ] **Turma dos Bichos** — classifica animais: pelo, pena ou escama; o que comem; onde vivem
-- [ ] **Ciclo da Vida** — põe em ordem as fases da borboleta, do sapo e da planta
-- [ ] **Recicla Guará** — separa o lixo, fecha a torneira, apaga a luz
-- [ ] **De Que É Feito?** — madeira, metal, vidro, plástico: de que são feitos os objetos e por quê
+- [x] **Corpo em Ação** — partes do corpo, higiene, prato colorido, sono
+- [x] **Turma dos Bichos** — classifica animais: pelo, pena ou escama; o que comem; onde vivem
+- [x] **Ciclo da Vida** — põe em ordem as fases da borboleta, do sapo e da planta
+- [x] **Recicla Guará** — separa o lixo, fecha a torneira, apaga a luz
+- [x] **De Que É Feito?** — madeira, metal, vidro, plástico: de que são feitos os objetos e por quê
 
 **Mundo e sociedade**
-- [ ] **Meu Bairro, Meu Mapa** — segue as instruções num mapinha: direita, esquerda, pontos de referência
-- [ ] **Ontem, Hoje, Amanhã** — dias da semana, meses, estações; linha do tempo da própria vida
-- [ ] **Trânsito Seguro** — semáforo, faixa, cinto: atravessa a cidade com segurança
-- [ ] **Profissões** — quem faz o quê e que ferramenta usa
+- [x] **Meu Bairro, Meu Mapa** — segue as instruções num mapinha: direita, esquerda, pontos de referência
+- [x] **Ontem, Hoje, Amanhã** — dias da semana, meses, estações; linha do tempo da própria vida
+- [x] **Trânsito Seguro** — semáforo, faixa, cinto: atravessa a cidade com segurança
+- [x] **Profissões** — quem faz o quê e que ferramenta usa
 
 **Lógica e pensamento computacional**
-- [ ] **Robô Guará** — monta uma fila de setas para o robô chegar ao alvo; se errar, conserta. *Aprende:* sequência
+- [x] **Robô Guará** — monta uma fila de setas para o robô chegar ao alvo; se errar, conserta. *Aprende:* sequência
   de passos e depuração
-- [ ] **Receita Certa** — põe em ordem os passos de uma tarefa do dia a dia
-- [ ] **Tangram do Guará** — monta a figura com as 7 peças
-- [ ] **Encontre a Diferença** — acha o que mudou entre duas cenas
-- [ ] **Sudoku de Figuras** — grade 4 × 4 com bichos em vez de números
+- [x] **Receita Certa** — põe em ordem os passos de uma tarefa do dia a dia
+- [x] **Tangram do Guará** — monta a figura com as 7 peças
+- [x] **Encontre a Diferença** — acha o que mudou entre duas cenas
+- [x] **Sudoku de Figuras** — grade 4 × 4 com bichos em vez de números
 
 **Atenção, memória e emoções**
-- [ ] **Lista do Mercado** — ouve a lista, que vai crescendo, e busca os itens. *Aprende:* memória de trabalho
-- [ ] **Troca-Regra** — separa por cor; de repente a regra vira forma. *Aprende:* flexibilidade para mudar de regra
-- [ ] **Termômetro das Emoções** — quanto de raiva ou medo? Escolhe um jeito de se acalmar
-- [ ] **Bons Amigos** — situações de recreio: incluir, pedir desculpa, pedir ajuda a um adulto
+- [x] **Lista do Mercado** — ouve a lista, que vai crescendo, e busca os itens. *Aprende:* memória de trabalho
+- [x] **Troca-Regra** — separa por cor; de repente a regra vira forma. *Aprende:* flexibilidade para mudar de regra
+- [x] **Termômetro das Emoções** — quanto de raiva ou medo? Escolhe um jeito de se acalmar
+- [x] **Bons Amigos** — situações de recreio: incluir, pedir desculpa, pedir ajuda a um adulto
 
 **Artes e música**
-- [ ] **Compositor** — monta uma melodia curta; agudo e grave; repete a que ouviu
-- [ ] **Mosaico** — copia e cria padrões com peças coloridas
+- [x] **Compositor** — monta uma melodia curta; agudo e grave; repete a que ouviu
+- [x] **Mosaico** — copia e cria padrões com peças coloridas
 
 ---
 
-## Fase 10 — Jogos novos: 8 a 10 anos (3º ao 5º ano) ⬜
+## Fase 10 — Jogos novos: 8 a 10 anos (3º ao 5º ano) ✅
 A criança já lê: entram problemas, textos, mapas e estratégia. Aqui cabe relógio e pontuação, sempre com modo sem
 tempo.
 
 **Matemática**
-- [ ] **Corrida da Tabuada** — corre pelo corredor e entra na porta da resposta. *Técnica:* fatos misturados e
+- [x] **Corrida da Tabuada** — corre pelo corredor e entra na porta da resposta. *Técnica:* fatos misturados e
   revisão espaçada dos que a criança erra
-- [ ] **Fábrica de Retângulos** — monta 6 × 7 numa malha e reparte em pedaços fáceis. *Aprende:* multiplicação
+- [x] **Fábrica de Retângulos** — monta 6 × 7 numa malha e reparte em pedaços fáceis. *Aprende:* multiplicação
   como área
-- [ ] **Divide a Colheita** — reparte em partes iguais e vê o que sobra. *Aprende:* divisão e resto
-- [ ] **Atalhos de Cálculo** — decompor, arredondar e compensar. *Técnica:* exemplo resolvido, depois sozinho
-- [ ] **Estimativa Relâmpago** — chuta o resultado antes de calcular e ganha pela proximidade
-- [ ] **Pizzaria das Frações** — monta os pedidos; frações equivalentes; quem pediu mais?
-- [ ] **Reta das Frações** — põe frações e decimais no lugar certo da reta
-- [ ] **Mercadinho** — paga, confere o troco, compara preços; números com vírgula
-- [ ] **Detetive dos Problemas** — problemas de duas etapas: escolhe os dados, a operação e confere se faz sentido
-- [ ] **Sequências Secretas** — descobre a regra e o número escondido. *Aprende:* pensamento algébrico
-- [ ] **Arquiteto** — desenha a planta com o perímetro e a área pedidos
-- [ ] **Tesouro nas Coordenadas** — acha o tesouro pelo par ordenado. *Aprende:* localização no plano
-- [ ] **Caça-Ângulos** — reto, agudo ou obtuso; giros de meia volta e um quarto de volta
-- [ ] **Laboratório de Medidas** — lê régua, balança e jarra; converte m e cm, kg e g, L e mL
-- [ ] **Agenda do Tempo** — horas e minutos, quanto dura, calendário
-- [ ] **Repórter de Dados** — lê tabelas e gráficos, faz uma pesquisa e conta o que descobriu
-- [ ] **Sorte ou Azar?** — certo, provável, pouco provável, impossível: prevê e testa na roleta
+- [x] **Divide a Colheita** — reparte em partes iguais e vê o que sobra. *Aprende:* divisão e resto
+- [x] **Atalhos de Cálculo** — decompor, arredondar e compensar. *Técnica:* exemplo resolvido, depois sozinho
+- [x] **Estimativa Relâmpago** — chuta o resultado antes de calcular e ganha pela proximidade
+- [x] **Pizzaria das Frações** — monta os pedidos; frações equivalentes; quem pediu mais?
+- [x] **Reta das Frações** — põe frações e decimais no lugar certo da reta
+- [x] **Mercadinho** — paga, confere o troco, compara preços; números com vírgula
+- [x] **Detetive dos Problemas** — problemas de duas etapas: escolhe os dados, a operação e confere se faz sentido
+- [x] **Sequências Secretas** — descobre a regra e o número escondido. *Aprende:* pensamento algébrico
+- [x] **Arquiteto** — desenha a planta com o perímetro e a área pedidos
+- [x] **Tesouro nas Coordenadas** — acha o tesouro pelo par ordenado. *Aprende:* localização no plano
+- [x] **Caça-Ângulos** — reto, agudo ou obtuso; giros de meia volta e um quarto de volta
+- [x] **Laboratório de Medidas** — lê régua, balança e jarra; converte m e cm, kg e g, L e mL
+- [x] **Agenda do Tempo** — horas e minutos, quanto dura, calendário
+- [x] **Repórter de Dados** — lê tabelas e gráficos, faz uma pesquisa e conta o que descobriu
+- [x] **Sorte ou Azar?** — certo, provável, pouco provável, impossível: prevê e testa na roleta
 
 **Língua portuguesa**
-- [ ] **Ditado do Guará** — ouve e escreve; as regras de ortografia aparecem aos poucos
-- [ ] **Caça ao Erro** — acha e corrige o erro da frase: ortografia, acento, pontuação
-- [ ] **Sílaba Forte** — acha a sílaba tônica e decide se leva acento
-- [ ] **Pontuação em Cena** — a mesma frase com pontuações diferentes: qual combina com a cena?
-- [ ] **Classe das Palavras** — separa substantivos, adjetivos e verbos
-- [ ] **Sinônimos e Antônimos** — forma os pares
-- [ ] **Detetive de Textos** — lê um texto curto e responde: ideia principal, o que dá para concluir, para que
+- [x] **Ditado do Guará** — ouve e escreve; as regras de ortografia aparecem aos poucos
+- [x] **Caça ao Erro** — acha e corrige o erro da frase: ortografia, acento, pontuação
+- [x] **Sílaba Forte** — acha a sílaba tônica e decide se leva acento
+- [x] **Pontuação em Cena** — a mesma frase com pontuações diferentes: qual combina com a cena?
+- [x] **Classe das Palavras** — separa substantivos, adjetivos e verbos
+- [x] **Sinônimos e Antônimos** — forma os pares
+- [x] **Detetive de Textos** — lê um texto curto e responde: ideia principal, o que dá para concluir, para que
   serve (bilhete, receita, notícia, fábula)
-- [ ] **Monta-Histórias** — organiza os parágrafos; escolhe as palavras que ligam as ideias
-- [ ] **Palavras Cruzadas** — por tema e por nível
-- [ ] **Dedos Velozes** — digitação no teclado do computador, com as mãos na posição certa
+- [x] **Monta-Histórias** — organiza os parágrafos; escolhe as palavras que ligam as ideias
+- [x] **Palavras Cruzadas** — por tema e por nível
+- [x] **Dedos Velozes** — digitação no teclado do computador, com as mãos na posição certa
 
 **Idiomas**
-- [ ] **Monte a Frase** — põe as palavras em ordem em inglês ou espanhol
-- [ ] **Diálogos na Viagem** — na escola, no restaurante, no aeroporto: escolhe a resposta
-- [ ] **Escute e Escreva** — ditado curto no outro idioma
-- [ ] **Verbos em Ação** — a rotina do dia no presente
-- [ ] **Falsos Amigos** — palavras do espanhol parecidas com as do português, com outro sentido
-- [ ] Forca em inglês e espanhol (já existem): listas por tema e por nível
+- [x] **Monte a Frase** — põe as palavras em ordem em inglês ou espanhol
+- [x] **Diálogos na Viagem** — na escola, no restaurante, no aeroporto: escolhe a resposta
+- [x] **Escute e Escreva** — ditado curto no outro idioma
+- [x] **Verbos em Ação** — a rotina do dia no presente
+- [x] **Falsos Amigos** — palavras do espanhol parecidas com as do português, com outro sentido
+- [x] Forca em inglês e espanhol (já existem): listas por tema e por nível
 
 **Ciências**
-- [ ] **Sistema Solar** — ordena os planetas; dia e noite; estações do ano
-- [ ] **Teia do Cerrado** — monta a cadeia alimentar e vê o que acontece quando um bicho some
-- [ ] **Ciclo da Água** — acompanha a gota: evaporar, condensar, chover
-- [ ] **Corpo por Dentro** — órgãos e sistemas: para que serve cada um
-- [ ] **Laboratório de Misturas** — sólido, líquido, gasoso; o que mistura, o que dá para separar
-- [ ] **Circuito Aceso** — liga pilha, fio e lâmpada; o que conduz energia
-- [ ] **Flutua ou Afunda?** — prevê, testa e explica. *Técnica:* levantar hipótese antes de ver o resultado
-- [ ] **Biomas do Brasil** — clima, plantas e bichos de cada bioma
+- [x] **Sistema Solar** — ordena os planetas; dia e noite; estações do ano
+- [x] **Teia do Cerrado** — monta a cadeia alimentar e vê o que acontece quando um bicho some
+- [x] **Ciclo da Água** — acompanha a gota: evaporar, condensar, chover
+- [x] **Corpo por Dentro** — órgãos e sistemas: para que serve cada um
+- [x] **Laboratório de Misturas** — sólido, líquido, gasoso; o que mistura, o que dá para separar
+- [x] **Circuito Aceso** — liga pilha, fio e lâmpada; o que conduz energia
+- [x] **Flutua ou Afunda?** — prevê, testa e explica. *Técnica:* levantar hipótese antes de ver o resultado
+- [x] **Biomas do Brasil** — clima, plantas e bichos de cada bioma
 
 **Geografia e história**
-- [ ] **Mapa do Brasil** — quebra-cabeça de regiões, estados e capitais
-- [ ] **Rosa dos Ventos** — norte, sul, leste, oeste; legenda e escala num mapa do tesouro
-- [ ] **Volta ao Mundo** — continentes, oceanos, países e culturas
-- [ ] **Linha do Tempo** — põe em ordem invenções e acontecimentos; povos e culturas que formaram o Brasil
-- [ ] **Cidadão Guará** — direitos e deveres, regras de convivência, cuidado com o que é de todos
+- [x] **Mapa do Brasil** — quebra-cabeça de regiões, estados e capitais
+- [x] **Rosa dos Ventos** — norte, sul, leste, oeste; legenda e escala num mapa do tesouro
+- [x] **Volta ao Mundo** — continentes, oceanos, países e culturas
+- [x] **Linha do Tempo** — põe em ordem invenções e acontecimentos; povos e culturas que formaram o Brasil
+- [x] **Cidadão Guará** — direitos e deveres, regras de convivência, cuidado com o que é de todos
 
 **Lógica e pensamento computacional**
-- [ ] **Robô Guará 2** — repetir ("faça 3 vezes") e decidir ("se tiver pedra, desvie"); acha o erro do programa
-- [ ] **Código Secreto** — decifra a mensagem trocando letras por símbolos
-- [ ] **Lógica dos Detetives** — usa as pistas para descobrir quem mora em cada casa
-- [ ] **Pixel Arte** — pinta o desenho seguindo coordenadas e instruções
-- [ ] **Mini-Xadrez do Guará** — movimento das peças e xeque-mate em 1, com ponte para o Peão Brabo
+- [x] **Robô Guará 2** — repetir ("faça 3 vezes") e decidir ("se tiver pedra, desvie"); acha o erro do programa
+- [x] **Código Secreto** — decifra a mensagem trocando letras por símbolos
+- [x] **Lógica dos Detetives** — usa as pistas para descobrir quem mora em cada casa
+- [x] **Pixel Arte** — pinta o desenho seguindo coordenadas e instruções
+- [x] **Mini-Xadrez do Guará** — movimento das peças e xeque-mate em 1, com ponte para o Peão Brabo
 
 **Educação financeira e vida prática**
-- [ ] **Mesada Esperta** — planeja a mesada: precisar × querer, poupar para um objetivo
-- [ ] **Internet Segura** — o que posso compartilhar? Em quem confiar? O que fazer se algo incomodar
+- [x] **Mesada Esperta** — planeja a mesada: precisar × querer, poupar para um objetivo
+- [x] **Internet Segura** — o que posso compartilhar? Em quem confiar? O que fazer se algo incomodar
 
 **Atenção, planejamento e emoções**
-- [ ] **Foco Total** — toca só no alvo e ignora as distrações. *Aprende:* atenção e autocontrole
-- [ ] **Plano do Dia** — encaixa as tarefas no tempo que tem
-- [ ] **No Lugar do Outro** — histórias de conflito: entende os dois lados e escolhe como resolver
+- [x] **Foco Total** — toca só no alvo e ignora as distrações. *Aprende:* atenção e autocontrole
+- [x] **Plano do Dia** — encaixa as tarefas no tempo que tem
+- [x] **No Lugar do Outro** — histórias de conflito: entende os dois lados e escolhe como resolver
 
 **Artes e música**
-- [ ] **Leitura de Ritmo** — lê as figuras de ritmo e toca no tempo
-- [ ] **Galeria do Guará** — cores quentes e frias, simetria, repetição: monta uma obra com o que aprendeu
+- [x] **Leitura de Ritmo** — lê as figuras de ritmo e toca no tempo
+- [x] **Galeria do Guará** — cores quentes e frias, simetria, repetição: monta uma obra com o que aprendeu
 
 ---
 
-## Fase 11 — Telemetria que mede aprendizagem ⬜
+## Fase 11 — Telemetria que mede aprendizagem 🟡
 Hoje a telemetria guarda o resultado da partida (pontos, tempo, acertos e erros) e dá uma nota de 0 a 100 por
 habilidade. Para os jogos de conteúdo isso é pouco: a escola e a família precisam saber **o que** a criança já sabe.
 
 **O que registrar**
-- [ ] Resultado por item em cada partida (`SessionInput.items`): objetivo, item, acertou, quantas tentativas, tempo
+- [x] Resultado por item em cada partida (`SessionInput.items`): objetivo, item, acertou, quantas tentativas, tempo
   de resposta, dica usada e qual alternativa errada foi escolhida
-- [ ] Tabelas novas: tentativas por item (guardadas por tempo limitado) e resumo por criança × objetivo (permanente)
-- [ ] Erros típicos catalogados no banco de itens ("somou em vez de subtrair", "trocou b por d") e contados por
+- [x] Tabelas novas: tentativas por item (guardadas por tempo limitado) e resumo por criança × objetivo (permanente)
+- [x] Erros típicos catalogados no banco de itens ("somou em vez de subtrair", "trocou b por d") e contados por
   criança e por turma
-- [ ] Sinais de esforço: tentou de novo depois do erro, usou dica, voltou no dia seguinte, desistiu no meio
-- [ ] Hábito: dias ativos por semana, minutos por dia, tempo por disciplina
+- [ ] Sinais de esforço: tentou de novo depois do erro, usou dica, voltou no dia seguinte, desistiu no meio — dicas e tentativas já são registradas; falta mostrar "voltou no dia seguinte" e "desistiu no meio"
+- [ ] Hábito: dias ativos por semana, minutos por dia, tempo por disciplina — dias e minutos por semana prontos; falta o tempo por disciplina
 
 **Como calcular**
-- [ ] **Domínio por objetivo** em 4 degraus: *ainda não começou · aprendendo · quase lá · já sabe*. "Já sabe" exige
+- [x] **Domínio por objetivo** em 4 degraus: *ainda não começou · aprendendo · quase lá · já sabe*. "Já sabe" exige
   acertos sem dica em dias diferentes (mostra que lembrou, não só que acabou de ver)
 - [ ] **Evolução da própria criança** (como estava há um mês × agora) como número principal; a comparação com a
-  idade vira informação de apoio
-- [ ] Separar três coisas que hoje se misturam: **o que sabe** (domínio), **como joga** (habilidades como atenção e
+  idade vira informação de apoio — hoje há a linha do tempo de conquistas e o resumo da semana; falta o comparativo "há um mês × agora"
+- [x] Separar três coisas que hoje se misturam: **o que sabe** (domínio), **como joga** (habilidades como atenção e
   agilidade) e **quanto pratica** (hábito)
-- [ ] Confiança explícita: com poucos dados, o painel diz "ainda estamos conhecendo" em vez de mostrar uma nota
-- [ ] Descartar partidas que não medem: toques ao acaso (respostas rápidas demais), partida abandonada, sessão de
+- [x] Confiança explícita: com poucos dados, o painel diz "ainda estamos conhecendo" em vez de mostrar uma nota
+- [x] Descartar partidas que não medem: toques ao acaso (respostas rápidas demais), partida abandonada, sessão de
   visitante em aparelho de criança identificada
-- [ ] Trazer para cá os ajustes da Fase 6 (comparar por nível e por aparelho, calibrar as estimativas com dados
+- [x] Trazer para cá os ajustes da Fase 6 (comparar por nível e por aparelho, calibrar as estimativas com dados
   reais)
 
 **Validar a medida**
 - [ ] Piloto com 1 ou 2 turmas: comparar o domínio calculado com a avaliação da professora
-- [ ] Botão "isso combina com o que você vê?" no painel do professor, para corrigir o cálculo com o tempo
-- [ ] Testes automáticos com crianças simuladas (uma que aprende, uma que chuta, uma que esquece)
+- [x] Botão "isso combina com o que você vê?" no painel do professor, para corrigir o cálculo com o tempo
+- [x] Testes automáticos com crianças simuladas (uma que aprende, uma que chuta, uma que esquece)
 
 **Privacidade**
-- [ ] Atualizar a política e o termo para os dados por item; prazo de guarda das tentativas (proposta: 12 meses) e
+- [x] Atualizar a política e o termo para os dados por item; prazo de guarda das tentativas (proposta: 12 meses) e
   resumo anônimo depois disso
-- [ ] Exportação e exclusão (que já existem) passam a incluir os dados novos
+- [x] Exportação e exclusão (que já existem) passam a incluir os dados novos
 
 ---
 
-## Fase 12 — Painéis que qualquer pessoa entende ⬜
+## Fase 12 — Painéis que qualquer pessoa entende 🟡
 O painel de hoje tem notas, percentis e mapas de calor: serve para quem gosta de número. A meta é um gestor ou um
 pai entender **em um minuto** como a criança está e **o que fazer**.
 
 **Regras para todas as telas**
-- [ ] Frase antes de número: "A Ana já sabe somar até 10 e está aprendendo a subtrair", e só depois o gráfico
-- [ ] Três níveis: resumo (uma tela) → detalhe por disciplina → dados completos para quem quiser
-- [ ] Sem jargão: nada de "percentil" ou "desvio"; cada termo com um "?" que explica em uma frase
-- [ ] Os 4 degraus de domínio sempre com ícone e rótulo, nunca só cor
-- [ ] Toda informação termina em uma ação: um jogo para jogar, uma atividade de 5 minutos sem tela ou uma conversa
-- [ ] Palavras que não rotulam a criança: "ainda aprendendo", nunca "fraco" ou "abaixo"
-- [ ] Guia de 1 minuto na primeira visita e página "como ler este painel"
-- [ ] Funciona bem no celular (a maioria dos pais vai abrir por ele) e tem versão para imprimir
+- [x] Frase antes de número: "A Ana já sabe somar até 10 e está aprendendo a subtrair", e só depois o gráfico
+- [x] Três níveis: resumo (uma tela) → detalhe por disciplina → dados completos para quem quiser
+- [x] Sem jargão: nada de "percentil" ou "desvio"; cada termo com um "?" que explica em uma frase
+- [x] Os 4 degraus de domínio sempre com ícone e rótulo, nunca só cor
+- [x] Toda informação termina em uma ação: um jogo para jogar, uma atividade de 5 minutos sem tela ou uma conversa
+- [x] Palavras que não rotulam a criança: "ainda aprendendo", nunca "fraco" ou "abaixo"
+- [x] Guia de 1 minuto na primeira visita e página "como ler este painel"
+- [ ] Funciona bem no celular (a maioria dos pais vai abrir por ele) e tem versão para imprimir — conferido no navegador em tamanho de celular; falta aparelho de verdade
 
 **Família**
-- [ ] **Resumo da semana**: quantos dias brincou, 2 ou 3 conquistas, 1 coisa para praticar com uma sugestão para
+- [x] **Resumo da semana**: quantos dias brincou, 2 ou 3 conquistas, 1 coisa para praticar com uma sugestão para
   fazer em casa
-- [ ] Mensagem semanal por e-mail (com consentimento), com o mesmo resumo e um botão "ver mais"
-- [ ] Linha do tempo de conquistas ("aprendeu a ler palavras com LH")
-- [ ] Mapa por disciplina com os 4 degraus de domínio, do que já sabe ao que vem a seguir
-- [ ] "Jogar junto": jogos sugeridos para adulto e criança fazerem lado a lado
-- [ ] Tempo de tela da semana e ajuste do limite diário
+- [ ] Mensagem semanal por e-mail (com consentimento), com o mesmo resumo e um botão "ver mais" — consentimento e conteúdo prontos; falta configurar o servidor de e-mail (SMTP) para enviar
+- [x] Linha do tempo de conquistas ("aprendeu a ler palavras com LH")
+- [x] Mapa por disciplina com os 4 degraus de domínio, do que já sabe ao que vem a seguir
+- [x] "Jogar junto": jogos sugeridos para adulto e criança fazerem lado a lado
+- [x] Tempo de tela da semana e ajuste do limite diário
 
 **Professor**
-- [ ] **Mapa da turma**: alunos × objetivos, com os 4 degraus; clicar num objetivo mostra quem precisa de ajuda
-- [ ] **Grupos sugeridos** para reforço: crianças que estão no mesmo ponto do mesmo conteúdo
-- [ ] **Conteúdos com mais erros** na turma, com o erro típico e uma sugestão de como retomar em sala
-- [ ] **Tarefas**: escolher um objetivo ou uma trilha para a turma, com prazo, e acompanhar quem fez
-- [ ] Ficha do aluno pronta para a reunião de pais (uma página, para imprimir ou enviar em PDF)
-- [ ] Anotações do professor na ficha do aluno
+- [x] **Mapa da turma**: alunos × objetivos, com os 4 degraus; clicar num objetivo mostra quem precisa de ajuda
+- [x] **Grupos sugeridos** para reforço: crianças que estão no mesmo ponto do mesmo conteúdo
+- [x] **Conteúdos com mais erros** na turma, com o erro típico e uma sugestão de como retomar em sala
+- [x] **Tarefas**: escolher um objetivo ou uma trilha para a turma, com prazo, e acompanhar quem fez
+- [x] Ficha do aluno pronta para a reunião de pais (uma página, para imprimir ou enviar em PDF)
+- [x] Anotações do professor na ficha do aluno
 
 **Gestor escolar**
-- [ ] **Visão da escola em uma tela**: quantas crianças usam, quanto usam e como evoluem por ano e disciplina
-- [ ] Adesão por turma (quem está usando e quem parou), com aviso de turma sem uso há 2 semanas
-- [ ] Evolução por bimestre, comparando cada turma com ela mesma
-- [ ] Cobertura da BNCC: quais objetivos de cada ano a escola já trabalhou no portal
-- [ ] Relatório do bimestre em PDF para a coordenação e para as famílias
-- [ ] Exportar para planilha (CSV)
-- [ ] Rede de escolas: várias unidades na mesma conta, com visão geral
+- [x] **Visão da escola em uma tela**: quantas crianças usam, quanto usam e como evoluem por ano e disciplina
+- [x] Adesão por turma (quem está usando e quem parou), com aviso de turma sem uso há 2 semanas
+- [x] Evolução por bimestre, comparando cada turma com ela mesma
+- [x] Cobertura da BNCC: quais objetivos de cada ano a escola já trabalhou no portal
+- [x] Relatório do bimestre em PDF para a coordenação e para as famílias
+- [x] Exportar para planilha (CSV)
+- [x] Rede de escolas: várias unidades na mesma conta, com visão geral
 
 **Testar com gente de verdade**
 - [ ] Teste de uso com 5 gestores, 5 professores e 5 famílias: em 1 minuto, a pessoa diz um ponto forte e uma
@@ -444,16 +446,10 @@ pai entender **em um minuto** como a criança está e **o que fazer**.
 
 ## Ordem recomendada
 
-1. **Fase 5** (testar em aparelhos reais e publicar): o resto depende de uso de verdade.
-2. **Fase 7**, começando pela voz oficial, pelo mapa de objetivos e por dois moldes (tocar na resposta e arrastar e
-   soltar). Sem isso, cada jogo novo sai caro e mede pouco.
-3. **Primeira leva de jogos** (um por área e por faixa, para fechar os maiores buracos do painel):
-   - 4–5 anos: Conta Bolhas, Som Inicial, Ouça e Toque, Carinhas do Guará, Trenzinho de Padrões
-   - 6–7 anos: Amigos do 10, Sílabas Mágicas, Leia e Ligue, Memória Bilíngue, Robô Guará
-   - 8–10 anos: Corrida da Tabuada, Pizzaria das Frações, Ditado do Guará, Detetive de Textos, Mapa do Brasil
-4. **Fase 11 junto com a primeira leva**: o registro por item nasce com o primeiro molde; o cálculo de domínio
-   precisa de algumas semanas de dados.
-5. **Fase 12** começa pelo resumo da semana (família) e pelo mapa da turma (professor), que são os que mais mudam o
-   dia a dia; depois a visão do gestor e os relatórios.
-6. **Levas seguintes** das Fases 8 a 10, escolhidas pelo que os painéis mostrarem de lacuna e pelo retorno das
-   escolas. A Fase 6 segue em paralelo, para os jogos que já existem.
+1. **Revisão pedagógica** (princípios, objetivos, códigos BNCC marcados como aproximação nos arquivos de objetivos e os
+   fatos dos jogos) e **ilustrações** dos jogos novos — antes de levar às escolas.
+2. **Fase 5**: aparelhos reais e publicação; a calibração do catálogo (Fase 6) e o piloto com turmas (Fase 11)
+   dependem de uso de verdade.
+3. **Voz oficial** do Guará: religa a narração e libera os 6 jogos que dependem de ouvir.
+4. O que ficou aberto nas Fases 7, 11 e 12: sincronizar a revisão com a API, evolução "há um mês × agora", tempo por
+   disciplina, fonte maior, e-mail semanal (SMTP), testes E2E e teste de uso com gestores, professores e famílias.

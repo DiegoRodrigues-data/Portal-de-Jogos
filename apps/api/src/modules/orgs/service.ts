@@ -103,15 +103,17 @@ export async function getOrg(ctx: Ctx, u: AuthUser, orgId: string): Promise<OrgD
 // ------------------------------------------------------------------ turmas
 
 export async function listGroups(ctx: Ctx, orgId: string): Promise<GroupDto[]> {
-  const rows = await ctx.db
-    .select({
-      g: groups,
-      n: sql<number>`(select count(*)::int from ${children} where ${children.groupId} = ${groups.id} and ${children.archivedAt} is null)`,
-    })
-    .from(groups)
-    .where(eq(groups.orgId, orgId))
-    .orderBy(asc(groups.name));
-  return rows.map((r) => ({ id: r.g.id, orgId: r.g.orgId, name: r.g.name, code: r.g.code, children: r.n }));
+  // contagem numa consulta à parte (a subconsulta correlacionada perdia o prefixo da tabela e contava 0)
+  const [rows, counts] = await Promise.all([
+    ctx.db.select().from(groups).where(eq(groups.orgId, orgId)).orderBy(asc(groups.name)),
+    ctx.db
+      .select({ groupId: children.groupId, n: sql<number>`count(*)::int` })
+      .from(children)
+      .where(and(eq(children.orgId, orgId), isNull(children.archivedAt)))
+      .groupBy(children.groupId),
+  ]);
+  const n = new Map(counts.map((c) => [c.groupId, c.n]));
+  return rows.map((g) => ({ id: g.id, orgId: g.orgId, name: g.name, code: g.code, children: n.get(g.id) ?? 0 }));
 }
 
 export async function getGroup(ctx: Ctx, groupId: string) {

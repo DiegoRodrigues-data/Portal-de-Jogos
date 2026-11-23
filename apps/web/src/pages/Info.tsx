@@ -38,6 +38,16 @@ export function Privacy() {
           habilidades.
         </li>
         <li>
+          Nos jogos de conteúdo, cada resposta: o conteúdo (ligado a um objetivo da BNCC), se acertou de
+          primeira, quantas tentativas, o tempo até responder, se usou dica e o tipo de engano. As respostas
+          ficam guardadas por 12 meses; depois só fica o resumo do que a criança já sabe.
+        </li>
+        <li>No fim de alguns jogos, a resposta da criança a "como foi?" (fácil, mais ou menos, difícil).</li>
+        <li>
+          Anotações que a equipe da escola faz na ficha da criança (a família não vê) e o limite diário de
+          jogo combinado com a escola ou a família.
+        </li>
+        <li>
           Quem joga sem entrar na turma (visitante) só informa a idade; as partidas não ficam ligadas a
           ninguém.
         </li>
@@ -56,11 +66,22 @@ export function Privacy() {
       </ul>
       <h2>Direitos</h2>
       <ul>
-        <li>O relatório de cada criança tem o botão “Baixar dados”.</li>
-        <li>A gestão pode excluir a criança, o que apaga também todas as partidas dela, na hora.</li>
         <li>
-          No aparelho ficam só a fila de partidas ainda não enviadas e quem está jogando (apague com “trocar
-          de criança”).
+          O relatório de cada criança tem o botão “Baixar dados” (partidas, respostas, domínio, conquistas e
+          anotações).
+        </li>
+        <li>
+          A gestão pode excluir a criança, o que apaga também todas as partidas, respostas e anotações dela,
+          na hora.
+        </li>
+        <li>
+          No aparelho ficam a fila de partidas ainda não enviadas, quem está jogando, o nível e a revisão de
+          cada jogo, a missão do dia e as figurinhas (apague com “trocar de criança” ou limpando os dados do
+          navegador).
+        </li>
+        <li>
+          O resumo semanal por e-mail só é enviado a quem marcar que quer recebê-lo, e pode ser desligado a
+          qualquer momento.
         </li>
       </ul>
     </Page>

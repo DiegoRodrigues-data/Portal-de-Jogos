@@ -210,7 +210,7 @@ export async function childLearning(ctx: Ctx, child: ChildDto): Promise<ChildLea
       .map((e) => ({ objective: e.objective, toLevel: e.toLevel as MasteryLevel, at: e.at.toISOString() })),
     errors: errs.map((e) => ({ error: e.error!, count: e.count })),
     reflections: { easy: count(1), ok: count(2), hard: count(3) },
-    sentence: childSentence(child.name, list),
+    sentence: childSentence(child.name, list, nextObjective(list, child.age)),
     next: nextObjective(list, child.age),
   };
 }

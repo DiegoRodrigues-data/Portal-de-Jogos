@@ -100,6 +100,8 @@ export function listPt(items: string[]): string {
 export function childSentence(
   name: string,
   mastery: Pick<MasteryDto, 'objective' | 'level' | 'lastAt' | 'attempts'>[],
+  /** Objetivo em foco (o "para praticar"): se está em andamento, é ele que a frase cita. */
+  focus?: string | null,
 ): string {
   const recent = [...mastery].sort((a, b) => (b.lastAt ?? '').localeCompare(a.lastAt ?? ''));
   const knows = recent
@@ -110,6 +112,8 @@ export function childSentence(
     .filter((m) => m.level === 'aprendendo' || m.level === 'quase')
     .slice(0, 1)
     .map((m) => objectiveText(m.objective));
+  const inFocus = focus ? mastery.find((m) => m.objective === focus && (m.level === 'aprendendo' || m.level === 'quase')) : undefined;
+  if (inFocus) learning.splice(0, learning.length, objectiveText(inFocus.objective));
   if (!knows.length && !learning.length)
     return `${name} ainda está começando: jogando um pouco mais, aparecem aqui o que já sabe e o que está aprendendo.`;
   const parts: string[] = [];

@@ -188,6 +188,8 @@ describe('painel da escola', () => {
     expect(d.body.heatmap[0].scores.coordenacao).toBeGreaterThan(0);
     const gr = await t.call('GET', `/dash/groups/${group.id}`, { token: g.token });
     expect(gr.body.children[0].child.name).toBe('Ana');
+    // contagem de crianças da turma no cabeçalho
+    expect(gr.body.group.children).toBe(1);
   });
 
   it('admin da plataforma vê o resumo geral', async () => {
