@@ -1,0 +1,10 @@
+{
+  "name": "Lumi · Jogos que ensinam",
+  "short_name": "Lumi",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fff9ef",
+  "theme_color": "#6c4cf5",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

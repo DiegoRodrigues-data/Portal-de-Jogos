@@ -1,0 +1,32 @@
+{
+  "name": "portal-de-jogos",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Lumi — portal de jogos educativos para crianças de 4 a 10 anos, com telemetria de habilidades para escolas e famílias",
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "turbo run dev --parallel --filter=@portal/api --filter=@portal/web",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test": "turbo run test",
+    "db:generate": "pnpm --filter @portal/api db:generate"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.19.0",
+    "@types/node": "^22.10.0",
+    "eslint": "^9.19.0",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "globals": "^15.14.0",
+    "prettier": "^3.4.2",
+    "turbo": "^2.4.0",
+    "typescript": "~5.7.3",
+    "typescript-eslint": "^8.22.0",
+    "vitest": "^3.0.5"
+  },
+  "type": "module"
+}
