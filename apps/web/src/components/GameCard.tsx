@@ -1,6 +1,6 @@
 import { SKILL_INFO, type GameMeta, type SkillId } from '@portal/shared';
 import { Link } from 'react-router';
-import { badgeGradient, GameBadge, shade, SkillIcon } from './icons';
+import { GameArt, shade, SkillIcon } from './icons';
 import { SpeakButton } from './ui';
 
 /** Cartão grande de um jogo (área das crianças): toque em qualquer lugar para jogar. */
@@ -10,11 +10,13 @@ export function GameCard({ game, big }: { game: GameMeta; big?: boolean }) {
     <Link to={`/jogar/${game.id}`} className="tile group relative flex flex-col overflow-hidden">
       <div
         className="relative grid place-items-center overflow-hidden"
-        style={{ background: `radial-gradient(120% 90% at 30% 10%, ${shade(game.color, 0.15)} 0%, ${shade(game.color, -0.35)} 70%, ${shade(game.color, -0.55)} 100%)`, height: big ? 150 : 128 }}
+        style={{
+          background: `radial-gradient(130% 100% at 50% 0%, ${shade(game.color, 0.45)} 0%, ${shade(game.color, 0.1)} 55%, ${game.color} 100%)`,
+          height: big ? 170 : 150,
+        }}
       >
-        <div className="absolute -top-8 -right-6 size-28 rounded-full opacity-25" style={{ background: badgeGradient(game.color) }} />
-        <div className="absolute -bottom-10 -left-8 size-32 rounded-full bg-white/10" />
-        <GameBadge gameId={game.id} size={big ? 84 : 72} className="transition duration-300 group-hover:-translate-y-1 group-hover:rotate-[-4deg]" />
+        <div className="absolute inset-0 opacity-30" style={{ backgroundImage: 'radial-gradient(circle at 12% 80%, #fff 0 6px, transparent 7px), radial-gradient(circle at 88% 25%, #fff 0 4px, transparent 5px), radial-gradient(circle at 75% 85%, #fff 0 3px, transparent 4px), radial-gradient(circle at 20% 22%, #fff 0 3px, transparent 4px)' }} />
+        <GameArt gameId={game.id} size={big ? 150 : 132} className="relative transition duration-300 group-hover:-translate-y-1 group-hover:scale-105 group-hover:rotate-[-3deg]" />
         <span className="absolute top-2 left-2 rounded-full bg-night/70 px-2 py-0.5 text-[11px] font-bold text-ink backdrop-blur">
           {game.ages[0] === game.ages[1] ? `${game.ages[0]} anos` : `${game.ages[0]}+ anos`}
         </span>

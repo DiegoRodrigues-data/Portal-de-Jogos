@@ -55,3 +55,13 @@ E também:
 
 Salvar em `apps/web/public/mascote/`. O `GameHost`, a página inicial, o logo e a Memória (que usa as caretas como
 cartas) passam a usar essas imagens no lugar do SVG provisório (`packages/games/src/host/mascot-svg.ts`).
+
+## Origem da arte (23/11/2026)
+
+- **Guará**: 16 imagens geradas pelo **GitHub Copilot CLI** (motor gpt-image, via skill `/DCR-equipeIA`; o Codex
+  estava sem cota). Primeiro a pose neutra, com a ilustração da raposa só como referência de estilo; depois as outras
+  15 com a neutra como referência de personagem. Todas aprovadas na conferência visual; sem retoque, só recortadas
+  e encaixadas na caixa 137 × 200 por `tools/arte.py mascote` → `apps/web/public/mascote/*.webp`.
+- **Ilustrações dos jogos**: 25 imagens do **Copilot** (2 chamadas), com o Guará neutro como referência de estilo e
+  personagem; todas aprovadas, recortadas e centralizadas por `tools/arte.py icones` → `apps/web/public/icones/*.webp`.
+- O desenho em SVG (`packages/games/src/host/mascot-svg.ts`) fica como reserva se alguma imagem não carregar.

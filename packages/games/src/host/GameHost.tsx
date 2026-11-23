@@ -20,7 +20,8 @@ import { HerBoxContext, HostScaleContext } from '../shared/Panel';
 import { hostLayout } from '../shared/screens';
 import type { Box, GameEventInfo, MiniGame } from '../types';
 import { Mascot, type MascotHandle } from './Mascot';
-import { portrait } from './mascot-svg';
+import { artPortrait } from './mascot-art';
+import { portrait as svgPortrait } from './mascot-svg';
 import { SessionRecorder } from './recorder';
 import { pressKey, TouchControls } from './TouchControls';
 
@@ -78,6 +79,8 @@ function RoundButton({ label, onPress, children }: { label: string; onPress: () 
     </button>
   );
 }
+
+const portrait = (e: Parameters<typeof svgPortrait>[0]) => artPortrait(e) ?? svgPortrait(e);
 
 export function GameHost({ game, onExit, onSession, lang = 'pt-BR', mascotName = 'Guará' }: GameHostProps) {
   const { w, h } = useViewport();

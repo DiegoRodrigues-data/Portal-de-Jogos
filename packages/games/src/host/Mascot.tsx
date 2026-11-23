@@ -1,9 +1,11 @@
-// O Guará na tela do jogo: fica na caixa `box` (pixels do jogo), olha para onde o jogo
-// pede, faz gestos (animações CSS) e muda de careta com os acontecimentos.
+// O Guará na tela do jogo: fica na caixa `box` (pixels do jogo), faz gestos (animações
+// CSS) e muda de careta com os acontecimentos. Usa a arte final (mascot-art.ts) e, se ela
+// não carregar, o desenho em SVG (que também acompanha com o olhar onde o jogo pede).
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 
 import type { Expression, Gesture } from '../core/mascot';
 import type { Box } from '../types';
+import { artUrl, preloadArt, type Pose } from './mascot-art';
 import { mascotSvg } from './mascot-svg';
 
 export type MascotHandle = {
@@ -79,6 +81,8 @@ export function Mascot({ box, hidden, handle }: { box: Box; hidden?: boolean; ha
   const [face, setFace] = useState<Expression>('neutral');
   const [gesture, setGesture] = useState<{ g: Gesture; n: number } | null>(null);
   const [look, setLook] = useState({ x: 0, y: 0 });
+  const [artFailed, setArtFailed] = useState(false);
+  useEffect(() => preloadArt(['neutral', 'joy', 'surprise', 'sad', 'laugh', 'celebrate', 'greet', 'serious', 'wink', 'shy']), []);
   const faceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const gestureTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const boxRef = useRef(box);
@@ -130,13 +134,22 @@ export function Mascot({ box, hidden, handle }: { box: Box; hidden?: boolean; ha
   }, []);
 
   const arm = gesture?.g === 'greet' ? 'wave' : gesture?.g === 'celebrate' || gesture?.g === 'dance' ? 'up' : undefined;
+  const pose: Pose = gesture?.g === 'greet' ? 'greet' : gesture?.g === 'celebrate' || gesture?.g === 'dance' ? 'celebrate' : face;
+  const url = artUrl(pose);
+  const useArt = url !== null && !artFailed;
   return (
     <div className="guara" style={{ left: box.x, top: box.y, width: box.width, height: box.height, opacity: hidden ? 0 : 1 }} aria-hidden="true">
-      <div
-        key={gesture ? `${gesture.g}-${gesture.n}` : 'idle'}
-        className={`guara-inner${gesture ? ` guara-g-${gesture.g}` : ''}`}
-        dangerouslySetInnerHTML={{ __html: mascotSvg(face, look, { arm, glow: gesture ? 1 : 0.55 }) }}
-      />
+      {useArt ? (
+        <div key={gesture ? `${gesture.g}-${gesture.n}` : 'idle'} className={`guara-inner${gesture ? ` guara-g-${gesture.g}` : ''}`}>
+          <img src={url} alt="" draggable={false} onError={() => setArtFailed(true)} style={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'bottom' }} />
+        </div>
+      ) : (
+        <div
+          key={gesture ? `${gesture.g}-${gesture.n}` : 'idle'}
+          className={`guara-inner${gesture ? ` guara-g-${gesture.g}` : ''}`}
+          dangerouslySetInnerHTML={{ __html: mascotSvg(face, look, { arm, glow: gesture ? 1 : 0 }) }}
+        />
+      )}
     </div>
   );
 }

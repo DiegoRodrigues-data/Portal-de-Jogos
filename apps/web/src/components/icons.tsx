@@ -3,6 +3,7 @@
 // emoji ficam só no conteúdo das crianças (avatares e figuras da senha).
 import { GAME_BY_ID, SKILL_INFO, type SkillId } from '@portal/shared';
 import clsx from 'clsx';
+import { useState } from 'react';
 import {
   Blocks,
   Bomb,
@@ -93,9 +94,45 @@ export function shade(hex: string, t: number) {
 /** Gradiente do selo de uma cor: claro no alto, escuro embaixo. */
 export const badgeGradient = (color: string) => `linear-gradient(150deg, ${shade(color, 0.28)} 0%, ${color} 52%, ${shade(color, -0.32)} 100%)`;
 
-/** Selo de um jogo (ícone branco sobre gradiente da cor do jogo). `size` em px. */
-export function GameBadge({ gameId, size = 40, className }: { gameId: string; size?: number; className?: string }) {
+/** Ilustração do jogo (/icones/<id>.webp, gerada no estilo do Guará). */
+export const gameArtUrl = (gameId: string) => `/icones/${gameId}.webp`;
+
+/** Ilustração do jogo, ou o selo com ícone se ela não carregar. */
+export function GameArt({ gameId, size, className }: { gameId: string; size: number; className?: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <GameBadge gameId={gameId} size={size * 0.75} className={className} plain />;
+  return (
+    <img
+      src={gameArtUrl(gameId)}
+      alt=""
+      aria-hidden
+      draggable={false}
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className={clsx('shrink-0 object-contain drop-shadow-[0_6px_6px_rgb(0_0_0/0.35)]', className)}
+      style={{ width: size, height: size }}
+    />
+  );
+}
+
+/**
+ * Ícone pequeno de um jogo (listas e tabelas): a ilustração num círculo claro; sem ela,
+ * o selo com ícone de traço. `size` em px.
+ */
+export function GameBadge({ gameId, size = 40, className, plain }: { gameId: string; size?: number; className?: string; plain?: boolean }) {
+  const [failed, setFailed] = useState(false);
   const game = GAME_BY_ID[gameId];
+  if (!plain && !failed) {
+    return (
+      <span
+        aria-hidden
+        className={clsx('relative inline-grid shrink-0 place-items-center overflow-hidden', className)}
+        style={{ width: size, height: size, borderRadius: size * 0.3, background: badgeGradient(game?.color ?? '#4cc9f0') }}
+      >
+        <img src={gameArtUrl(gameId)} alt="" draggable={false} loading="lazy" onError={() => setFailed(true)} style={{ width: size * 0.92, height: size * 0.92, objectFit: 'contain' }} />
+      </span>
+    );
+  }
   const Icon = GAME_ICONS[gameId] ?? Gamepad2;
   const color = game?.color ?? '#4cc9f0';
   return (

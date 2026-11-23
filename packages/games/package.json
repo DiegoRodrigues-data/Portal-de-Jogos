@@ -7,7 +7,8 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./mascot": "./src/host/mascot-svg.ts"
+    "./mascot": "./src/host/mascot-svg.ts",
+    "./mascot-art": "./src/host/mascot-art.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
