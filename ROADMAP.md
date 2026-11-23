@@ -50,7 +50,7 @@ os menores).
 
 ## Fase 4 — Portal e painéis ✅
 
-- [x] Área das crianças: início, idade do visitante, vitrine por idade e habilidade, "jogue de novo"
+- [x] Área das crianças: início, idade do visitante, vitrine por idade e habilidade (carrossel de categorias com "Tudo" primeiro), "jogue de novo"
 - [x] Painel da escola: números, habilidades, turmas × habilidades, faixas etárias, atenção, destaques, atividade, jogos
 - [x] Painel da turma e relatório da criança (dicas, colegas da mesma idade, recomendações, partidas)
 - [x] Gestão: turmas, crianças (uma a uma ou lista colada), senha de figuras, educadores

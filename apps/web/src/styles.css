@@ -186,3 +186,11 @@ body {
 @utility tile {
   @apply rounded-2xl border border-line bg-night-2 shadow-[0_8px_0_0_rgb(0_0_0/0.3)] transition hover:border-gold/60 active:translate-y-1 active:shadow-none;
 }
+
+/* Carrossel deslizável sem a barra de rolagem (o dedo, as setas e o teclado navegam). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

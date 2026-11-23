@@ -7,8 +7,9 @@ import { GameCard } from '../../components/GameCard';
 import { Brand } from '../../components/Guara';
 import { playerAge, useKid } from '../../lib/kid';
 import { flush, recentGames } from '../../lib/telemetry';
-import { School, Sparkles } from 'lucide-react';
-import { SkillIcon } from '../../components/icons';
+import { School } from 'lucide-react';
+import { CategoryCarousel, type Category } from '../../components/CategoryCarousel';
+import { SpeakButton } from '../../components/ui';
 
 export function Games() {
   const kid = useKid();
@@ -18,18 +19,39 @@ export function Games() {
   const navigate = useNavigate();
   useEffect(() => void flush(), []);
 
-  const list = useMemo(
-    () =>
-      GAMES.filter((g) => (age === null || (age >= g.ages[0] && age <= g.ages[1])) && (!skill || (g.skills[skill] ?? 0) >= 0.5)).sort(
-        (a, b) => (skill ? (b.skills[skill] ?? 0) - (a.skills[skill] ?? 0) : a.ages[0] - b.ages[0]),
-      ),
-    [age, skill],
-  );
+  // Categorias do carrossel: "Tudo" e cada habilidade, com os jogos da idade escolhida
+  // (os mais fortes na habilidade primeiro).
+  const categories = useMemo<Category[]>(() => {
+    const forAge = GAMES.filter((g) => age === null || (age >= g.ages[0] && age <= g.ages[1])).sort(
+      (a, b) => a.ages[0] - b.ages[0],
+    );
+    const all: Category = {
+      id: null,
+      label: 'Tudo',
+      color: '#ffb300',
+      background: `radial-gradient(90% 70% at 50% 30%, rgb(255 255 255 / 0.35), transparent 70%), linear-gradient(135deg, ${['memoria', 'atencao', 'logica', 'agilidade', 'coordenacao'].map((s) => SKILL_INFO[s as SkillId].color).join(', ')})`,
+      games: forAge,
+    };
+    const bySkill = SKILLS.filter((s) => GAMES.some((g) => (g.skills[s] ?? 0) >= 0.5)).map((s) => ({
+      id: s,
+      label: SKILL_INFO[s].short,
+      color: SKILL_INFO[s].color,
+      games: forAge
+        .filter((g) => (g.skills[s] ?? 0) >= 0.5)
+        .sort((a, b) => (b.skills[s] ?? 0) - (a.skills[s] ?? 0)),
+    }));
+    return [all, ...bySkill];
+  }, [age]);
+  const list = categories.find((c) => c.id === skill)?.games ?? [];
   const recent = useMemo(() => {
     const ids = [...new Set(recentGames().map((r) => r.gameId))].slice(0, 4);
     return ids.map((id) => GAMES.find((g) => g.id === id)).filter((g): g is (typeof GAMES)[number] => !!g);
   }, []);
-  const usedSkills = SKILLS.filter((s) => GAMES.some((g) => (g.skills[s] ?? 0) >= 0.5));
+  const title = skill
+    ? `Jogos de ${SKILL_INFO[skill].short.toLowerCase()}`
+    : age
+      ? `Jogos para ${age} anos`
+      : 'Todos os jogos';
 
   return (
     <div className="min-h-dvh pb-10">
@@ -41,43 +63,46 @@ export function Games() {
           <div className="ml-auto flex items-center gap-2">
             {kid.current ? (
               <span className="flex items-center gap-2 rounded-full border-2 border-line bg-night-2 py-1 pr-3 pl-1 font-extrabold">
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-night-3 text-xl">{kid.current.kid.avatar}</span>
+                <span className="grid h-8 w-8 place-items-center rounded-full bg-night-3 text-xl">
+                  {kid.current.kid.avatar}
+                </span>
                 {kid.current.kid.name}
               </span>
             ) : (
-              <Link to="/turma" className="btn-ghost !py-1.5 text-xs">
-                <School size={16} /> Entrar na turma
+              <Link to="/turma" className="btn-ghost !py-1.5 text-xs whitespace-nowrap">
+                <School size={16} /> <span className="sm:hidden">Turma</span>
+                <span className="hidden sm:inline">Entrar na turma</span>
               </Link>
             )}
           </div>
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 pt-4">
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-sm font-extrabold text-muted">Idade</span>
-          <button onClick={() => setAge(null)} className={clsx('rounded-full px-3 py-1.5 text-sm font-extrabold', age === null ? 'bg-ink text-white' : 'bg-night-2 text-ink-2')}>
+        <div className="no-scrollbar -mx-4 mb-1 flex items-center gap-2 overflow-x-auto px-4 py-1">
+          <span className="mr-1 shrink-0 text-sm font-extrabold text-muted">Idade</span>
+          <button
+            onClick={() => setAge(null)}
+            className={clsx(
+              'shrink-0 rounded-full px-3 py-1.5 text-sm font-extrabold',
+              age === null ? 'bg-ink text-white' : 'bg-night-2 text-ink-2',
+            )}
+          >
             Todas
           </button>
           {AGES.map((a) => (
-            <button key={a} onClick={() => setAge(a)} className={clsx('h-9 min-w-9 rounded-full px-2 text-sm font-extrabold', age === a ? 'bg-gold text-night' : 'bg-night-2 text-ink-2')}>
+            <button
+              key={a}
+              onClick={() => setAge(a)}
+              className={clsx(
+                'h-9 min-w-9 shrink-0 rounded-full px-2 text-sm font-extrabold',
+                age === a ? 'bg-gold text-night' : 'bg-night-2 text-ink-2',
+              )}
+            >
               {a}
             </button>
           ))}
         </div>
-        <div className="mb-5 flex gap-2 overflow-x-auto pb-1">
-          <button onClick={() => setSkill(null)} className={clsx('flex shrink-0 items-center gap-1.5 rounded-2xl border-2 px-3 py-2 text-sm font-extrabold', !skill ? 'border-gold bg-gold text-night' : 'border-line bg-night-2 text-ink-2')}>
-            <Sparkles size={16} /> Tudo
-          </button>
-          {usedSkills.map((s) => (
-            <button
-              key={s}
-              onClick={() => setSkill(skill === s ? null : s)}
-              className={clsx('flex shrink-0 items-center gap-1.5 rounded-2xl border-2 py-1.5 pr-3 pl-1.5 text-sm font-extrabold whitespace-nowrap', skill === s ? 'border-gold bg-gold text-night' : 'border-line bg-night-2 text-ink-2')}
-            >
-              <SkillIcon skill={s} size={20} /> {SKILL_INFO[s].short}
-            </button>
-          ))}
-        </div>
+        <CategoryCarousel categories={categories} value={skill} onChange={setSkill} />
         {recent.length > 0 && !skill && (
           <section className="mb-6">
             <h2 className="mb-2 font-display text-xl font-extrabold">Jogue de novo</h2>
@@ -88,13 +113,28 @@ export function Games() {
             </div>
           </section>
         )}
-        <h2 className="mb-2 font-display text-xl font-extrabold">{skill ? `Jogos de ${SKILL_INFO[skill].short.toLowerCase()}` : age ? `Jogos para ${age} anos` : 'Todos os jogos'}</h2>
+        <h2 className="mb-2 flex items-center gap-2 font-display text-xl font-extrabold">
+          {title}
+          <SpeakButton text={skill ? `${title}. ${SKILL_INFO[skill].about}` : title} className="!h-8 !w-8" />
+        </h2>
         {list.length === 0 ? (
-          <p className="card text-center font-bold text-muted">Ainda não temos jogos desta habilidade para esta idade. Em breve!</p>
+          <p className="card text-center font-bold text-muted">
+            Ainda não temos jogos desta habilidade para esta idade. Em breve!
+          </p>
         ) : (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {list.map((g) => (
-              <GameCard key={g.id} game={g} />
+          // a grade renasce a cada troca de categoria, com os cartões entrando um a um
+          <div
+            key={`${skill ?? 'tudo'}-${age ?? 'todas'}`}
+            className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
+          >
+            {list.map((g, i) => (
+              <div
+                key={g.id}
+                className="motion-safe:animate-pop"
+                style={{ animationDelay: `${Math.min(i, 12) * 45}ms`, animationFillMode: 'both' }}
+              >
+                <GameCard game={g} />
+              </div>
             ))}
           </div>
         )}
