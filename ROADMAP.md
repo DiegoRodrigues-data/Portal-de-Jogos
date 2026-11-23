@@ -444,6 +444,63 @@ pai entender **em um minuto** como a criança está e **o que fazer**.
 
 ---
 
+## Fase 13 — Jogos casuais novos ⬜
+Hoje os 25 jogos casuais cobrem bem reflexo, mira e memória para 6–10 anos. Faltam: jogos para 4–5 anos, mecânicas de
+toque (arrastar, segurar, desenhar), física e construção, jogo a dois no mesmo aparelho e jogos de tabuleiro.
+Todos seguem o padrão dos atuais (`docs/PORTAR_JOGO.md`): motor puro com `RULES` e piloto automático, testes "nas
+telas do portal", `onEvent`/`onPhase` para a telemetria, dificuldade pela idade (`ageTuning`), ficha no catálogo,
+cenário do Cerrado com o Guará e ilustração no estilo aprovado.
+
+**4 e 5 anos (toque simples, sem perder)**
+- [ ] **Bolhas do Riacho** — estoura bolhas que sobem devagar; algumas trazem bichinhos para soltar com cuidado (coordenação)
+- [ ] **Vaga-lumes** — toca os vaga-lumes que piscam na ordem, que vai crescendo (memória, atenção)
+- [ ] **Esconde no Ipê** — bichos se escondem atrás das flores: quem saiu? (atenção visual)
+- [ ] **Pula-Pedra** — o Guará atravessa o riacho tocando a próxima pedra no ritmo da música (ritmo)
+- [ ] **Chuva de Frutas** — arrasta a cesta e pega só a fruta pedida (coordenação, atenção)
+
+**Arrastar, segurar e desenhar**
+- [ ] **Ponte do Guará** — desenha uma linha para o Guará atravessar o buraco; tinta limitada, física simples (planejamento, espacial)
+- [ ] **Canal da Chuva** — arrasta peças de cano para levar a água até a horta (lógica, espacial)
+- [ ] **Balão Flutuante** — segura para subir, solta para descer, desviando dos galhos (controle motor fino)
+- [ ] **Pipa no Vento** — arrasta a linha para manter a pipa no ar com o vento mudando (coordenação, antecipação)
+- [ ] **Torre de Cupinzeiro** — empilha blocos que balançam, o mais alto possível (coordenação, paciência)
+
+**Física e quebra-cabeça (7–10 anos)**
+- [ ] **Estilingue de Sementes** — mira e força para plantar as sementes nos buracos (espacial, estimativa)
+- [ ] **Dominó de Pedras** — arruma as peças para a reação em cadeia chegar ao alvo (planejamento, causa e efeito)
+- [ ] **Espelhos de Luz** — gira espelhos para levar o raio de sol até a flor (lógica espacial)
+- [ ] **Desliza-Gelo** — o Guará só para quando bate em algo: ache o caminho até a saída (planejamento)
+
+**Agilidade e ritmo**
+- [ ] **Corrida da Seriema** — corrida infinita pelo cerrado: pula buracos, abaixa sob galhos (agilidade)
+- [ ] **Batucada** — toca os tambores quando as notas chegam à linha, com músicas brasileiras de domínio público (ritmo)
+- [ ] **Sinal Verde** — só toca quando cor e forma combinam; a regra muda no meio (autocontrole, atenção)
+
+**A dois, no mesmo aparelho (família e sala)**
+- [ ] Modo dois jogadores no `GameHost` (tela dividida, cada um com seu lado; telemetria só da criança identificada)
+- [ ] **Cabo de Guerra** — cada um toca no seu lado o mais rápido que puder (agilidade)
+- [ ] **Pingue-Pongue do Guará** — uma raquete em cada ponta da tela (coordenação)
+- [ ] **Constroem Juntos** — um segura a peça, o outro gira para encaixar (cooperação)
+
+**Tabuleiro: Dama e Xadrez**
+- [ ] **Dama** (regras oficiais brasileiras: tabuleiro 8×8, 12 peças, peça comum captura para trás, captura
+  obrigatória e pela maior quantidade, dama de longo alcance; empate por repetição/lances sem captura). Motor puro com
+  gerador de lances testado (posições conhecidas e contagem de lances), adversário Guará com níveis por idade (de
+  "joga ao acaso entre os lances legais" a busca alfa-beta rasa), dica do melhor lance, desfazer para os menores e
+  destaque das capturas obrigatórias. Modo dois jogadores no mesmo aparelho. Telemetria: vitória, número de lances,
+  capturas, nível do adversário (`mode`) para a comparação por recorte
+- [ ] **Xadrez** reaproveitando o motor do Peão Brabo (`../Xadrez/packages/engine`: 0x88, alfa-beta, `pickMove` que
+  joga "como gente" de 250 a 2400 de Elo, sem dependências, roda em Web Worker) — trazer como pacote compartilhado
+  (ou cópia versionada) em vez de reescrever. Para crianças: Guará adversário com níveis por idade (Elo 250 a ~1000),
+  peças e tabuleiro no visual do portal, lances possíveis destacados ao tocar na peça, dica e desfazer, aviso de
+  xeque explicado ("seu rei está em perigo"), modo dois jogadores e telemetria (resultado, lances, nível do
+  adversário em `mode`). Ponte com o Mini-Xadrez do Guará (jogo de conteúdo que ensina movimento e mate em 1) e,
+  quando fizer sentido, convite para o Peão Brabo
+- [ ] Variantes de tabuleiro para os menores: **Xadrez dos Peões** (só peões: quem chegar ao outro lado vence) e
+  **Dama Rápida** (tabuleiro 6×6), para 5–7 anos
+
+---
+
 ## Ordem recomendada
 
 1. **Revisão pedagógica** (princípios, objetivos, códigos BNCC marcados como aproximação nos arquivos de objetivos e os
@@ -451,5 +508,8 @@ pai entender **em um minuto** como a criança está e **o que fazer**.
 2. **Fase 5**: aparelhos reais e publicação; a calibração do catálogo (Fase 6) e o piloto com turmas (Fase 11)
    dependem de uso de verdade.
 3. **Voz oficial** do Guará: religa a narração e libera os 6 jogos que dependem de ouvir.
-4. O que ficou aberto nas Fases 7, 11 e 12: sincronizar a revisão com a API, evolução "há um mês × agora", tempo por
+4. **Fase 13** (jogos casuais novos): começar por Ponte do Guará, Torre de Cupinzeiro, Corrida da Seriema, Pula-Pedra
+   e Cabo de Guerra (fecham as lacunas de toque, 4–5 anos, física e jogo a dois); Dama e Xadrez em seguida, com o
+   motor do Peão Brabo reaproveitado.
+5. O que ficou aberto nas Fases 7, 11 e 12: sincronizar a revisão com a API, evolução "há um mês × agora", tempo por
    disciplina, fonte maior, e-mail semanal (SMTP), testes E2E e teste de uso com gestores, professores e famílias.
