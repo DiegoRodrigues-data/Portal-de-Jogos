@@ -2,13 +2,42 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 
+import { ageTuning } from '../shared/age';
 import { arenaLayout, herBody } from '../shared/layout';
 import { mulberry32 } from '../shared/random';
-import { closeTrail, createGame, Dir, DIRS, Game, idx, OPEN, RULES, share, startMatch, step, togglePause, TRAIL, VEIL } from './engine';
+import {
+  closeTrail,
+  createGame,
+  enemySpeedAt,
+  graceFor,
+  hunterSpeedFor,
+  Dir,
+  DIRS,
+  Game,
+  idx,
+  OPEN,
+  RULES,
+  share,
+  startMatch,
+  step,
+  togglePause,
+  TRAIL,
+  VEIL,
+} from './engine';
 
 const SCREENS = [
-  { name: '1920×1050, ela à direita', width: 1920, height: 1050, her: { x: 1540, y: 525, width: 360, height: 525 } },
-  { name: '1920×1050, ela à esquerda', width: 1920, height: 1050, her: { x: 20, y: 525, width: 360, height: 525 } },
+  {
+    name: '1920×1050, ela à direita',
+    width: 1920,
+    height: 1050,
+    her: { x: 1540, y: 525, width: 360, height: 525 },
+  },
+  {
+    name: '1920×1050, ela à esquerda',
+    width: 1920,
+    height: 1050,
+    her: { x: 20, y: 525, width: 360, height: 525 },
+  },
   { name: '1440×900', width: 1440, height: 900, her: { x: 1060, y: 375, width: 360, height: 525 } },
 ];
 function newGame(screen = SCREENS[0], seed = 1): Game {
@@ -20,7 +49,7 @@ function newGame(screen = SCREENS[0], seed = 1): Game {
 const DT = 1 / 60;
 /** Anda até `cells` células numa direção. */
 function walk(g: Game, dir: Dir, cells: number, rng = mulberry32(3)) {
-  const frames = Math.ceil((cells / RULES.speed) * 60) ;
+  const frames = Math.ceil((cells / RULES.speed) * 60);
   const target = cells;
   let moved = 0;
   for (let i = 0; i < frames + 4 && moved < target && g.phase === 'playing' && g.reveal <= 0; i++) {
@@ -50,7 +79,11 @@ describe('Pintura de Território', () => {
       assert.ok(g.veilTotal > 1000);
       assert.equal(share(g), 0);
       for (const e of g.enemies) {
-        assert.equal(g.cells[idx(g, Math.floor(e.x / RULES.cell), Math.floor(e.y / RULES.cell))], VEIL, 'inimigo nasce no véu');
+        assert.equal(
+          g.cells[idx(g, Math.floor(e.x / RULES.cell), Math.floor(e.y / RULES.cell))],
+          VEIL,
+          'inimigo nasce no véu',
+        );
       }
     }
   });
@@ -75,7 +108,10 @@ describe('Pintura de Território', () => {
   it('nunca abre a região onde há um inimigo', () => {
     const g = newGame();
     // um corte de lado a lado separa a tela em duas
-    g.enemies = [{ x: 10 * RULES.cell, y: 5 * RULES.cell, vx: 0, vy: 0 }, { x: 10 * RULES.cell, y: (g.rows - 5) * RULES.cell, vx: 0, vy: 0 }];
+    g.enemies = [
+      { x: 10 * RULES.cell, y: 5 * RULES.cell, vx: 0, vy: 0 },
+      { x: 10 * RULES.cell, y: (g.rows - 5) * RULES.cell, vx: 0, vy: 0 },
+    ];
     g.hunters = [];
     const y = Math.floor(g.rows / 2);
     for (let x = 1; x < 20; x++) {
@@ -209,7 +245,17 @@ describe('Pintura de Território', () => {
     }
     return plan[0] ?? null;
   }
-  const veilRect = (g: Game, x0: number, y0: number, dx: number, dy: number, sx: number, sy: number, depth: number, width: number) => {
+  const veilRect = (
+    g: Game,
+    x0: number,
+    y0: number,
+    dx: number,
+    dy: number,
+    sx: number,
+    sy: number,
+    depth: number,
+    width: number,
+  ) => {
     for (let d = 1; d <= depth; d++) {
       for (let w = 0; w <= width; w++) {
         const x = x0 + dx * d + sx * w;
@@ -227,7 +273,13 @@ describe('Pintura de Território', () => {
     return true;
   };
   function cutFrom(g: Game, x: number, y: number): Dir[] {
-    for (const [depth, width] of [[6, 22], [5, 14], [3, 10], [2, 6], [1, 3]]) {
+    for (const [depth, width] of [
+      [6, 22],
+      [5, 14],
+      [3, 10],
+      [2, 6],
+      [1, 3],
+    ]) {
       for (const [name, [dx, dy]] of Object.entries(DIRS) as [Dir, [number, number]][]) {
         for (const [side, [sx, sy]] of Object.entries(DIRS) as [Dir, [number, number]][]) {
           if (dx * sx + dy * sy !== 0) {
@@ -309,5 +361,34 @@ describe('Pintura de Território', () => {
         assert.ok(best >= 2, `${s.name}: não passou do nível 1`);
       }
     });
+  });
+});
+
+describe('Pintura de Território pela idade', () => {
+  const at = (age?: number) => {
+    const s = SCREENS[0];
+    const l = arenaLayout(s.width, s.height, s.her);
+    const g = createGame(l.arena.width, l.arena.height, herBody(l.her), ageTuning(age));
+    startMatch(g, mulberry32(1));
+    return g;
+  };
+  const speedOf = (g: Game) => Math.hypot(g.enemies[0].vx, g.enemies[0].vy);
+
+  it('aos 6 anos (e mais ainda aos 4) os inimigos e caçadores são mais lentos e a proteção dura mais; sem idade ou com 7+, como sempre', () => {
+    const base = at();
+    assert.ok(Math.abs(speedOf(base) - RULES.enemySpeed) < 1e-9);
+    for (const age of [7, 10]) {
+      assert.ok(Math.abs(speedOf(at(age)) - speedOf(base)) < 1e-9);
+      assert.equal(graceFor(at(age).tuning), RULES.grace);
+    }
+    const six = at(6);
+    const four = at(4);
+    assert.deepEqual(six.tuning, ageTuning(6), 'a partida nova guarda o ajuste');
+    assert.ok(
+      speedOf(six) < speedOf(base) && speedOf(four) < speedOf(six) && speedOf(four) <= RULES.enemySpeed * 0.7,
+    );
+    assert.ok(enemySpeedAt(3, four.tuning) < enemySpeedAt(3));
+    assert.ok(hunterSpeedFor(four.tuning) < RULES.hunterSpeed);
+    assert.ok(graceFor(four.tuning) > graceFor(six.tuning) && graceFor(six.tuning) > RULES.grace);
   });
 });

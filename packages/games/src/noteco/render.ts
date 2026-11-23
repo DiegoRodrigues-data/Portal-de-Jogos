@@ -6,7 +6,19 @@
 // (a chegada tem anel duplo); obstáculos estáticos laranja (rochas), móveis rosa com
 // rastro; o foguete ciano, o mesmo dos outros jogos, piscando enquanto invulnerável.
 import type { ArenaLayout } from '../shared/layout';
-import { BANNER_FONT, COLORS, drawBackdrop, drawHudAt, drawShip, drawSparks, HUD_FONT, HudLine, outlined, Star, text } from '../shared/draw';
+import {
+  BANNER_FONT,
+  COLORS,
+  drawBackdrop,
+  drawHudAt,
+  drawShip,
+  drawSparks,
+  HUD_FONT,
+  HudLine,
+  outlined,
+  Star,
+  text,
+} from '../shared/draw';
 import { formatTime } from '../shared/random';
 import type { CommonText } from '../shared/text';
 import { captureRadius, Game, letter, nextPoint, Obstacle, RULES, Spark, totalTime } from './engine';
@@ -128,7 +140,12 @@ function drawPointer(ctx: CanvasRenderingContext2D, g: Game) {
 }
 
 // Contagem 3-2-1 e o "VAI!" no meio do lado livre dela.
-function drawCountdown(ctx: CanvasRenderingContext2D, g: Game, free: { x: number; width: number }, go: string) {
+function drawCountdown(
+  ctx: CanvasRenderingContext2D,
+  g: Game,
+  free: { x: number; width: number },
+  go: string,
+) {
   let value = '';
   if (g.phase === 'countdown' || (g.phase === 'paused' && g.resumeTo === 'countdown')) {
     value = String(Math.max(1, Math.ceil(g.countdown)));
@@ -191,7 +208,10 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, o: DrawOptions) {
   const next = nextPoint(g);
   const lines: HudLine[] = [
     [`${o.common.hud.time} ${formatTime(totalTime(g))}`],
-    [`${next ? `${o.t.hud.next} ${letter(g.reached)}` : o.t.hud.finish} · ${g.reached}/${g.points.length}`, ACTIVE],
+    [
+      `${next ? `${o.t.hud.next} ${letter(g.reached)}` : o.t.hud.finish} · ${g.reached}/${g.points.length}`,
+      ACTIVE,
+    ],
     [`${o.t.hud.collisions} ${g.collisions} · +${g.penalty} s`, g.collisions > 0 ? CRASH : COLORS.dim],
   ];
   if (g.flash) {

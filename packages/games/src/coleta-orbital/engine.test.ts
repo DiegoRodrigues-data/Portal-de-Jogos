@@ -2,7 +2,18 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 
-import { Box, createGame, crystalLifeAt, Game, Input, nearestCrystal, RULES, startMatch, step, togglePause, touchCorner } from './engine';
+import {
+  Box,
+  createGame,
+  crystalLifeAt,
+  Game,
+  Input,
+  nearestCrystal,
+  RULES,
+  startMatch,
+  step,
+  togglePause,
+} from './engine';
 
 const W = 1200;
 const H = 800;
@@ -64,7 +75,10 @@ describe('Coleta Orbital', () => {
     const coasting = Math.hypot(g.ship.vx, g.ship.vy);
     // sem propulsor só o atrito age: perde velocidade aos poucos, sem parar de vez
     const expected = fast * Math.exp(-RULES.drag * 2);
-    assert.ok(Math.abs(coasting - expected) < fast * 0.02 && coasting > fast * 0.25, `depois de soltar: ${coasting} (esperado ${expected})`);
+    assert.ok(
+      Math.abs(coasting - expected) < fast * 0.02 && coasting > fast * 0.25,
+      `depois de soltar: ${coasting} (esperado ${expected})`,
+    );
     // indo para a esquerda, reaparece pela direita
     g.ship.x = 2;
     g.ship.vx = -300;
@@ -81,16 +95,23 @@ describe('Coleta Orbital', () => {
         step(g, IDLE, 0, seeded(seed + i));
       }
       run(g, 4, IDLE, seeded(seed));
-      const inside = (p: { x: number; y: number }, b: Box) => p.x > b.x && p.x < b.x + b.width && p.y > b.y && p.y < b.y + b.height;
+      const inside = (p: { x: number; y: number }, b: Box) =>
+        p.x > b.x && p.x < b.x + b.width && p.y > b.y && p.y < b.y + b.height;
       for (const m of g.mines) {
         assert.ok(Math.hypot(m.x - W / 2, m.y - H / 2) >= RULES.mineSafeRadius, 'mina perto do início');
         assert.ok(!inside(m, HER) && !inside(m, HUD), 'mina escondida');
       }
-      assert.ok(g.crystals.length >= 1 && g.crystals.length <= RULES.maxCrystals, `${g.crystals.length} cristais`);
+      assert.ok(
+        g.crystals.length >= 1 && g.crystals.length <= RULES.maxCrystals,
+        `${g.crystals.length} cristais`,
+      );
       for (const c of g.crystals) {
         assert.ok(!inside(c, HER) && !inside(c, HUD), 'cristal escondido');
         for (const m of g.mines) {
-          assert.ok(Math.hypot(c.x - m.x, c.y - m.y) > RULES.crystalRadius + RULES.mineRadius, 'cristal sobre mina');
+          assert.ok(
+            Math.hypot(c.x - m.x, c.y - m.y) > RULES.crystalRadius + RULES.mineRadius,
+            'cristal sobre mina',
+          );
         }
       }
     }
@@ -113,7 +134,10 @@ describe('Coleta Orbital', () => {
     run(g, 0.05);
     const fresh = g.score;
     // quase a vida toda restando: quase o bônus inteiro
-    assert.ok(fresh >= RULES.crystalPoints + RULES.speedBonus - 1 && fresh <= RULES.crystalPoints + RULES.speedBonus, `${fresh}`);
+    assert.ok(
+      fresh >= RULES.crystalPoints + RULES.speedBonus - 1 && fresh <= RULES.crystalPoints + RULES.speedBonus,
+      `${fresh}`,
+    );
     assert.equal(g.combo, 1);
     crystalOnShip(g, 0.5);
     run(g, 0.05);
@@ -157,7 +181,10 @@ describe('Coleta Orbital', () => {
     assert.ok(first.includes('missed'));
     assert.equal(g.misses, 1);
     assert.equal(g.combo, 0);
-    g.crystals.push({ x: 60, y: H - 60, ttl: 0.1, life: 7, spin: 0 }, { x: 160, y: H - 60, ttl: 0.1, life: 7, spin: 0 });
+    g.crystals.push(
+      { x: 60, y: H - 60, ttl: 0.1, life: 7, spin: 0 },
+      { x: 160, y: H - 60, ttl: 0.1, life: 7, spin: 0 },
+    );
     const end = run(g, 0.5);
     assert.ok(end.includes('over'));
     assert.equal(g.phase, 'over');
@@ -235,17 +262,26 @@ describe('Coleta Orbital nas telas do portal', () => {
     }
     const want = Math.atan2(ex, -ey);
     const diff = Math.atan2(Math.sin(want - g.ship.angle), Math.cos(want - g.ship.angle));
-    return { left: diff < -0.08, right: diff > 0.08, thrust: Math.abs(diff) < 0.5 && Math.hypot(ex, ey) > 25 };
+    return {
+      left: diff < -0.08,
+      right: diff > 0.08,
+      thrust: Math.abs(diff) < 0.5 && Math.hypot(ex, ey) > 25,
+    };
   }
 
   it('em toda tela deitada, com os botões de toque, cristais e minas nascem na área livre e o piloto coleta', async () => {
-    const { LANDSCAPE_SCREENS, hostLayout } = await import('../shared/screens');
-    const sizes: Record<string, [number, number]> = { desktop: [1920, 1050], notebook: [1366, 768], tablet: [1024, 768], celular: [844, 390] };
+    const { LANDSCAPE_SCREENS, hostLayout, touchZones } = await import('../shared/screens');
+    const sizes: Record<string, [number, number]> = {
+      desktop: [1920, 1050],
+      notebook: [1366, 768],
+      tablet: [1024, 768],
+      celular: [844, 390],
+    };
     for (const s of LANDSCAPE_SCREENS) {
       const [w, h] = sizes[s.name];
       const scale = hostLayout(w, h).scale;
       const hud: Box = { x: 0, y: 0, width: 300, height: 192 };
-      const corner = touchCorner(s.width, s.height, scale);
+      const corner = touchZones(s.width, s.height, scale).left!;
       const g = createGame(s.width, s.height, [s.her, hud, corner]);
       const rng = seeded(5);
       startMatch(g, rng);
@@ -271,9 +307,10 @@ describe('Coleta Orbital nas telas do portal', () => {
     }
   });
 
-  it('o canto dos botões de toque cresce quando a tela aparece reduzida', () => {
-    const big = touchCorner(1920, 1050, 1);
-    const phone = touchCorner(1385, 640, 390 / 640);
+  it('o canto dos botões de toque cresce quando a tela aparece reduzida', async () => {
+    const { touchZones } = await import('../shared/screens');
+    const big = touchZones(1920, 1050, 1).left!;
+    const phone = touchZones(1385, 640, 390 / 640).left!;
     assert.ok(phone.width > big.width && phone.height > big.height);
     assert.equal(phone.y + phone.height, 640);
   });

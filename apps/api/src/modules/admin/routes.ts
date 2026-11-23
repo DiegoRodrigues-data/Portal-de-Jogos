@@ -49,8 +49,8 @@ export function adminRoutes(app: FastifyInstance, ctx: Ctx) {
     requireAdmin(req);
     const map = await getDeciles(ctx, true);
     return [...map.entries()].map(([k, d]) => {
-      const [gameId, band] = k.split('|');
-      return { gameId, band, count: d.count, p: d.p };
+      const [gameId, band, seg] = k.split('|');
+      return { gameId, band, segment: seg ?? null, count: d.count, p: d.p };
     });
   });
   app.get('/admin/audit', async (req) => {

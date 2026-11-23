@@ -82,7 +82,22 @@ export function Mascot({ box, hidden, handle }: { box: Box; hidden?: boolean; ha
   const [gesture, setGesture] = useState<{ g: Gesture; n: number } | null>(null);
   const [look, setLook] = useState({ x: 0, y: 0 });
   const [artFailed, setArtFailed] = useState(false);
-  useEffect(() => preloadArt(['neutral', 'joy', 'surprise', 'sad', 'laugh', 'celebrate', 'greet', 'serious', 'wink', 'shy']), []);
+  useEffect(
+    () =>
+      preloadArt([
+        'neutral',
+        'joy',
+        'surprise',
+        'sad',
+        'laugh',
+        'celebrate',
+        'greet',
+        'serious',
+        'wink',
+        'shy',
+      ]),
+    [],
+  );
   const faceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const gestureTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const boxRef = useRef(box);
@@ -126,22 +141,41 @@ export function Mascot({ box, hidden, handle }: { box: Box; hidden?: boolean; ha
         const dy = y - cy;
         const d = Math.hypot(dx, dy) || 1;
         const k = Math.min(1, d / 200);
-        const nx = Math.round(((dx / d) * k) * 10) / 10;
-        const ny = Math.round(((dy / d) * k) * 10) / 10;
+        const nx = Math.round((dx / d) * k * 10) / 10;
+        const ny = Math.round((dy / d) * k * 10) / 10;
         setLook((prev) => (prev.x === nx && prev.y === ny ? prev : { x: nx, y: ny }));
       },
     };
   }, []);
 
-  const arm = gesture?.g === 'greet' ? 'wave' : gesture?.g === 'celebrate' || gesture?.g === 'dance' ? 'up' : undefined;
-  const pose: Pose = gesture?.g === 'greet' ? 'greet' : gesture?.g === 'celebrate' || gesture?.g === 'dance' ? 'celebrate' : face;
+  const arm =
+    gesture?.g === 'greet' ? 'wave' : gesture?.g === 'celebrate' || gesture?.g === 'dance' ? 'up' : undefined;
+  const pose: Pose =
+    gesture?.g === 'greet'
+      ? 'greet'
+      : gesture?.g === 'celebrate' || gesture?.g === 'dance'
+        ? 'celebrate'
+        : face;
   const url = artUrl(pose);
   const useArt = url !== null && !artFailed;
   return (
-    <div className="guara" style={{ left: box.x, top: box.y, width: box.width, height: box.height, opacity: hidden ? 0 : 1 }} aria-hidden="true">
+    <div
+      className="guara"
+      style={{ left: box.x, top: box.y, width: box.width, height: box.height, opacity: hidden ? 0 : 1 }}
+      aria-hidden="true"
+    >
       {useArt ? (
-        <div key={gesture ? `${gesture.g}-${gesture.n}` : 'idle'} className={`guara-inner${gesture ? ` guara-g-${gesture.g}` : ''}`}>
-          <img src={url} alt="" draggable={false} onError={() => setArtFailed(true)} style={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'bottom' }} />
+        <div
+          key={gesture ? `${gesture.g}-${gesture.n}` : 'idle'}
+          className={`guara-inner${gesture ? ` guara-g-${gesture.g}` : ''}`}
+        >
+          <img
+            src={url}
+            alt=""
+            draggable={false}
+            onError={() => setArtFailed(true)}
+            style={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'bottom' }}
+          />
         </div>
       ) : (
         <div

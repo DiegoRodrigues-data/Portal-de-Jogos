@@ -1,13 +1,71 @@
 // Desenho dos visuais dos itens (types.ts → Visual). Tudo em SVG/DOM, sem imagens,
 // dimensionado pela altura disponível (`h`, em pixels do jogo).
-import type { CSSProperties, ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 import { REGION_COLOR, STATES } from '../data/brasil';
 import { seeded } from '../gen';
 import { T } from '../theme';
 import type { ShapeName, Visual } from '../types';
 
+/**
+ * Encolhe o conteúdo para caber na largura disponível (celular em pé, opção num cartão),
+ * sem mudar a altura reservada.
+ */
+function Fit({ h, children }: { h: number; children: ReactNode }) {
+  const outer = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+  useLayoutEffect(() => {
+    const o = outer.current;
+    const i = inner.current;
+    if (!o || !i) return;
+    const measure = () => {
+      const need = i.scrollWidth;
+      const have = o.clientWidth;
+      setScale(need > have && have > 0 ? Math.max(0.35, have / need) : 1);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(o);
+    return () => ro.disconnect();
+  }, [h]);
+  return (
+    <div
+      ref={outer}
+      style={{
+        width: '100%',
+        height: h,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        overflow: 'hidden',
+      }}
+    >
+      <div
+        ref={inner}
+        style={{
+          width: 'max-content',
+          maxWidth: scale < 1 ? 'none' : '100%',
+          transform: scale < 1 ? `scale(${scale})` : undefined,
+          transformOrigin: 'center',
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export function VisualView({ v, h, hide }: { v: Visual; h: number; hide?: boolean }) {
+  if (hide || v.kind === 'big' || v.kind === 'numberline') return <VisualInner v={v} h={h} hide={hide} />;
+  return (
+    <Fit h={h}>
+      <VisualInner v={v} h={h} hide={hide} />
+    </Fit>
+  );
+}
+
+function VisualInner({ v, h, hide }: { v: Visual; h: number; hide?: boolean }) {
   if (hide) {
     return (
       <div
@@ -76,18 +134,24 @@ export function Big({
   font?: 'display' | 'school';
 }) {
   const len = [...text].length;
-  const size = Math.min(h * 0.8, (h * 2.6) / Math.max(1, len * 0.55));
+  const long = len > 16;
+  const size = long ? Math.min(h * 0.32, 40) : Math.min(h * 0.8, (h * 2.6) / Math.max(1, len * 0.55));
   return (
     <div
       style={{
         ...center,
         height: h,
+        width: '100%',
+        // a fonte também respeita a largura do espaço (celular em pé)
+        containerType: 'inline-size',
         fontFamily: font === 'school' ? T.school : T.display,
-        fontSize: size,
+        fontSize: long ? size : `min(${size}px, ${Math.max(6, 160 / Math.max(1, len))}cqw)`,
         color: color ?? T.ink,
-        lineHeight: 1,
+        lineHeight: long ? 1.2 : 1,
         letterSpacing: font === 'school' ? '0.04em' : 0,
-        whiteSpace: 'nowrap',
+        whiteSpace: long ? 'normal' : 'nowrap',
+        textAlign: 'center',
+        overflowWrap: 'anywhere',
       }}
     >
       {text}
@@ -983,6 +1047,8 @@ function Scene({ v, h }: { v: Extract<Visual, { kind: 'scene' }>; h: number }) {
       style={{
         position: 'relative',
         width: w,
+        // dentro de um cartão (opção) a cena encolhe na largura; as posições são em %
+        maxWidth: '100%',
         height: h,
         margin: '0 auto',
         borderRadius: 18,

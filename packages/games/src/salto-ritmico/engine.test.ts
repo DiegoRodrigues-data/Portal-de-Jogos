@@ -24,14 +24,25 @@ import {
   toArenaX,
   toArenaY,
   togglePause,
-  TOUCH_STRIP,
+  TOUCH_CORNERS,
 } from './engine';
+import { ageTuning } from '../shared/age';
 import { arenaLayout, Box, herBody } from '../shared/layout';
 
 // as três telas do roteiro: 1920×1050 com ela à direita e à esquerda, e 1440×900
 const SCREENS = [
-  { name: '1920×1050, ela à direita', width: 1920, height: 1050, her: { x: 1540, y: 525, width: 360, height: 525 } },
-  { name: '1920×1050, ela à esquerda', width: 1920, height: 1050, her: { x: 20, y: 525, width: 360, height: 525 } },
+  {
+    name: '1920×1050, ela à direita',
+    width: 1920,
+    height: 1050,
+    her: { x: 1540, y: 525, width: 360, height: 525 },
+  },
+  {
+    name: '1920×1050, ela à esquerda',
+    width: 1920,
+    height: 1050,
+    her: { x: 20, y: 525, width: 360, height: 525 },
+  },
   { name: '1440×900', width: 1440, height: 900, her: { x: 1060, y: 375, width: 360, height: 525 } },
 ];
 type Screen = (typeof SCREENS)[number];
@@ -46,13 +57,19 @@ function newGame(screen: Screen = SCREENS[0]): Game {
   return createGame(l.arena.width, l.arena.height, l.body, l.hudBox);
 }
 
-const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+const overlaps = (a: Box, b: Box) =>
+  a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 
 /** Caixa (px da arena) de algo da pista: x0..x1 em u, y de topo e base em u. */
 function arenaBox(g: Game, x0: number, x1: number, top: number, bottom: number): Box {
   const a = toArenaX(g, x0);
   const b = toArenaX(g, x1);
-  return { x: Math.min(a, b), y: toArenaY(g, top), width: Math.abs(b - a), height: toArenaY(g, bottom) - toArenaY(g, top) };
+  return {
+    x: Math.min(a, b),
+    y: toArenaY(g, top),
+    width: Math.abs(b - a),
+    height: toArenaY(g, bottom) - toArenaY(g, top),
+  };
 }
 
 function obstacleBox(g: Game, o: Obstacle): Box {
@@ -153,7 +170,10 @@ describe('Salto Rítmico', () => {
     // segurar além de maxHold não sobe mais
     assert.ok(Math.abs(jumpApex(60) - full) < 1, 'segurar mais que maxHold mudou o pulo');
     // os perfis usados no espaçamento batem com o motor (o de toque é o pior caso: solto antes do 1º quadro)
-    assert.ok(Math.abs(full - FULL_JUMP.apex) < 6 && tap >= TAP_JUMP.apex - 1 && tap < TAP_JUMP.apex + 10, 'perfil simulado não bate com o motor');
+    assert.ok(
+      Math.abs(full - FULL_JUMP.apex) < 6 && tap >= TAP_JUMP.apex - 1 && tap < TAP_JUMP.apex + 10,
+      'perfil simulado não bate com o motor',
+    );
   });
 
   it('tolerância de pulo (coyote): na beira do buraco ainda dá para pular por 0,1 s', () => {
@@ -207,7 +227,10 @@ describe('Salto Rítmico', () => {
     g.obstacles = [obstacle('air', FRONT + 20, 60, 30)];
     const crouched = run(g, 1.2, { jump: false, crouch: true });
     assert.equal(runnerHeight(g.runner), RULES.runner.crouchHeight);
-    assert.ok(RULES.runner.crouchHeight - RULES.hitInset < RULES.air.clearance && RULES.runner.height - RULES.hitInset > RULES.air.clearance);
+    assert.ok(
+      RULES.runner.crouchHeight - RULES.hitInset < RULES.air.clearance &&
+        RULES.runner.height - RULES.hitInset > RULES.air.clearance,
+    );
     assert.ok(!crouched.includes('over'));
     assert.equal(g.cleared, 1);
     run(g, 0.1);
@@ -253,13 +276,22 @@ describe('Salto Rítmico', () => {
         if (i > 0) {
           const p = g.obstacles[i - 1];
           const gap = o.x - (p.x + p.width);
-          assert.ok(gap >= minGap(arrival) && minGap(arrival) > jumpReach(arrival), `nível ${level}: espaço ${gap}`);
+          assert.ok(
+            gap >= minGap(arrival) && minGap(arrival) > jumpReach(arrival),
+            `nível ${level}: espaço ${gap}`,
+          );
         }
         if (o.kind === 'block') {
           assert.ok(o.width <= maxBlockWidth(v, o.height), `nível ${level}: bloco largo demais`);
-          assert.ok(o.width + RULES.runner.width + RULES.clearMargin <= v * timeAbove(o.height) + 1, `nível ${level}: bloco intransponível`);
+          assert.ok(
+            o.width + RULES.runner.width + RULES.clearMargin <= v * timeAbove(o.height) + 1,
+            `nível ${level}: bloco intransponível`,
+          );
         } else if (o.kind === 'pit') {
-          assert.ok(o.width > RULES.runner.width && o.width + RULES.clearMargin <= v * TAP_JUMP.airTime + 1, `nível ${level}: buraco`);
+          assert.ok(
+            o.width > RULES.runner.width && o.width + RULES.clearMargin <= v * TAP_JUMP.airTime + 1,
+            `nível ${level}: buraco`,
+          );
         }
       }
       if (level >= RULES.pit.fromLevel) {
@@ -319,7 +351,10 @@ describe('Salto Rítmico', () => {
     for (let i = 0; i < 120; i++) {
       step(g, { jump: i % 2 === 0, crouch: true }, 1 / 60);
     }
-    assert.equal(JSON.stringify({ r: g.runner, o: g.obstacles, d: g.distance, t: g.time, s: g.speed }), snapshot);
+    assert.equal(
+      JSON.stringify({ r: g.runner, o: g.obstacles, d: g.distance, t: g.time, s: g.speed }),
+      snapshot,
+    );
     togglePause(g);
     run(g, 0.2);
     assert.ok(g.time > 0.5);
@@ -348,13 +383,22 @@ describe('Salto Rítmico', () => {
       assert.equal(t.herRight, screen.her.x > screen.width / 2, screen.name);
       // entre a saída dos obstáculos (o corpo dela) e a frente do corredor cabem pelo menos minVisible u
       assert.ok(g.width - FRONT >= RULES.minVisible - 1e-6, `${screen.name}: pista de ${g.width - FRONT} u`);
-      assert.ok(Math.abs(toArenaX(g, g.width) - (t.herRight ? l.body.x : l.body.x + l.body.width)) < 1e-6, `${screen.name}: saída fora da borda dela`);
+      assert.ok(
+        Math.abs(toArenaX(g, g.width) - (t.herRight ? l.body.x : l.body.x + l.body.width)) < 1e-6,
+        `${screen.name}: saída fora da borda dela`,
+      );
       // o chão fica um pouco acima da base dela, dentro da tela
-      assert.ok(t.groundPx < l.her.y + l.her.height && t.groundPx > l.her.y + l.her.height * 0.8, `${screen.name}: chão em ${t.groundPx}`);
+      assert.ok(
+        t.groundPx < l.her.y + l.her.height && t.groundPx > l.her.y + l.her.height * 0.8,
+        `${screen.name}: chão em ${t.groundPx}`,
+      );
       // o corredor (no topo do pulo mais alto) não fica atrás dela nem sob o placar, e corre na direção dela
       const top = GROUND - FULL_JUMP.apex - RULES.runner.height;
       const runner = arenaBox(g, RULES.runnerX, FRONT, top, GROUND);
-      assert.ok(!overlaps(runner, l.her) && !overlaps(runner, l.hudBox), `${screen.name}: corredor escondido`);
+      assert.ok(
+        !overlaps(runner, l.her) && !overlaps(runner, l.hudBox),
+        `${screen.name}: corredor escondido`,
+      );
       assert.ok(runner.x >= 0 && runner.x + runner.width <= l.arena.width);
       assert.equal(Math.sign(toArenaX(g, FRONT) - toArenaX(g, RULES.runnerX)), t.herRight ? 1 : -1);
     }
@@ -381,7 +425,10 @@ describe('Salto Rítmico', () => {
             assert.ok(o.x >= g.width - g.speed / 60 - 1e-6, `${screen.name}: nasceu no meio da pista`);
             assert.ok(x >= l.her.x && x <= l.her.x + l.her.width, `${screen.name}: nasceu à vista`);
           } else {
-            assert.ok((x - prev) * (g.track.herRight ? 1 : -1) < 0, `${screen.name}: obstáculo andando para o lado errado`);
+            assert.ok(
+              (x - prev) * (g.track.herRight ? 1 : -1) < 0,
+              `${screen.name}: obstáculo andando para o lado errado`,
+            );
           }
           lastX.set(o, x);
         }
@@ -403,18 +450,27 @@ describe('Salto Rítmico', () => {
           g.events = [];
           assert.ok(g.obstacles.length <= RULES.maxObstacles);
           const r = g.runner;
-          assert.ok(!overlaps(arenaBox(g, RULES.runnerX, FRONT, r.y - runnerHeight(r), r.y), l.hudBox), 'corredor sob o placar');
+          assert.ok(
+            !overlaps(arenaBox(g, RULES.runnerX, FRONT, r.y - runnerHeight(r), r.y), l.hudBox),
+            'corredor sob o placar',
+          );
           for (let i = 0; i < g.obstacles.length; i++) {
             const o = g.obstacles[i];
             seen.add(o.kind);
             assert.ok(o.x + o.width >= -20 - g.speed / 60, 'obstáculo esquecido fora da tela');
             if (i > 0) {
               const p = g.obstacles[i - 1];
-              assert.ok(o.x - (p.x + p.width) >= minGap(g.speed) - 1e-6, 'espaço menor que o alcance na velocidade atual');
+              assert.ok(
+                o.x - (p.x + p.width) >= minGap(g.speed) - 1e-6,
+                'espaço menor que o alcance na velocidade atual',
+              );
             }
           }
         }
-        assert.ok(meters(g) >= 1600, `${screen.name}, semente ${seed}: parou em ${meters(g)} m (${g.overReason})`);
+        assert.ok(
+          meters(g) >= 1600,
+          `${screen.name}, semente ${seed}: parou em ${meters(g)} m (${g.overReason})`,
+        );
         assert.equal(g.level, RULES.speed.maxLevel);
         assert.deepEqual([...seen].sort(), ['air', 'block', 'pit']);
       }
@@ -424,11 +480,11 @@ describe('Salto Rítmico', () => {
 
 describe('Salto Rítmico nas telas do portal', () => {
   it('em toda tela deitada (com e sem os botões de toque), a pista cabe e o jogador automático passa da velocidade máxima', async () => {
-    const { LANDSCAPE_SCREENS } = await import('../shared/screens');
+    const { LANDSCAPE_SCREENS, touchZones } = await import('../shared/screens');
     for (const s of LANDSCAPE_SCREENS) {
       const l = arena(s);
       // botões do tamanho máximo com a área reduzida do celular deitado (o pior caso)
-      const lift = TOUCH_STRIP / (390 / 640);
+      const lift = touchZones(s.width, s.height, 390 / 640, TOUCH_CORNERS).strip;
       for (const body of [l.body, aboveButtons(l.body, lift)]) {
         const touch = body !== l.body;
         const where = `${s.name}${touch ? ' com botões' : ''}`;
@@ -449,9 +505,44 @@ describe('Salto Rítmico nas telas do portal', () => {
             step(m, autopilot(m), 1 / 60, rng);
             m.events = [];
           }
-          assert.ok(meters(m) >= 1600, `${where}, semente ${seed}: parou em ${meters(m)} m (${m.overReason})`);
+          assert.ok(
+            meters(m) >= 1600,
+            `${where}, semente ${seed}: parou em ${meters(m)} m (${m.overReason})`,
+          );
         }
       }
     }
+  });
+});
+
+describe('Salto Rítmico pela idade', () => {
+  it('aos 4 anos a pista corre mais devagar e o espaço conta uma reação mais lenta; o pulo é o mesmo; sem idade, como sempre', () => {
+    const four = ageTuning(4);
+    assert.equal(speedAt(1), RULES.speed.start);
+    assert.equal(speedAt(3, ageTuning(7)), speedAt(3));
+    assert.ok(Math.abs(speedAt(1, four) - RULES.speed.start * 0.65) < 1e-9);
+    assert.ok(speedAt(RULES.speed.maxLevel, four) < speedAt(RULES.speed.maxLevel));
+    assert.ok(speedAt(1, ageTuning(6)) > speedAt(1, four) && speedAt(1, ageTuning(6)) < speedAt(1));
+    // o espaço mínimo (em segundos de corrida) cresce com a reação mais lenta
+    const v = speedAt(1, four);
+    assert.ok(minGap(v, four) / v > minGap(v) / v);
+    const l = arena(SCREENS[0]);
+    const adult = createGame(l.arena.width, l.arena.height, l.body, l.hudBox);
+    const kid = createGame(l.arena.width, l.arena.height, l.body, l.hudBox, four);
+    for (const g of [adult, kid]) {
+      startMatch(g);
+      const rng = seeded(1);
+      for (let t = 0; t < 10 && g.phase === 'playing'; t += 1 / 60) {
+        step(g, autopilot(g), 1 / 60, rng);
+        g.events = [];
+      }
+    }
+    assert.deepEqual(kid.tuning, four, 'a partida guarda o ajuste');
+    assert.equal(adult.phase, 'playing');
+    assert.equal(kid.phase, 'playing');
+    assert.ok(
+      kid.distance < adult.distance * 0.75,
+      `aos 4 anos andou ${kid.distance} u; sem idade, ${adult.distance} u`,
+    );
   });
 });

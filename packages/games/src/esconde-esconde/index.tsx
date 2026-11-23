@@ -16,15 +16,37 @@ import { makeStars } from '../shared/draw';
 import { arenaLayout } from '../shared/layout';
 import { loadBest, saveBest, useFrameLoop, useGameKeys } from '../shared/loop';
 import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
+import { ageTuning } from '../shared/age';
 import { COMMON } from '../shared/text';
 import type { MiniGame, MiniGameProps } from '../types';
-import { createGame, EngineEvent, Game, herSpot, Input, moveLamp, openHere, Phase, resizeGame, RULES, startMatch, step, togglePause } from './engine';
+import {
+  createGame,
+  EngineEvent,
+  Game,
+  herSpot,
+  Input,
+  moveLamp,
+  openHere,
+  Phase,
+  resizeGame,
+  RULES,
+  startMatch,
+  step,
+  togglePause,
+} from './engine';
 import { draw } from './render';
 import { TEXT } from './text';
 
 const BEST_KEY = 'esconde-esconde:melhor';
 const MODE = 'hide-and-seek';
-const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { round: 'pulo', found: 'coleta', wrong: 'trava', nothing: 'passo', hotter: 'raspao', tick: 'quique' };
+const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = {
+  round: 'pulo',
+  found: 'coleta',
+  wrong: 'trava',
+  nothing: 'passo',
+  hotter: 'raspao',
+  tick: 'quique',
+};
 const HELD: Record<string, keyof Input> = {
   ArrowUp: 'up',
   KeyW: 'up',
@@ -41,9 +63,22 @@ const TAP_SLOP = 30;
 
 type Result = { score: number; rounds: number; record: boolean };
 
-const keyOf = (at: { x: number; y: number } | null) => (at ? `${Math.round(at.x)},${Math.round(at.y)}` : 'hidden');
+const keyOf = (at: { x: number; y: number } | null) =>
+  at ? `${Math.round(at.x)},${Math.round(at.y)}` : 'hidden';
 
-function EscondeEsconde({ width, height, character, characterName, onEvent, onPhase, onLook, onExit, onGesture, onPlaceHer }: MiniGameProps) {
+function EscondeEsconde({
+  width,
+  height,
+  character,
+  characterName,
+  onEvent,
+  onPhase,
+  onLook,
+  onExit,
+  onGesture,
+  onPlaceHer,
+  age,
+}: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
@@ -51,7 +86,13 @@ function EscondeEsconde({ width, height, character, characterName, onEvent, onPh
   const layout = useMemo(() => arenaLayout(width, height, character), [width, height, character]);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const game = useRef<Game | null>(null);
-  game.current ??= createGame(layout.arena.width, layout.arena.height, layout.her, layout.hudBox);
+  game.current ??= createGame(
+    layout.arena.width,
+    layout.arena.height,
+    layout.her,
+    layout.hudBox,
+    ageTuning(age),
+  );
   const stars = useRef(makeStars(140));
   const held = useRef<Input>({ ...NO_INPUT });
   // dedo na tela: onde tocou e se já arrastou
@@ -77,12 +118,13 @@ function EscondeEsconde({ width, height, character, characterName, onEvent, onPh
 
   const start = useCallback(() => {
     const g = game.current!;
+    g.tuning = ageTuning(age); // os menores têm mais tempo em cada rodada
     startMatch(g);
     held.current = { ...NO_INPUT };
     touch.current = null;
     setPhase(g.phase);
     onEvent('start', { mode: MODE, score: 0 });
-  }, [onEvent]);
+  }, [onEvent, age]);
 
   useGameKeys<Input>(
     HELD,
@@ -93,7 +135,10 @@ function EscondeEsconde({ width, height, character, characterName, onEvent, onPh
         onExit();
       } else if (code === 'KeyP') {
         togglePause(g);
-      } else if ((code === 'KeyR' && g.phase === 'over') || (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))) {
+      } else if (
+        (code === 'KeyR' && g.phase === 'over') ||
+        (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))
+      ) {
         start();
       } else if (code === 'Enter' || code === 'Space') {
         openHere(g);
@@ -130,7 +175,10 @@ function EscondeEsconde({ width, height, character, characterName, onEvent, onPh
         // ela venceu o esconde-esconde: volta ao lugar rindo
         onGesture?.('giggle');
         const level = Math.floor(g.rounds / RULES.roundsPerLevel) + 1;
-        audio.onEvent(record ? 'record' : 'over', { ...info, metrics: { level, rounds: g.rounds, misses: g.misses } });
+        audio.onEvent(record ? 'record' : 'over', {
+          ...info,
+          metrics: { level, rounds: g.rounds, misses: g.misses },
+        });
         break;
       }
     }
@@ -157,7 +205,16 @@ function EscondeEsconde({ width, height, character, characterName, onEvent, onPh
     if (ctx) {
       const dpr = canvas.current!.width / width;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      draw(ctx, g, { stars: stars.current, best: best.current, width, height, layout, characterName, t, common });
+      draw(ctx, g, {
+        stars: stars.current,
+        best: best.current,
+        width,
+        height,
+        layout,
+        characterName,
+        t,
+        common,
+      });
     }
     if (g.phase === 'playing') {
       if (g.stage === 'found') {
@@ -210,7 +267,15 @@ function EscondeEsconde({ width, height, character, characterName, onEvent, onPh
         onPointerCancel={() => {
           touch.current = null;
         }}
-        style={{ position: 'absolute', left: 0, top: 0, width, height, touchAction: 'none', cursor: phase === 'playing' ? 'none' : 'default' }}
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width,
+          height,
+          touchAction: 'none',
+          cursor: phase === 'playing' ? 'none' : 'default',
+        }}
       />
       {phase !== 'playing' && (
         <Panel width={width} herX={herX}>
@@ -218,7 +283,11 @@ function EscondeEsconde({ width, height, character, characterName, onEvent, onPh
             <>
               <Text style={panel.title}>{t.name}</Text>
               <Text style={panel.body}>{t.goal(characterName, RULES.wrongPenalty)}</Text>
-              {isTouch() ? <Text style={panel.hint}>{t.touch}</Text> : <Keys lines={[t.keys.move, t.keys.open, common.keys.pause]} />}
+              {isTouch() ? (
+                <Text style={panel.hint}>{t.touch}</Text>
+              ) : (
+                <Keys lines={[t.keys.move, t.keys.open, common.keys.pause]} />
+              )}
               <Text style={panel.hint}>{best.current > 0 ? common.record(best.current) : t.noRecord}</Text>
               <PanelButtons primary={common.startEnter} onPrimary={start} onExit={onExit} />
             </>
@@ -227,7 +296,11 @@ function EscondeEsconde({ width, height, character, characterName, onEvent, onPh
             <>
               <Text style={panel.title}>{common.paused}</Text>
               <Text style={panel.body}>{common.pausedHint}</Text>
-              <PanelButtons primary={common.resume} onPrimary={() => togglePause(game.current!)} onExit={onExit} />
+              <PanelButtons
+                primary={common.resume}
+                onPrimary={() => togglePause(game.current!)}
+                onExit={onExit}
+              />
             </>
           )}
           {phase === 'over' && (

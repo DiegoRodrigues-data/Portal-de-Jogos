@@ -16,7 +16,15 @@ function roundRect(ctx: CanvasRenderingContext2D, b: Box, r: number) {
   ctx.roundRect(b.x, b.y, b.width, b.height, r);
 }
 
-function drawPad(ctx: CanvasRenderingContext2D, pad: Pad, b: Box, label: string, lit: boolean, wrong: boolean, active: boolean) {
+function drawPad(
+  ctx: CanvasRenderingContext2D,
+  pad: Pad,
+  b: Box,
+  label: string,
+  lit: boolean,
+  wrong: boolean,
+  active: boolean,
+) {
   const color = wrong ? WRONG : COLOR[pad];
   ctx.save();
   if (lit) {
@@ -32,14 +40,31 @@ function drawPad(ctx: CanvasRenderingContext2D, pad: Pad, b: Box, label: string,
   ctx.stroke();
   ctx.restore();
   const cx = b.x + b.width / 2;
-  text(ctx, ARROW[pad], cx, b.y + b.height * 0.16, lit ? '#06122a' : color, `700 ${Math.round(b.width * 0.42)}px ui-monospace, Menlo, Consolas, monospace`, 'center');
+  text(
+    ctx,
+    ARROW[pad],
+    cx,
+    b.y + b.height * 0.16,
+    lit ? '#06122a' : color,
+    `700 ${Math.round(b.width * 0.42)}px ui-monospace, Menlo, Consolas, monospace`,
+    'center',
+  );
   text(ctx, label, cx, b.y + b.height * 0.72, lit ? '#06122a' : COLORS.hud, LABEL_FONT, 'center');
 }
 
 export function draw(
   ctx: CanvasRenderingContext2D,
   g: Game,
-  o: { stars: Star[]; best: number; width: number; height: number; layout: ArenaLayout; span: { x: number; width: number }; t: SigaText; common: CommonText },
+  o: {
+    stars: Star[];
+    best: number;
+    width: number;
+    height: number;
+    layout: ArenaLayout;
+    span: { x: number; width: number };
+    t: SigaText;
+    common: CommonText;
+  },
 ) {
   const { t, common, layout, span, width, height } = o;
   drawBackdrop(ctx, width, height, o.stars);

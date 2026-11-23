@@ -20,7 +20,21 @@ import { formatTime, newSeed } from '../shared/random';
 import { TOUCH } from '../host/TouchControls';
 import { COMMON } from '../shared/text';
 import type { MiniGame, MiniGameProps } from '../types';
-import { Box, createGame, EngineEvent, Game, Input, letter, Phase, resizeGame, RULES, startMatch, step, togglePause, totalTime } from './engine';
+import {
+  createGame,
+  EngineEvent,
+  Game,
+  Input,
+  letter,
+  Phase,
+  resizeGame,
+  RULES,
+  startMatch,
+  step,
+  togglePause,
+  totalTime,
+  touchControls,
+} from './engine';
 import { draw } from './render';
 import { TEXT } from './text';
 
@@ -41,30 +55,25 @@ const HELD: Record<string, keyof Input> = {
 
 const NO_INPUT: Input = { left: false, right: false, thrust: false, brake: false };
 
-/**
- * Onde ficam os botões de toque (os dois cantos de baixo), em pixels da arena, para o
- * percurso não pôr letras embaixo deles. Segue o tamanho de host/TouchControls (botão
- * de 56 a 76 px da tela, dois por fileira, 14 px da borda e 12 entre eles).
- */
-function touchZones(width: number, height: number, scale: number, arenaX: number): Box[] {
-  if (!isTouch()) {
-    return [];
-  }
-  const size = Math.max(56, Math.min(76, Math.min(width, height) * scale * 0.17));
-  const w = (14 + size * 2 + 12) / scale;
-  const h = (14 + size) / scale;
-  return [
-    { x: -arenaX, y: height - h, width: w, height: h },
-    { x: width - arenaX - w, y: height - h, width: w, height: h },
-  ];
-}
-
 type Result = { total: number; penalty: number; collisions: number; splits: number[]; record: boolean };
 
 // efeitos sonoros dos eventos do motor (a música e as vinhetas vêm de useGameAudio)
-const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { go: 'largada', checkpoint: 'coleta', crash: 'explosao' };
+const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = {
+  go: 'largada',
+  checkpoint: 'coleta',
+  crash: 'explosao',
+};
 
-function NotEco({ width, height, character, characterName, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
+function NotEco({
+  width,
+  height,
+  character,
+  characterName,
+  onEvent,
+  onPhase,
+  onLook,
+  onExit,
+}: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
@@ -72,7 +81,10 @@ function NotEco({ width, height, character, characterName, onEvent, onPhase, onL
   // a tela inteira; ela faz parte da cena (parede) e o placar fica no canto oposto ao dela
   const layout = useMemo(() => arenaLayout(width, height, character), [width, height, character]);
   const scale = useContext(HostScaleContext);
-  const controls = useMemo(() => touchZones(width, height, scale, layout.arena.x), [width, height, scale, layout]);
+  const controls = useMemo(
+    () => (isTouch() ? touchControls(width, height, scale, layout.arena.x) : []),
+    [width, height, scale, layout],
+  );
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const game = useRef<Game | null>(null);
   game.current ??= createGame(layout.arena.width, layout.arena.height, layout.her, layout.hudBox, controls);
@@ -83,7 +95,13 @@ function NotEco({ width, height, character, characterName, onEvent, onPhase, onL
   const [results, setResults] = useState<Results>(() => loadResults(RESULTS_KEY));
   const [phase, setPhase] = useState<Phase>('start');
   const audio = useGameAudio('enigma', phase, onEvent, SOUNDS);
-  const [result, setResult] = useState<Result>({ total: 0, penalty: 0, collisions: 0, splits: [], record: false });
+  const [result, setResult] = useState<Result>({
+    total: 0,
+    penalty: 0,
+    collisions: 0,
+    splits: [],
+    record: false,
+  });
 
   // a janela cresce depois de o jogo montar: acompanha o tamanho dela e onde ela está
   useEffect(() => {
@@ -137,7 +155,8 @@ function NotEco({ width, height, character, characterName, onEvent, onPhase, onL
     },
   );
 
-  const report = (event: GameEvent, result?: string) => audio.onEvent(event, { mode: MODE, score: game.current!.reached, result });
+  const report = (event: GameEvent, result?: string) =>
+    audio.onEvent(event, { mode: MODE, score: game.current!.reached, result });
   const handle = (e: EngineEvent) => {
     const g = game.current!;
     switch (e.kind) {
@@ -150,12 +169,23 @@ function NotEco({ width, height, character, characterName, onEvent, onPhase, onL
       case 'finish': {
         const saved = recordResult(RESULTS_KEY, e.total, true);
         setResults(saved.results);
-        setResult({ total: e.total, penalty: g.penalty, collisions: g.collisions, splits: [...g.splits], record: saved.record });
+        setResult({
+          total: e.total,
+          penalty: g.penalty,
+          collisions: g.collisions,
+          splits: [...g.splits],
+          record: saved.record,
+        });
         audio.onEvent(saved.record ? 'record' : 'win', {
           mode: MODE,
           score: g.reached,
           result: formatTime(e.total),
-          metrics: { collisions: g.collisions, penaltySeconds: g.penalty, flightSeconds: Math.round(g.time * 10) / 10, letters: g.reached },
+          metrics: {
+            collisions: g.collisions,
+            penaltySeconds: g.penalty,
+            flightSeconds: Math.round(g.time * 10) / 10,
+            letters: g.reached,
+          },
         });
         break;
       }
@@ -182,7 +212,16 @@ function NotEco({ width, height, character, characterName, onEvent, onPhase, onL
     if (ctx) {
       const dpr = canvas.current!.width / width;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      draw(ctx, g, { stars: stars.current, best: results.best, layout, width, height, clock: clock.current, t, common });
+      draw(ctx, g, {
+        stars: stars.current,
+        best: results.best,
+        layout,
+        width,
+        height,
+        clock: clock.current,
+        t,
+        common,
+      });
     }
     // ela acompanha o foguete com o olhar (coordenadas da janela)
     if (g.phase === 'playing' || g.phase === 'countdown') {
@@ -195,7 +234,14 @@ function NotEco({ width, height, character, characterName, onEvent, onPhase, onL
     <View style={StyleSheet.absoluteFill}>
       <canvas
         ref={canvas}
-        style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' || phase === 'countdown' ? 'none' : 'default' }}
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width,
+          height,
+          cursor: phase === 'playing' || phase === 'countdown' ? 'none' : 'default',
+        }}
       />
       {(phase === 'start' || phase === 'paused' || phase === 'over') && (
         <Panel width={width} herX={herX}>
@@ -204,16 +250,24 @@ function NotEco({ width, height, character, characterName, onEvent, onPhase, onL
               <Text style={panel.title}>{t.name}</Text>
               <Text style={panel.body}>{t.goal(letter(RULES.points - 1), RULES.penalty, characterName)}</Text>
               <Keys lines={[common.keys.thrust, common.keys.turn, t.brakeKey, common.keys.pause]} />
-              <Text style={panel.hint}>{results.best !== null ? common.record(formatTime(results.best)) : t.noRecord}</Text>
+              <Text style={panel.hint}>
+                {results.best !== null ? common.record(formatTime(results.best)) : t.noRecord}
+              </Text>
               <PanelButtons primary={common.startEnter} onPrimary={() => start(false)} onExit={onExit} />
             </>
           )}
           {phase === 'paused' && (
             <>
               <Text style={panel.title}>{common.paused}</Text>
-              <Text style={panel.body}>{t.progress(formatTime(totalTime(g)), g.reached, g.points.length)}</Text>
+              <Text style={panel.body}>
+                {t.progress(formatTime(totalTime(g)), g.reached, g.points.length)}
+              </Text>
               <Text style={panel.body}>{common.pausedHint}</Text>
-              <PanelButtons primary={common.resume} onPrimary={() => togglePause(game.current!)} onExit={onExit} />
+              <PanelButtons
+                primary={common.resume}
+                onPrimary={() => togglePause(game.current!)}
+                onExit={onExit}
+              />
             </>
           )}
           {phase === 'over' && (
@@ -222,8 +276,14 @@ function NotEco({ width, height, character, characterName, onEvent, onPhase, onL
               <Text style={panel.score}>{formatTime(result.total)}</Text>
               <Text style={panel.body}>{t.collisions(result.collisions, result.penalty)}</Text>
               <Keys lines={result.splits.map((s, i) => `${letter(i)}→${letter(i + 1)}  ${formatTime(s)}`)} />
-              <Text style={panel.mode}>{result.record ? common.newRecord : common.record(results.best !== null ? formatTime(results.best) : '—')}</Text>
-              {results.recent.length > 1 && <Text style={panel.hint}>{common.recent(results.recent.map(formatTime).join(' · '))}</Text>}
+              <Text style={panel.mode}>
+                {result.record
+                  ? common.newRecord
+                  : common.record(results.best !== null ? formatTime(results.best) : '—')}
+              </Text>
+              {results.recent.length > 1 && (
+                <Text style={panel.hint}>{common.recent(results.recent.map(formatTime).join(' · '))}</Text>
+              )}
               <PanelButtons
                 primary={t.newCourse}
                 onPrimary={() => start(false)}

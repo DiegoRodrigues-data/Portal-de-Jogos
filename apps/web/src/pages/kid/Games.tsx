@@ -9,6 +9,7 @@ import { playerAge, useKid } from '../../lib/kid';
 import { flush, recentGames } from '../../lib/telemetry';
 import { School } from 'lucide-react';
 import { CategoryCarousel, type Category } from '../../components/CategoryCarousel';
+import { TrailLinks } from '../../components/KidTrail';
 import { SpeakButton } from '../../components/ui';
 
 export function Games() {
@@ -102,6 +103,7 @@ export function Games() {
             </button>
           ))}
         </div>
+        {myAge && <TrailLinks className="mt-2 mb-1" />}
         <CategoryCarousel categories={categories} value={skill} onChange={setSkill} />
         {recent.length > 0 && !skill && (
           <section className="mb-6">

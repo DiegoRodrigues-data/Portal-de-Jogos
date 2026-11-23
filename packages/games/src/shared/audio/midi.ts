@@ -21,7 +21,14 @@ export type Song = {
   length: number;
 };
 
-type Raw = { tick: number; order: number; kind: 'on' | 'off' | 'program' | 'tempo'; ch: number; a: number; b: number };
+type Raw = {
+  tick: number;
+  order: number;
+  kind: 'on' | 'off' | 'program' | 'tempo';
+  ch: number;
+  a: number;
+  b: number;
+};
 
 export function decodeBase64(text: string): Uint8Array {
   const bin = atob(text);

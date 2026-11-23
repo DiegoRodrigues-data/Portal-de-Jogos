@@ -40,13 +40,34 @@ test('timbres: melodia em pulso, baixo triangular, bateria no canal 10', () => {
 test('running status, nota-ligada com velocidade 0 e troca de andamento', () => {
   // formato 0, 96 tiques por semínima; 120 bpm, uma semínima, depois 60 bpm
   const track = [
-    0x00, 0xc0, 5, // programa 5 no canal 1
-    0x00, 0x90, 60, 100, // dó liga
-    0x60, 60, 0, // (running status) dó desliga, uma semínima depois
-    0x00, 0xff, 0x51, 0x03, 0x0f, 0x42, 0x40, // 60 bpm
-    0x00, 64, 90, // mi liga
-    0x60, 0x80, 64, 0, // mi desliga
-    0x00, 0xff, 0x2f, 0x00,
+    0x00,
+    0xc0,
+    5, // programa 5 no canal 1
+    0x00,
+    0x90,
+    60,
+    100, // dó liga
+    0x60,
+    60,
+    0, // (running status) dó desliga, uma semínima depois
+    0x00,
+    0xff,
+    0x51,
+    0x03,
+    0x0f,
+    0x42,
+    0x40, // 60 bpm
+    0x00,
+    64,
+    90, // mi liga
+    0x60,
+    0x80,
+    64,
+    0, // mi desliga
+    0x00,
+    0xff,
+    0x2f,
+    0x00,
   ];
   const data = new Uint8Array([
     ...[0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0, 96],

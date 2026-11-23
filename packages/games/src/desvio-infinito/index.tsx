@@ -18,9 +18,22 @@ import { loadResults, recordResult, Results, useFrameLoop, useGameKeys } from '.
 import { Sfx, useGameAudio } from '../shared/audio/useGameAudio';
 import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
 import { TOUCH } from '../host/TouchControls';
+import { ageTuning } from '../shared/age';
 import { COMMON } from '../shared/text';
 import type { MiniGame, MiniGameProps } from '../types';
-import { createGame, EngineEvent, Game, Input, meters, Phase, resizeGame, RULES, startMatch, step, togglePause } from './engine';
+import {
+  createGame,
+  EngineEvent,
+  Game,
+  Input,
+  meters,
+  Phase,
+  resizeGame,
+  RULES,
+  startMatch,
+  step,
+  togglePause,
+} from './engine';
 import { draw } from './render';
 import { TEXT } from './text';
 
@@ -41,7 +54,7 @@ type Result = { meters: number; level: number; bonuses: number; record: boolean 
 // efeitos sonoros dos eventos do motor (a música e as vinhetas vêm de useGameAudio)
 const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { bonus: 'coleta', over: 'explosao' };
 
-function DesvioInfinito({ width, height, character, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
+function DesvioInfinito({ width, height, character, onEvent, onPhase, onLook, onExit, age }: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
@@ -49,7 +62,13 @@ function DesvioInfinito({ width, height, character, onEvent, onPhase, onLook, on
   const layout = useMemo(() => arenaLayout(width, height, character), [width, height, character]);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const game = useRef<Game | null>(null);
-  game.current ??= createGame(layout.arena.width, layout.arena.height, layout.her, layout.hudBox);
+  game.current ??= createGame(
+    layout.arena.width,
+    layout.arena.height,
+    layout.her,
+    layout.hudBox,
+    ageTuning(age),
+  );
   const input = useRef<Input>({ ...NO_INPUT });
   const stars = useRef(makeStars(140));
   const results = useRef<Results>(loadResults(RESULTS_KEY));
@@ -72,11 +91,12 @@ function DesvioInfinito({ width, height, character, onEvent, onPhase, onLook, on
 
   const start = useCallback(() => {
     const g = game.current!;
+    g.tuning = ageTuning(age); // para os menores, descida mais lenta e passagens mais largas
     startMatch(g);
     input.current = { ...NO_INPUT };
     setPhase(g.phase);
     onEvent('start', { mode: MODE, score: 0 });
-  }, [onEvent]);
+  }, [onEvent, age]);
 
   // perder o foco (clicou noutro app) pausa
   useGameKeys(
@@ -88,7 +108,10 @@ function DesvioInfinito({ width, height, character, onEvent, onPhase, onLook, on
         onExit();
       } else if (code === 'KeyP') {
         togglePause(g);
-      } else if ((code === 'KeyR' && g.phase === 'over') || (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))) {
+      } else if (
+        (code === 'KeyR' && g.phase === 'over') ||
+        (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))
+      ) {
         start();
       }
     },
@@ -99,7 +122,8 @@ function DesvioInfinito({ width, height, character, onEvent, onPhase, onLook, on
     },
   );
 
-  const report = (event: GameEvent, result?: string) => audio.onEvent(event, { mode: MODE, score: meters(game.current!), result });
+  const report = (event: GameEvent, result?: string) =>
+    audio.onEvent(event, { mode: MODE, score: meters(game.current!), result });
   const handle = (e: EngineEvent) => {
     const g = game.current!;
     switch (e.kind) {
@@ -111,7 +135,12 @@ function DesvioInfinito({ width, height, character, onEvent, onPhase, onLook, on
         const { results: saved, record } = recordResult(RESULTS_KEY, m, false);
         results.current = saved;
         setResult({ meters: m, level: g.level, bonuses: g.bonusesTaken, record });
-        audio.onEvent(record ? 'record' : 'over', { mode: MODE, score: m, result: `${m} m`, metrics: { level: g.level, bonuses: g.bonusesTaken, seconds: Math.round(g.time) } });
+        audio.onEvent(record ? 'record' : 'over', {
+          mode: MODE,
+          score: m,
+          result: `${m} m`,
+          metrics: { level: g.level, bonuses: g.bonusesTaken, seconds: Math.round(g.time) },
+        });
         break;
       }
       case 'levelUp':
@@ -152,7 +181,17 @@ function DesvioInfinito({ width, height, character, onEvent, onPhase, onLook, on
   const recent = (phase === 'over' ? results.current.recent.slice(1) : results.current.recent).slice(0, 4);
   return (
     <View style={StyleSheet.absoluteFill}>
-      <canvas ref={canvas} style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'none' : 'default' }} />
+      <canvas
+        ref={canvas}
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width,
+          height,
+          cursor: phase === 'playing' ? 'none' : 'default',
+        }}
+      />
       {phase !== 'playing' && (
         <Panel width={width} herX={herX}>
           {phase === 'start' && (
@@ -168,7 +207,11 @@ function DesvioInfinito({ width, height, character, onEvent, onPhase, onLook, on
             <>
               <Text style={panel.title}>{common.paused}</Text>
               <Text style={panel.body}>{common.pausedHint}</Text>
-              <PanelButtons primary={common.resume} onPrimary={() => togglePause(game.current!)} onExit={onExit} />
+              <PanelButtons
+                primary={common.resume}
+                onPrimary={() => togglePause(game.current!)}
+                onExit={onExit}
+              />
             </>
           )}
           {phase === 'over' && (
@@ -178,7 +221,9 @@ function DesvioInfinito({ width, height, character, onEvent, onPhase, onLook, on
               <Text style={panel.score}>{result.meters} m</Text>
               <Text style={panel.body}>{t.summary(result.level, result.bonuses)}</Text>
               <Text style={panel.body}>{result.record ? common.newRecord : common.record(`${best} m`)}</Text>
-              {recent.length > 0 && <Text style={panel.hint}>{t.recent(recent.map((m) => `${m} m`).join(' · '))}</Text>}
+              {recent.length > 0 && (
+                <Text style={panel.hint}>{t.recent(recent.map((m) => `${m} m`).join(' · '))}</Text>
+              )}
               <PanelButtons primary={common.again} onPrimary={start} onExit={onExit} />
             </>
           )}

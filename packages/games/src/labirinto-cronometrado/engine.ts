@@ -30,7 +30,9 @@
 // entre as células; segurar a tecla dá um passo a cada `stepTime`, e o primeiro passo
 // sai na hora em que a tecla desce (`nudge`), mesmo num toque rápido que solte antes
 // do próximo quadro.
+import { type AgeTuning, NO_TUNING } from '../shared/age';
 import { mulberry32 } from '../shared/random';
+import { touchZones } from '../shared/screens';
 
 export type Phase = 'start' | 'countdown' | 'playing' | 'paused' | 'won' | 'over';
 
@@ -108,6 +110,8 @@ export type Game = {
   /** Última direção apertada: tem preferência quando há mais de uma segurada. */
   lastDir: Dir | null;
   moves: number;
+  /** Ajuste pela idade de quem joga (shared/age): para os menores o marcador anda mais devagar com a tecla segurada (não passa do ponto) e o tempo-limite, se houver, cresce. */
+  tuning: AgeTuning;
   /** Menor número de passos da entrada à chave e dela à saída. */
   shortest: number;
   /** Segundos desde que algo aconteceu, para os efeitos do desenho. */
@@ -136,7 +140,12 @@ export const idx = (g: { cols: number }, x: number, y: number) => y * g.cols + x
  * só sobre as células `allowed` (que precisam ser conexas): todas ligadas, sem ciclos,
  * logo (células − 1) passagens. Sem `allowed`, usa a grade toda.
  */
-export function generateMaze(cols: number, rows: number, rng: () => number, allowed?: Uint8Array): Uint8Array {
+export function generateMaze(
+  cols: number,
+  rows: number,
+  rng: () => number,
+  allowed?: Uint8Array,
+): Uint8Array {
   const n = cols * rows;
   const ok = allowed ?? new Uint8Array(n).fill(1);
   const open = new Uint8Array(n);
@@ -213,6 +222,13 @@ export function distances(open: Uint8Array, cols: number, rows: number, from: Ce
   return dist;
 }
 
+/** Segundos entre passos com a tecla segurada: `stepTime` dividido pelo ritmo da idade. */
+export const stepTimeFor = (tuning: AgeTuning = NO_TUNING) => RULES.stepTime / tuning.pace;
+/** Deslize visual de uma célula para a outra, no mesmo ritmo (continua menor que o passo). */
+export const slideTimeFor = (tuning: AgeTuning = NO_TUNING) => RULES.slideTime / tuning.pace;
+/** Tempo-limite (0 = sem derrota), alongado para os menores. */
+export const timeLimitFor = (tuning: AgeTuning = NO_TUNING) => RULES.timeLimit * tuning.time;
+
 /** Linhas do próximo nível, até o teto. */
 export function nextRows(rows: number) {
   return Math.min(RULES.rows.max, rows + RULES.rows.step);
@@ -225,39 +241,57 @@ function overlaps(a: Box, b: Box) {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }
 
+/** Os botões de toque do Labirinto (a cruz direcional embaixo à esquerda), para `touchZones`. */
+export const TOUCH_CORNERS = { left: 'dpad', right: 0 } as const;
+
 /**
- * Cantos de baixo que os botões de toque do portal cobrem (dois botões lado a lado em
- * cada canto, até 76 px da tela, com as margens), em pixels do jogo. `scale` é a
- * redução com que o portal mostra a área (os botões não encolhem com ela).
+ * Cantos de baixo que os botões de toque do portal cobrem (`touchZones`), em pixels do
+ * jogo, até metade da área em cada direção. `scale` é a redução com que o portal mostra
+ * a área (os botões não encolhem com ela).
  */
 export function touchCorners(width: number, height: number, scale: number): Box[] {
-  const w = Math.min(width / 2, (14 + 76 * 2 + 12 + 10) / (scale || 1));
-  const h = Math.min(height / 2, (14 + 76 + 10) / (scale || 1));
-  return [
-    { x: 0, y: height - h, width: w, height: h },
-    { x: width - w, y: height - h, width: w, height: h },
-  ];
+  const z = touchZones(width, height, scale, TOUCH_CORNERS);
+  return [z.left, z.right]
+    .filter((b): b is Box => b !== null)
+    .map((b) => {
+      const w = Math.min(width / 2, b.width);
+      const h = Math.min(height / 2, b.height);
+      return { x: b.x === 0 ? 0 : width - w, y: height - h, width: w, height: h };
+    });
 }
 
 /**
  * Grade para a arena: célula quadrada pela altura, colunas pela largura, e quais
  * células existem (fora dela, com folga, e fora do placar; só a maior região conexa).
  */
-export function buildGrid(width: number, height: number, her: Box, hud: Box, rows: number, avoid: Box[] = []) {
+export function buildGrid(
+  width: number,
+  height: number,
+  her: Box,
+  hud: Box,
+  rows: number,
+  avoid: Box[] = [],
+) {
   const cell = Math.max(4, (height - 2 * RULES.edge) / rows);
   const cols = Math.max(2, Math.floor((width - 2 * RULES.edge) / cell));
   const ox = (width - cols * cell) / 2;
   const oy = (height - rows * cell) / 2;
   const n = cols * rows;
   const pad = RULES.herPad * cell;
-  const herZone = { x: her.x - pad, y: her.y - pad, width: her.width + 2 * pad, height: her.height + 2 * pad };
+  const herZone = {
+    x: her.x - pad,
+    y: her.y - pad,
+    width: her.width + 2 * pad,
+    height: her.height + 2 * pad,
+  };
   const free = new Uint8Array(n);
   const box = { x: 0, y: 0, width: cell, height: cell };
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
       box.x = ox + x * cell;
       box.y = oy + y * cell;
-      free[y * cols + x] = overlaps(box, herZone) || overlaps(box, hud) || avoid.some((a) => overlaps(box, a)) ? 0 : 1;
+      free[y * cols + x] =
+        overlaps(box, herZone) || overlaps(box, hud) || avoid.some((a) => overlaps(box, a)) ? 0 : 1;
     }
   }
   // maior região conexa das células livres
@@ -310,7 +344,10 @@ export function buildGrid(width: number, height: number, her: Box, hud: Box, row
 // botões de toque vale pela primeira célula acima deles.
 function farthestFrom(g: Game, px: number, py: number, except: Cell | null): Cell {
   const underButtons = (x: number, y: number) =>
-    !g.allowed[idx(g, x, y)] && g.avoid.some((a) => overlaps({ x: g.ox + x * g.cell, y: g.oy + y * g.cell, width: g.cell, height: g.cell }, a));
+    !g.allowed[idx(g, x, y)] &&
+    g.avoid.some((a) =>
+      overlaps({ x: g.ox + x * g.cell, y: g.oy + y * g.cell, width: g.cell, height: g.cell }, a),
+    );
   const lift = (x: number) => {
     let y = g.rows - 1;
     while (y > 0 && underButtons(x, y)) {
@@ -320,7 +357,8 @@ function farthestFrom(g: Game, px: number, py: number, except: Cell | null): Cel
   };
   const corners: Cell[] = [{ x: 0, y: 0 }, { x: g.cols - 1, y: 0 }, lift(0), lift(g.cols - 1)];
   const score = (c: Cell) => Math.hypot(g.ox + (c.x + 0.5) * g.cell - px, g.oy + (c.y + 0.5) * g.cell - py);
-  const usable = (c: Cell) => g.allowed[idx(g, c.x, c.y)] === 1 && !(except && c.x === except.x && c.y === except.y);
+  const usable = (c: Cell) =>
+    g.allowed[idx(g, c.x, c.y)] === 1 && !(except && c.x === except.x && c.y === except.y);
   let best: Cell | null = null;
   for (const c of corners) {
     if (usable(c) && (!best || score(c) > score(best))) {
@@ -342,7 +380,15 @@ function farthestFrom(g: Game, px: number, py: number, except: Cell | null): Cel
 }
 
 /** Jogo na tela inicial. O labirinto só é gerado em `startMatch` (a janela ainda vai crescer). */
-export function createGame(width: number, height: number, her: Box, hud: Box, rows: number = RULES.rows.start, avoid: Box[] = []): Game {
+export function createGame(
+  width: number,
+  height: number,
+  her: Box,
+  hud: Box,
+  rows: number = RULES.rows.start,
+  avoid: Box[] = [],
+  tuning: AgeTuning = NO_TUNING,
+): Game {
   return {
     phase: 'start',
     resume: 'playing',
@@ -375,6 +421,7 @@ export function createGame(width: number, height: number, her: Box, hud: Box, ro
     shortest: 0,
     keyAt: Infinity,
     lockedAt: Infinity,
+    tuning,
     events: [],
   };
 }
@@ -383,7 +430,14 @@ export function createGame(width: number, height: number, her: Box, hud: Box, ro
  * A janela (ou ela) mudou. Antes da partida só guarda; no meio de uma, mantém o
  * labirinto e só reajusta a célula para a grade caber na tela nova.
  */
-export function resizeGame(g: Game, width: number, height: number, her: Box, hud: Box, avoid: Box[] = g.avoid) {
+export function resizeGame(
+  g: Game,
+  width: number,
+  height: number,
+  her: Box,
+  hud: Box,
+  avoid: Box[] = g.avoid,
+) {
   g.width = width;
   g.height = height;
   g.her = her;
@@ -499,7 +553,7 @@ function move(g: Game, d: Dir): boolean {
 export function nudge(g: Game, d: Dir) {
   g.lastDir = d;
   if (g.phase === 'playing' && move(g, d)) {
-    g.stepWait = RULES.stepTime;
+    g.stepWait = stepTimeFor(g.tuning);
   }
 }
 
@@ -526,7 +580,7 @@ export function step(g: Game, input: Input, dt: number) {
     return;
   }
   // efeitos: o deslize termina e os brilhos envelhecem, também depois da vitória
-  g.player.slide += dt / RULES.slideTime;
+  g.player.slide += dt / slideTimeFor(g.tuning);
   g.keyAt += dt;
   g.lockedAt += dt;
   if (g.phase === 'countdown') {
@@ -542,8 +596,9 @@ export function step(g: Game, input: Input, dt: number) {
     return;
   }
   g.time += dt;
-  if (RULES.timeLimit > 0 && g.time >= RULES.timeLimit) {
-    g.time = RULES.timeLimit;
+  const limit = timeLimitFor(g.tuning);
+  if (limit > 0 && g.time >= limit) {
+    g.time = limit;
     g.phase = 'over';
     g.events.push({ kind: 'over' });
     return;
@@ -569,5 +624,5 @@ export function step(g: Game, input: Input, dt: number) {
   }
   // a sobra do quadro passa para o próximo passo (ritmo certo a qualquer fps); parado na
   // parede, a próxima tecla anda na hora
-  g.stepWait = moved ? g.stepWait + RULES.stepTime : 0;
+  g.stepWait = moved ? g.stepWait + stepTimeFor(g.tuning) : 0;
 }

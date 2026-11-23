@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 
+import { ageTuning } from '../shared/age';
 import { arenaLayout } from '../shared/layout';
 import {
   Box,
@@ -18,8 +19,11 @@ import {
   nextRows,
   nudge,
   RULES,
+  slideTimeFor,
   startMatch,
   step,
+  stepTimeFor,
+  timeLimitFor,
   togglePause,
   touchCorners,
 } from './engine';
@@ -30,9 +34,24 @@ const NAMES = ['up', 'right', 'down', 'left'] as const;
 
 // As telas do roteiro: 1920×1050 com ela à direita e à esquerda, e 1440×900.
 type Screen = { name: string; width: number; height: number; her: Box };
-const RIGHT: Screen = { name: '1920×1050 à direita', width: 1920, height: 1050, her: { x: 1540, y: 525, width: 360, height: 525 } };
-const LEFT: Screen = { name: '1920×1050 à esquerda', width: 1920, height: 1050, her: { x: 20, y: 525, width: 360, height: 525 } };
-const SMALL: Screen = { name: '1440×900', width: 1440, height: 900, her: { x: 1060, y: 375, width: 360, height: 525 } };
+const RIGHT: Screen = {
+  name: '1920×1050 à direita',
+  width: 1920,
+  height: 1050,
+  her: { x: 1540, y: 525, width: 360, height: 525 },
+};
+const LEFT: Screen = {
+  name: '1920×1050 à esquerda',
+  width: 1920,
+  height: 1050,
+  her: { x: 20, y: 525, width: 360, height: 525 },
+};
+const SMALL: Screen = {
+  name: '1440×900',
+  width: 1440,
+  height: 900,
+  her: { x: 1060, y: 375, width: 360, height: 525 },
+};
 const SCREENS = [RIGHT, LEFT, SMALL];
 
 function only(d: Dir): Input {
@@ -136,10 +155,19 @@ describe('Labirinto Cronometrado', () => {
       for (const rows of [RULES.rows.start, 15, RULES.rows.max]) {
         const g = match(1, rows, screen);
         assert.equal(g.rows, rows);
-        assert.ok(g.rows * g.cell <= g.height + 1e-6 && g.rows * g.cell >= g.height - 2 * RULES.edge - 1e-6, 'altura');
-        assert.ok(g.cols * g.cell <= g.width + 1e-6 && g.cols * g.cell > g.width - 2 * RULES.edge - g.cell, `${screen.name}: largura`);
+        assert.ok(
+          g.rows * g.cell <= g.height + 1e-6 && g.rows * g.cell >= g.height - 2 * RULES.edge - 1e-6,
+          'altura',
+        );
+        assert.ok(
+          g.cols * g.cell <= g.width + 1e-6 && g.cols * g.cell > g.width - 2 * RULES.edge - g.cell,
+          `${screen.name}: largura`,
+        );
         // ela e o placar tiram um pedaço, mas o labirinto fica com a maior parte da tela
-        assert.ok(g.cells > g.cols * g.rows * 0.6, `${screen.name}: só ${g.cells} de ${g.cols * g.rows} células`);
+        assert.ok(
+          g.cells > g.cols * g.rows * 0.6,
+          `${screen.name}: só ${g.cells} de ${g.cols * g.rows} células`,
+        );
       }
     }
   });
@@ -184,12 +212,20 @@ describe('Labirinto Cronometrado', () => {
       for (const rows of [9, 17, 25]) {
         const g = match(3, rows, screen);
         const pad = RULES.herPad * g.cell - 1e-6;
-        const zone = { x: g.her.x - pad, y: g.her.y - pad, width: g.her.width + 2 * pad, height: g.her.height + 2 * pad };
+        const zone = {
+          x: g.her.x - pad,
+          y: g.her.y - pad,
+          width: g.her.width + 2 * pad,
+          height: g.her.height + 2 * pad,
+        };
         for (let y = 0; y < rows; y++) {
           for (let x = 0; x < g.cols; x++) {
             if (g.allowed[idx(g, x, y)]) {
               assert.ok(!overlaps(cellBox(g, x, y), zone), `${screen.name}: célula (${x}, ${y}) atrás dela`);
-              assert.ok(!overlaps(cellBox(g, x, y), g.hud), `${screen.name}: célula (${x}, ${y}) sob o placar`);
+              assert.ok(
+                !overlaps(cellBox(g, x, y), g.hud),
+                `${screen.name}: célula (${x}, ${y}) sob o placar`,
+              );
             }
           }
         }
@@ -216,7 +252,10 @@ describe('Labirinto Cronometrado', () => {
         const dist = distances(g.open, g.cols, g.rows, g.entry);
         const keyD = dist[idx(g, g.key.x, g.key.y)];
         const exitI = idx(g, g.exit.x, g.exit.y);
-        assert.ok(dist.every((d, i) => i === exitI || d <= keyD), 'há célula mais longe que a chave');
+        assert.ok(
+          dist.every((d, i) => i === exitI || d <= keyD),
+          'há célula mais longe que a chave',
+        );
         assert.ok(keyD >= g.cols + g.rows - 3, `chave a só ${keyD} passos`);
       }
     }
@@ -282,11 +321,18 @@ describe('Labirinto Cronometrado', () => {
 
   it('jogável nas três telas: segurando as teclas do caminho, chega na chave e na saída pelo menor caminho', () => {
     for (const screen of SCREENS) {
-      for (const [seed, rows] of [[1, 9], [77, 15], [2024, 25]]) {
+      for (const [seed, rows] of [
+        [1, 9],
+        [77, 15],
+        [2024, 25],
+      ]) {
         const g = match(seed, rows, screen);
         const events = [...walk(g, g.key), ...walk(g, g.exit)];
         assert.equal(g.phase, 'won', `${screen.name}, semente ${seed}, ${rows} linhas: não terminou`);
-        assert.deepEqual(events.filter((e) => e === 'key' || e === 'win'), ['key', 'win']);
+        assert.deepEqual(
+          events.filter((e) => e === 'key' || e === 'win'),
+          ['key', 'win'],
+        );
         assert.equal(g.moves, g.shortest);
         // perto de um passo por stepTime (as esquinas andam na hora)
         assert.ok(g.time > 0 && g.time <= g.shortest * RULES.stepTime + 0.1, `tempo ${g.time}`);
@@ -363,10 +409,14 @@ describe('Labirinto Cronometrado nas telas do portal', () => {
     const { LANDSCAPE_SCREENS } = await import('../shared/screens');
     for (const s of LANDSCAPE_SCREENS) {
       const l = arenaLayout(s.width, s.height, s.her);
-      // botões do tamanho máximo e a área reduzida como no celular deitado (o pior caso)
+      // a cruz direcional do tamanho máximo e a área reduzida como no celular deitado (o pior caso)
       const buttons = touchCorners(s.width, s.height, 390 / 640).map((b) => ({ ...b, x: b.x - l.arena.x }));
       for (const avoid of [[], buttons]) {
-        for (const [seed, rows] of [[1, 9], [77, 15], [2024, 25]]) {
+        for (const [seed, rows] of [
+          [1, 9],
+          [77, 15],
+          [2024, 25],
+        ]) {
           const g = createGame(l.arena.width, l.arena.height, l.her, l.hudBox, RULES.rows.start, avoid);
           startMatch(g, seed, rows);
           run(g, RULES.countdown + 0.1);
@@ -376,20 +426,76 @@ describe('Labirinto Cronometrado nas telas do portal', () => {
           for (let y = 0; y < g.rows; y++) {
             for (let x = 0; x < g.cols; x++) {
               if (g.allowed[idx(g, x, y)]) {
-                assert.ok(!avoid.some((b) => overlaps(cellBox(g, x, y), b)), `${where}: célula (${x}, ${y}) sob um botão`);
+                assert.ok(
+                  !avoid.some((b) => overlaps(cellBox(g, x, y), b)),
+                  `${where}: célula (${x}, ${y}) sob um botão`,
+                );
               }
             }
           }
-          // a entrada continua do lado oposto ao dela (acima dos botões) e a porta em cima, do lado dela
+          // a entrada continua do lado oposto ao dela, embaixo (ou logo acima da cruz direcional), e a porta em cima, do lado dela
           assert.equal(g.entry.x, 0, `${where}: entrada em ${JSON.stringify(g.entry)}`);
-          assert.ok(g.entry.y >= g.rows / 2, `${where}: entrada em ${JSON.stringify(g.entry)}`);
+          const aboveButtons = Array.from(
+            { length: g.rows - 1 - g.entry.y },
+            (_, k) => g.entry.y + 1 + k,
+          ).every((y) => !g.allowed[idx(g, 0, y)]);
+          assert.ok(
+            g.entry.y >= g.rows / 2 || aboveButtons,
+            `${where}: entrada em ${JSON.stringify(g.entry)}`,
+          );
           assert.deepEqual(g.exit, { x: g.cols - 1, y: 0 }, where);
           const events = [...walk(g, g.key), ...walk(g, g.exit)];
           assert.equal(g.phase, 'won', `${where}: não terminou`);
-          assert.deepEqual(events.filter((e) => e === 'key' || e === 'win'), ['key', 'win']);
+          assert.deepEqual(
+            events.filter((e) => e === 'key' || e === 'win'),
+            ['key', 'win'],
+          );
           assert.equal(g.moves, g.shortest);
         }
       }
     }
+  });
+});
+
+describe('Labirinto Cronometrado pela idade', () => {
+  it('aos 4 anos o marcador anda mais devagar com a tecla segurada; sem idade, como sempre', () => {
+    assert.equal(stepTimeFor(), RULES.stepTime);
+    assert.equal(slideTimeFor(), RULES.slideTime);
+    assert.equal(timeLimitFor(), RULES.timeLimit);
+    const four = ageTuning(4);
+    assert.ok(stepTimeFor(four) >= RULES.stepTime * 1.5);
+    assert.ok(slideTimeFor(four) < stepTimeFor(four), 'o deslize termina antes do próximo passo');
+    assert.ok(stepTimeFor(ageTuning(6)) > RULES.stepTime && stepTimeFor(ageTuning(6)) < stepTimeFor(four));
+    assert.equal(stepTimeFor(ageTuning(9)), RULES.stepTime);
+    // segurando a mesma tecla pelo mesmo tempo num corredor, quem tem 4 anos dá menos passos
+    const l = arenaLayout(RIGHT.width, RIGHT.height, RIGHT.her);
+    let compared = false;
+    for (let seed = 1; seed <= 40 && !compared; seed++) {
+      const [adult, kid] = [undefined, four].map((tuning) => {
+        const g = createGame(l.arena.width, l.arena.height, l.her, l.hudBox, RULES.rows.start, [], tuning);
+        startMatch(g, seed);
+        run(g, RULES.countdown + 0.1);
+        return g;
+      });
+      assert.deepEqual(kid.tuning, four, 'a partida guarda o ajuste');
+      const p = adult.player;
+      const d = ([0, 1, 2, 3] as Dir[]).find(
+        (d) =>
+          canMove(adult, p.x, p.y, d) &&
+          canMove(adult, p.x + DX[d], p.y + DY[d], d) &&
+          canMove(adult, p.x + 2 * DX[d], p.y + 2 * DY[d], d),
+      );
+      if (d === undefined) {
+        continue;
+      }
+      for (const g of [adult, kid]) {
+        nudge(g, d);
+        run(g, RULES.stepTime * 2 + 0.03, only(d));
+      }
+      assert.equal(adult.moves, 3);
+      assert.ok(kid.moves < adult.moves, `${kid.moves} passos aos 4 anos`);
+      compared = true;
+    }
+    assert.ok(compared, 'nenhum corredor reto de 3 células na entrada');
   });
 });

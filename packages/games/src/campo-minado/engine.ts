@@ -19,6 +19,7 @@
 // as minas que cairiam na área segura mudam de lugar.
 import type { Box } from '../shared/layout';
 import { mulberry32 } from '../shared/random';
+import { touchZones } from '../shared/screens';
 
 export type Phase = 'start' | 'playing' | 'paused' | 'over';
 
@@ -119,27 +120,24 @@ export type Game = Grid & {
 };
 
 /**
- * Botões do portal por cima do jogo, em pixels da tela (não mudam com a escala): a barra
- * de cima à direita (pausa, som, tela cheia, sair) e, no toque, o botão 🚩 embaixo à direita.
+ * Cantos que os controles do portal cobrem (`touchZones`: a barra de cima à direita e, no
+ * toque, o botão 🚩 embaixo à direita), em coordenadas da arena (a arena começa em
+ * `arenaX` da janela de `width`×`height` px do jogo, mostrada com a escala `scale`): a
+ * grade não passa por baixo deles, senão o toque iria para o botão e não para a casa.
  */
-export const PORTAL_BUTTONS = { bar: { width: 10 + 4 * 46 + 3 * 8 + 8, height: 10 + 46 + 8 }, touch: 14 + 76 + 10 };
-
-/**
- * Cantos que esses botões cobrem, em coordenadas da arena (a arena começa em `arenaX` da
- * janela de `width`×`height` px do jogo, mostrada com a escala `scale`): a grade não passa
- * por baixo deles, senão o toque iria para o botão e não para a casa.
- */
-export function portalHoles(width: number, height: number, arenaX: number, scale: number, touch: boolean): Box[] {
-  const k = 1 / (scale || 1);
-  const { bar, touch: t } = PORTAL_BUTTONS;
-  const holes: Box[] = [{ x: width - bar.width * k - arenaX, y: 0, width: bar.width * k, height: bar.height * k }];
-  if (touch) {
-    holes.push({ x: width - t * k - arenaX, y: height - t * k, width: t * k, height: t * k });
-  }
-  return holes;
+export function portalHoles(
+  width: number,
+  height: number,
+  arenaX: number,
+  scale: number,
+  touch: boolean,
+): Box[] {
+  const z = touchZones(width, height, scale, { left: 0, right: 1, at: { x: arenaX, y: 0 } });
+  return touch ? [z.bar, z.right!] : [z.bar];
 }
 
-const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+const overlaps = (a: Box, b: Box) =>
+  a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 
 /** Minas de um campo com `cells` células: sempre sobra lugar fora da área segura. */
 export function mineCount(cells: number, size: SizeId): number {
@@ -190,7 +188,12 @@ export function neighbours(g: Pick<Grid, 'cols' | 'rows' | 'exists'>, i: number)
 
 /** Caixa da célula em coordenadas da arena. */
 export function cellBox(g: Grid, i: number): Box {
-  return { x: g.ox + (i % g.cols) * g.cell, y: g.oy + Math.floor(i / g.cols) * g.cell, width: g.cell, height: g.cell };
+  return {
+    x: g.ox + (i % g.cols) * g.cell,
+    y: g.oy + Math.floor(i / g.cols) * g.cell,
+    width: g.cell,
+    height: g.cell,
+  };
 }
 
 /** A célula que existe nesse ponto da arena, ou -1. */
@@ -244,7 +247,13 @@ function buildField(g: Game) {
   }
 }
 
-export function createGame(width: number, height: number, body: Box, hud: Box | Box[], size: SizeId = 'pequeno'): Game {
+export function createGame(
+  width: number,
+  height: number,
+  body: Box,
+  hud: Box | Box[],
+  size: SizeId = 'pequeno',
+): Game {
   const g = {
     phase: 'start',
     size,
@@ -343,7 +352,7 @@ function explode(g: Game, i: number) {
   const cy = Math.floor(i / g.cols);
   for (let m = 0; m < g.mine.length; m++) {
     if (g.mine[m]) {
-      const d = Math.max(Math.abs(m % g.cols - cx), Math.abs(Math.floor(m / g.cols) - cy));
+      const d = Math.max(Math.abs((m % g.cols) - cx), Math.abs(Math.floor(m / g.cols) - cy));
       g.reveal[m] = g.clock + Math.min(RULES.mineWaveMax, d * RULES.mineWaveStep);
     }
   }
@@ -376,7 +385,10 @@ function flood(g: Game, from: number[]) {
     return;
   }
   g.opened += count;
-  g.events.push({ kind: count >= RULES.hugeOpen ? 'hugeOpen' : count >= RULES.bigOpen ? 'bigOpen' : 'open', count });
+  g.events.push({
+    kind: count >= RULES.hugeOpen ? 'hugeOpen' : count >= RULES.bigOpen ? 'bigOpen' : 'open',
+    count,
+  });
   if (g.opened >= g.cells - g.mines) {
     // as minas que sobraram ficam marcadas, e o contador termina em zero
     for (let i = 0; i < g.mine.length; i++) {

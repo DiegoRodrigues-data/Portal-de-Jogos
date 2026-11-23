@@ -9,6 +9,7 @@
 // em fila, nunca fora de ordem, e formam uma cadeia de pontos: cada item que se pega cai
 // a no máximo `hopLimit(dt)` do anterior, calculado com a própria física da cesta. A
 // bomba não anda na cadeia (ficar parado é uma resposta certa) e cai longe do último ponto.
+import { type AgeTuning, NO_TUNING } from '../shared/age';
 import type { Box } from '../shared/layout';
 
 export type Phase = 'start' | 'playing' | 'paused' | 'over';
@@ -133,7 +134,15 @@ export type Item = {
   spin: number;
 };
 
-export type Spark = { x: number; y: number; vx: number; vy: number; ttl: number; life: number; kind: ItemKind };
+export type Spark = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  ttl: number;
+  life: number;
+  kind: ItemKind;
+};
 export type Pop = { x: number; y: number; value: number; ttl: number };
 
 /** Próximo arremesso, já sorteado. */
@@ -204,6 +213,8 @@ export type Game = {
   pops: Pop[];
   flash: number;
   hurt: number;
+  /** Ajuste pela idade de quem joga (shared/age): para os menores, os itens caem mais devagar e mais espaçados. */
+  tuning: AgeTuning;
   events: EngineEvent[];
 };
 
@@ -221,13 +232,31 @@ export function reachIn(t: number): number {
 
 /** Maior distância entre dois pontos da cadeia que chegam com `dt` segundos de diferença. */
 export function hopLimit(dt: number): number {
-  return RULES.reachSafety * reachIn(dt - RULES.reaction) + (RULES.basketHalf + RULES.catchPad) * RULES.catchMargin;
+  return (
+    RULES.reachSafety * reachIn(dt - RULES.reaction) + (RULES.basketHalf + RULES.catchPad) * RULES.catchMargin
+  );
 }
 
-export const gapFor = (level: number) => Math.max(RULES.gapMin, RULES.gapStart * Math.pow(RULES.gapDecay, level - 1));
+/**
+ * Segundos entre duas chegadas à cesta no nível; `tuning.time` espaça mais para os menores
+ * (a cadeia de pontos usa a mesma física da cesta, então segue alcançável: há mais tempo).
+ */
+export const gapFor = (level: number, tuning: AgeTuning = NO_TUNING) =>
+  Math.max(RULES.gapMin, RULES.gapStart * Math.pow(RULES.gapDecay, level - 1)) * tuning.time;
 
-export function gravityFor(level: number, kind: ItemKind, height: number): number {
-  const base = RULES.gravityShare * height * Math.min(RULES.gravityCap, 1 + RULES.gravityPerLevel * (level - 1));
+/** Gravidade de um item; com `tuning.pace` < 1 o arco é o mesmo, mais lento (o voo dura 1/pace). */
+export function gravityFor(
+  level: number,
+  kind: ItemKind,
+  height: number,
+  tuning: AgeTuning = NO_TUNING,
+): number {
+  const base =
+    RULES.gravityShare *
+    height *
+    Math.min(RULES.gravityCap, 1 + RULES.gravityPerLevel * (level - 1)) *
+    tuning.pace *
+    tuning.pace;
   return base * (kind === 'star' ? RULES.starGravity : kind === 'heart' ? RULES.heartGravity : 1);
 }
 
@@ -240,7 +269,8 @@ export function capLevel(): number {
   return level;
 }
 
-export const multiplier = (combo: number) => Math.min(RULES.comboMax, 1 + Math.floor(combo / RULES.comboStep));
+export const multiplier = (combo: number) =>
+  Math.min(RULES.comboMax, 1 + Math.floor(combo / RULES.comboStep));
 export const bombClearance = () => RULES.bombClear * RULES.basketHalf * 2;
 
 function layoutField(g: Game) {
@@ -274,12 +304,55 @@ export function ballistics(g: Game, gravity: number, lift: number) {
   return { vy, flight };
 }
 
-export function createGame(width: number, height: number, her: Box, hud: Box): Game {
+export function createGame(
+  width: number,
+  height: number,
+  her: Box,
+  hud: Box,
+  tuning: AgeTuning = NO_TUNING,
+): Game {
   const g: Game = {
-    phase: 'start', width, height, her, hud, herRight: true, laneMin: 0, laneMax: 0, itemMin: 0, itemMax: 0, handX: 0, handY: 0,
-    catchY: 0, floorY: 0, apexFloor: 0, basketX: 0, basketV: 0, items: [], nextId: 1, plan: null, lastX: 0, lastLand: 0, throws: 0,
-    sinceHeart: 0, bombRun: 0, breath: 0, nextGesture: 0, lives: RULES.lives, level: 1, score: 0, caught: 0, levelCaught: 0,
-    combo: 0, bestCombo: 0, time: 0, sparks: [], pops: [], flash: 0, hurt: 0, events: [],
+    phase: 'start',
+    width,
+    height,
+    her,
+    hud,
+    herRight: true,
+    laneMin: 0,
+    laneMax: 0,
+    itemMin: 0,
+    itemMax: 0,
+    handX: 0,
+    handY: 0,
+    catchY: 0,
+    floorY: 0,
+    apexFloor: 0,
+    basketX: 0,
+    basketV: 0,
+    items: [],
+    nextId: 1,
+    plan: null,
+    lastX: 0,
+    lastLand: 0,
+    throws: 0,
+    sinceHeart: 0,
+    bombRun: 0,
+    breath: 0,
+    nextGesture: 0,
+    lives: RULES.lives,
+    level: 1,
+    score: 0,
+    caught: 0,
+    levelCaught: 0,
+    combo: 0,
+    bestCombo: 0,
+    time: 0,
+    sparks: [],
+    pops: [],
+    flash: 0,
+    hurt: 0,
+    tuning,
+    events: [],
   };
   layoutField(g);
   g.basketX = (g.laneMin + g.laneMax) / 2;
@@ -300,8 +373,29 @@ export function resizeGame(g: Game, width: number, height: number, her: Box, hud
 
 export function startMatch(g: Game, rng: () => number = Math.random) {
   Object.assign(g, {
-    phase: 'playing', basketX: (g.laneMin + g.laneMax) / 2, basketV: 0, items: [], nextId: 1, throws: 0, sinceHeart: RULES.heartEvery, bombRun: 0, breath: 0,
-    nextGesture: 0, lives: RULES.lives, level: 1, score: 0, caught: 0, levelCaught: 0, combo: 0, bestCombo: 0, time: 0, sparks: [], pops: [], flash: 0, hurt: 0, events: [{ kind: 'start' }],
+    phase: 'playing',
+    basketX: (g.laneMin + g.laneMax) / 2,
+    basketV: 0,
+    items: [],
+    nextId: 1,
+    throws: 0,
+    sinceHeart: RULES.heartEvery,
+    bombRun: 0,
+    breath: 0,
+    nextGesture: 0,
+    lives: RULES.lives,
+    level: 1,
+    score: 0,
+    caught: 0,
+    levelCaught: 0,
+    combo: 0,
+    bestCombo: 0,
+    time: 0,
+    sparks: [],
+    pops: [],
+    flash: 0,
+    hurt: 0,
+    events: [{ kind: 'start' }],
   });
   g.lastX = g.basketX;
   g.lastLand = 0;
@@ -334,11 +428,11 @@ function pickKind(g: Game, rng: () => number): ItemKind {
 /** Sorteia o próximo item e decide quando ele sai, para chegar depois do anterior. */
 function planNext(g: Game, rng: () => number, wait = 0) {
   const kind = pickKind(g, rng);
-  const gravity = gravityFor(g.level, kind, g.height);
+  const gravity = gravityFor(g.level, kind, g.height, g.tuning);
   const jitter = 1 + (rng() * 2 - 1) * RULES.liftJitter;
   const lift = RULES.liftShare * g.height * jitter * (kind === 'star' ? RULES.starLift : 1);
   const { flight } = ballistics(g, gravity, lift);
-  const gap = gapFor(g.level) * (1 + (rng() * 2 - 1) * RULES.gapJitter) + g.breath;
+  const gap = gapFor(g.level, g.tuning) * (1 + (rng() * 2 - 1) * RULES.gapJitter) + g.breath;
   g.breath = 0;
   const landAt = Math.max(g.lastLand + gap, g.time + wait + flight);
   g.plan = { kind, gravity, lift, throwAt: landAt - flight };
@@ -396,7 +490,17 @@ function throwItem(g: Game, rng: () => number) {
   g.sinceHeart = kind === 'heart' ? 0 : g.sinceHeart + 1;
   g.throws += 1;
   g.items.push({
-    id: g.nextId++, kind, x: g.handX, y: g.handY, vx: (tx - g.handX) / flight, vy, gravity: plan.gravity, tx, landAt, passed: false, born: g.time,
+    id: g.nextId++,
+    kind,
+    x: g.handX,
+    y: g.handY,
+    vx: (tx - g.handX) / flight,
+    vy,
+    gravity: plan.gravity,
+    tx,
+    landAt,
+    passed: false,
+    born: g.time,
     spin: (rng() < 0.5 ? -1 : 1) * (1.5 + rng() * 2.5),
   });
   g.events.push({ kind: 'throw', item: kind });
@@ -453,7 +557,15 @@ function burst(g: Game, x: number, y: number, kind: ItemKind, count: number, rng
   for (let i = 0; i < count; i++) {
     const a = rng() * Math.PI * 2;
     const speed = 90 + rng() * 240;
-    g.sparks.push({ x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed - 60, ttl: RULES.sparkLife, life: RULES.sparkLife, kind });
+    g.sparks.push({
+      x,
+      y,
+      vx: Math.cos(a) * speed,
+      vy: Math.sin(a) * speed - 60,
+      ttl: RULES.sparkLife,
+      life: RULES.sparkLife,
+      kind,
+    });
   }
 }
 
@@ -472,7 +584,8 @@ function catchGood(g: Game, it: Item, x: number, rng: () => number) {
   g.bestCombo = Math.max(g.bestCombo, g.combo);
   g.caught += 1;
   g.levelCaught += 1;
-  let base = it.kind === 'star' ? RULES.starPoints : it.kind === 'heart' ? RULES.heartPoints : RULES.giftPoints;
+  let base =
+    it.kind === 'star' ? RULES.starPoints : it.kind === 'heart' ? RULES.heartPoints : RULES.giftPoints;
   if (it.kind === 'heart') {
     if (g.lives < RULES.maxLives) {
       g.lives += 1;

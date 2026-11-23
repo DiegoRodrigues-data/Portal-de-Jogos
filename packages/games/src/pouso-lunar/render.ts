@@ -4,7 +4,21 @@
 // quando não; fagulhas laranja na queda. Tela inteira, sem moldura: o relevo
 // translúcido atravessa o pé da área de trabalho e ela fica de pé no platô dela (o
 // canvas fica atrás dela, então o trecho debaixo dela não aparece).
-import { COLORS, drawBackdrop, drawBanner, drawHudAt, drawPlayerHalo, drawSparks, HUD_FONT, HudLine, outlined, PLAYER, playerStroke, Star, text } from '../shared/draw';
+import {
+  COLORS,
+  drawBackdrop,
+  drawBanner,
+  drawHudAt,
+  drawPlayerHalo,
+  drawSparks,
+  HUD_FONT,
+  HudLine,
+  outlined,
+  PLAYER,
+  playerStroke,
+  Star,
+  text,
+} from '../shared/draw';
 import type { ArenaLayout } from '../shared/layout';
 import { formatTime } from '../shared/random';
 import type { CommonText } from '../shared/text';
@@ -148,12 +162,23 @@ function hudLines(g: Game, o: DrawOptions): HudLine[] {
   const bars = Math.round(fuel * 10);
   const lines: HudLine[] = [
     [`${common.hud.time} ${formatTime(g.time)}`],
-    [`${common.hud.level} ${g.level} · ${t.hud.platform} ${Math.round((g.terrain.pad.x1 - g.terrain.pad.x0) / g.ppm)} m`, COLORS.dim],
-    [`${r.vy >= 0 ? '↓' : '↑'} ${t.hud.vertical} ${Math.abs(r.vy).toFixed(1)} m/s (${t.hud.max} ${L.vy})`, color(ok.vy)],
-    [`${r.vx >= 0 ? '→' : '←'} ${t.hud.horizontal} ${Math.abs(r.vx).toFixed(1)} m/s (${t.hud.max} ${L.vx})`, color(ok.vx)],
+    [
+      `${common.hud.level} ${g.level} · ${t.hud.platform} ${Math.round((g.terrain.pad.x1 - g.terrain.pad.x0) / g.ppm)} m`,
+      COLORS.dim,
+    ],
+    [
+      `${r.vy >= 0 ? '↓' : '↑'} ${t.hud.vertical} ${Math.abs(r.vy).toFixed(1)} m/s (${t.hud.max} ${L.vy})`,
+      color(ok.vy),
+    ],
+    [
+      `${r.vx >= 0 ? '→' : '←'} ${t.hud.horizontal} ${Math.abs(r.vx).toFixed(1)} m/s (${t.hud.max} ${L.vx})`,
+      color(ok.vx),
+    ],
     [`${t.hud.tilt} ${Math.round(r.tilt)}° (${t.hud.max} ${L.tilt}°)`, color(ok.tilt)],
     [
-      g.fuel > 0 ? `${t.hud.fuel} ${Math.round(fuel * 100)}% ${'▮'.repeat(bars)}${'▯'.repeat(10 - bars)}` : t.hud.noFuel,
+      g.fuel > 0
+        ? `${t.hud.fuel} ${Math.round(fuel * 100)}% ${'▮'.repeat(bars)}${'▯'.repeat(10 - bars)}`
+        : t.hud.noFuel,
       fuel < 0.2 ? ALERT : COLORS.hud,
     ],
     [`${t.hud.altitude} ${Math.round(altitude(g))} m`, COLORS.dim],
@@ -191,6 +216,13 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, o: DrawOptions) {
   ctx.restore();
   drawHudAt(ctx, hud.x, hud.y, hud.align, hudLines(g, o));
   if (g.phase === 'playing') {
-    drawBanner(ctx, g.level > 1 ? `${o.common.hud.level} ${g.level}` : o.t.hud.banner, o.width, o.height, o.herX, g.time);
+    drawBanner(
+      ctx,
+      g.level > 1 ? `${o.common.hud.level} ${g.level}` : o.t.hud.banner,
+      o.width,
+      o.height,
+      o.herX,
+      g.time,
+    );
   }
 }

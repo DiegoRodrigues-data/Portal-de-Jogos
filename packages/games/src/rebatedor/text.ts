@@ -11,7 +11,14 @@ export type RebatedorText = {
   /** "12 blocos · melhor sequência x4". */
   stats: (broken: number, chain: number) => string;
   /** Placar e avisos desenhados no canvas (maiúsculas). */
-  hud: { stage: string; bricks: string; chain: string; launchHint: string; launchTouch: string; cleared: string };
+  hud: {
+    stage: string;
+    bricks: string;
+    chain: string;
+    launchHint: string;
+    launchTouch: string;
+    cleared: string;
+  };
 };
 
 export const TEXT: Localized<RebatedorText> = {
@@ -23,7 +30,14 @@ export const TEXT: Localized<RebatedorText> = {
     noRecord: 'Ainda sem recorde.',
     reached: (level) => `Chegou à fase ${level}`,
     stats: (broken, chain) => `${broken} ${broken === 1 ? 'bloco' : 'blocos'} · melhor sequência x${chain}`,
-    hud: { stage: 'FASE', bricks: 'BLOCOS', chain: 'SEQUÊNCIA', launchHint: 'ESPAÇO lança', launchTouch: 'TOQUE para lançar', cleared: 'FASE LIMPA' },
+    hud: {
+      stage: 'FASE',
+      bricks: 'BLOCOS',
+      chain: 'SEQUÊNCIA',
+      launchHint: 'ESPAÇO lança',
+      launchTouch: 'TOQUE para lançar',
+      cleared: 'FASE LIMPA',
+    },
   },
   en: {
     name: 'Rebounder',
@@ -33,7 +47,14 @@ export const TEXT: Localized<RebatedorText> = {
     noRecord: 'No record yet.',
     reached: (level) => `Reached stage ${level}`,
     stats: (broken, chain) => `${broken} ${broken === 1 ? 'brick' : 'bricks'} · best streak x${chain}`,
-    hud: { stage: 'STAGE', bricks: 'BRICKS', chain: 'STREAK', launchHint: 'SPACE launches', launchTouch: 'TAP to launch', cleared: 'STAGE CLEAR' },
+    hud: {
+      stage: 'STAGE',
+      bricks: 'BRICKS',
+      chain: 'STREAK',
+      launchHint: 'SPACE launches',
+      launchTouch: 'TAP to launch',
+      cleared: 'STAGE CLEAR',
+    },
   },
   es: {
     name: 'Rebotador',
@@ -43,6 +64,13 @@ export const TEXT: Localized<RebatedorText> = {
     noRecord: 'Todavía sin récord.',
     reached: (level) => `Llegaste a la fase ${level}`,
     stats: (broken, chain) => `${broken} ${broken === 1 ? 'bloque' : 'bloques'} · mejor racha x${chain}`,
-    hud: { stage: 'FASE', bricks: 'BLOQUES', chain: 'RACHA', launchHint: 'ESPACIO lanza', launchTouch: 'TOCA para lanzar', cleared: 'FASE SUPERADA' },
+    hud: {
+      stage: 'FASE',
+      bricks: 'BLOQUES',
+      chain: 'RACHA',
+      launchHint: 'ESPACIO lanza',
+      launchTouch: 'TOCA para lanzar',
+      cleared: 'FASE SUPERADA',
+    },
   },
 };

@@ -15,9 +15,21 @@ import { arenaLayout } from '../shared/layout';
 import { loadBest, saveBest, useFrameLoop, useGameKeys } from '../shared/loop';
 import { Sfx, useGameAudio } from '../shared/audio/useGameAudio';
 import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
+import { ageTuning } from '../shared/age';
 import { COMMON } from '../shared/text';
 import type { MiniGame, MiniGameProps } from '../types';
-import { createGame, EngineEvent, Game, Input, Phase, resizeGame, startMatch, step, steerTo, togglePause } from './engine';
+import {
+  createGame,
+  EngineEvent,
+  Game,
+  Input,
+  Phase,
+  resizeGame,
+  startMatch,
+  step,
+  steerTo,
+  togglePause,
+} from './engine';
 import { draw } from './render';
 import { TEXT } from './text';
 
@@ -39,19 +51,49 @@ const NO_INPUT: Input = { left: false, right: false, launch: false };
 type Result = { score: number; level: number; broken: number; bestChain: number; record: boolean };
 
 // efeitos sonoros dos eventos do motor (a música e as vinhetas vêm de useGameAudio)
-const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { launch: 'pulo', paddle: 'quique', bounceHer: 'quique', crack: 'racha', hit: 'estouro', combo: 'combo', lifeLost: 'perdeu' };
+const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = {
+  launch: 'pulo',
+  paddle: 'quique',
+  bounceHer: 'quique',
+  crack: 'racha',
+  hit: 'estouro',
+  combo: 'combo',
+  lifeLost: 'perdeu',
+};
 
-function Rebatedor({ width, height, character, characterName, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
+function Rebatedor({
+  width,
+  height,
+  character,
+  characterName,
+  onEvent,
+  onPhase,
+  onLook,
+  onExit,
+  age,
+}: MiniGameProps) {
   const lang = useLang();
   // no toque, o aviso do canvas fala em tocar, não na tecla
-  const t = useMemo(() => (isTouch() ? { ...TEXT[lang], hud: { ...TEXT[lang].hud, launchHint: TEXT[lang].hud.launchTouch } } : TEXT[lang]), [lang]);
+  const t = useMemo(
+    () =>
+      isTouch()
+        ? { ...TEXT[lang], hud: { ...TEXT[lang].hud, launchHint: TEXT[lang].hud.launchTouch } }
+        : TEXT[lang],
+    [lang],
+  );
   const common = COMMON[lang];
   const herX = character.x + character.width / 2;
   // a tela inteira é o jogo; ela no canto de baixo, o placar no canto de cima oposto
   const layout = useMemo(() => arenaLayout(width, height, character), [width, height, character]);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const game = useRef<Game | null>(null);
-  game.current ??= createGame(layout.arena.width, layout.arena.height, layout.her, layout.hudBox);
+  game.current ??= createGame(
+    layout.arena.width,
+    layout.arena.height,
+    layout.her,
+    layout.hudBox,
+    ageTuning(age),
+  );
   const input = useRef<Input>({ ...NO_INPUT });
   /** Dedo (ou mouse apertado) na tela: x na arena, para onde a raquete vai; encostar também lança. */
   const finger = useRef<number | null>(null);
@@ -59,7 +101,13 @@ function Rebatedor({ width, height, character, characterName, onEvent, onPhase, 
   const best = useRef(loadBest(BEST_KEY));
   const [phase, setPhase] = useState<Phase>('start');
   const audio = useGameAudio('corrida', phase, onEvent, SOUNDS);
-  const [result, setResult] = useState<Result>({ score: 0, level: 1, broken: 0, bestChain: 0, record: false });
+  const [result, setResult] = useState<Result>({
+    score: 0,
+    level: 1,
+    broken: 0,
+    bestChain: 0,
+    record: false,
+  });
 
   // a janela cresce depois de o jogo montar: a arena acompanha
   useEffect(() => {
@@ -76,11 +124,12 @@ function Rebatedor({ width, height, character, characterName, onEvent, onPhase, 
 
   const start = useCallback(() => {
     const g = game.current!;
+    g.tuning = ageTuning(age); // para os menores, bola mais lenta e raquete maior
     startMatch(g);
     input.current = { ...NO_INPUT };
     finger.current = null;
     setPhase(g.phase);
-  }, []);
+  }, [age]);
 
   // perder o foco (clicou noutro app) pausa
   useGameKeys(
@@ -92,7 +141,10 @@ function Rebatedor({ width, height, character, characterName, onEvent, onPhase, 
         onExit();
       } else if (code === 'KeyP') {
         togglePause(g);
-      } else if ((code === 'KeyR' && g.phase === 'over') || (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))) {
+      } else if (
+        (code === 'KeyR' && g.phase === 'over') ||
+        (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))
+      ) {
         start();
       }
     },
@@ -119,7 +171,11 @@ function Rebatedor({ width, height, character, characterName, onEvent, onPhase, 
           saveBest(BEST_KEY, g.score);
         }
         setResult({ score: g.score, level: g.level, broken: g.broken, bestChain: g.bestChain, record });
-        audio.onEvent(record ? 'record' : 'over', { mode: MODE, score: g.score, metrics: { level: g.level, broken: g.broken, bestChain: g.bestChain } });
+        audio.onEvent(record ? 'record' : 'over', {
+          mode: MODE,
+          score: g.score,
+          metrics: { level: g.level, broken: g.broken, bestChain: g.bestChain },
+        });
         break;
       }
       default:
@@ -167,7 +223,15 @@ function Rebatedor({ width, height, character, characterName, onEvent, onPhase, 
         }}
         onPointerUp={() => (finger.current = null)}
         onPointerCancel={() => (finger.current = null)}
-        style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'none' : 'default', touchAction: 'none' }}
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width,
+          height,
+          cursor: phase === 'playing' ? 'none' : 'default',
+          touchAction: 'none',
+        }}
       />
       {phase !== 'playing' && (
         <Panel width={width} herX={herX}>
@@ -184,7 +248,11 @@ function Rebatedor({ width, height, character, characterName, onEvent, onPhase, 
             <>
               <Text style={panel.title}>{common.paused}</Text>
               <Text style={panel.body}>{common.pausedHint}</Text>
-              <PanelButtons primary={common.resume} onPrimary={() => togglePause(game.current!)} onExit={onExit} />
+              <PanelButtons
+                primary={common.resume}
+                onPrimary={() => togglePause(game.current!)}
+                onExit={onExit}
+              />
             </>
           )}
           {phase === 'over' && (

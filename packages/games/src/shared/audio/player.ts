@@ -98,7 +98,9 @@ function getAudio(): Audio | null {
     return null;
   }
   try {
-    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const AC =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) {
       return null;
     }
@@ -199,7 +201,16 @@ function tone(a: Audio, bus: GainNode, n: Note, at: number) {
   track(osc, g, bus);
 }
 
-function noiseHit(a: Audio, bus: GainNode, at: number, dur: number, level: number, type: BiquadFilterType, freq: number, freqTo?: number) {
+function noiseHit(
+  a: Audio,
+  bus: GainNode,
+  at: number,
+  dur: number,
+  level: number,
+  type: BiquadFilterType,
+  freq: number,
+  freqTo?: number,
+) {
   const src = a.ctx.createBufferSource();
   src.buffer = a.noise;
   const filter = a.ctx.createBiquadFilter();
@@ -217,7 +228,16 @@ function noiseHit(a: Audio, bus: GainNode, at: number, dur: number, level: numbe
   track(src, g, bus);
 }
 
-function sweep(a: Audio, bus: GainNode, at: number, dur: number, level: number, wave: OscillatorType | number, from: number, to: number) {
+function sweep(
+  a: Audio,
+  bus: GainNode,
+  at: number,
+  dur: number,
+  level: number,
+  wave: OscillatorType | number,
+  from: number,
+  to: number,
+) {
   const osc = a.ctx.createOscillator();
   if (typeof wave === 'number') {
     osc.setPeriodicWave(pulse(a, wave));
@@ -287,7 +307,13 @@ function song(id: SongId): Song {
 /** O que o jogo quer tocar; `sync()` liga ou desliga o agendador conforme isso e o mudo. */
 let want: SongId | null = null;
 let pos = 0; // segundos dentro do loop, guardados na pausa
-let loop: { id: SongId; song: Song; start: number; next: number; timer: ReturnType<typeof setInterval> } | null = null;
+let loop: {
+  id: SongId;
+  song: Song;
+  start: number;
+  next: number;
+  timer: ReturnType<typeof setInterval>;
+} | null = null;
 
 function schedule() {
   const a = audio;
@@ -340,7 +366,13 @@ function sync() {
   }
   const start = a.ctx.currentTime + 0.05 - pos;
   const next = s.notes.findIndex((n) => n.t >= pos - 1e-6);
-  loop = { id: want!, song: s, start, next: next < 0 ? s.notes.length : next, timer: setInterval(schedule, TICK_MS) };
+  loop = {
+    id: want!,
+    song: s,
+    start,
+    next: next < 0 ? s.notes.length : next,
+    timer: setInterval(schedule, TICK_MS),
+  };
   schedule();
 }
 

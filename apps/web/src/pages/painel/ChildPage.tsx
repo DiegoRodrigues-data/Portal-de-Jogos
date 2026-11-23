@@ -1,12 +1,15 @@
 // Relatório de uma criança: pontos fortes, o que melhorar (com dicas), habilidades
 // comparadas com os colegas da mesma idade, jogos recomendados, atividade e partidas.
-import { GAME_BY_ID, SKILL_INFO, type ChildReportDto, type KidLoginResponse } from '@portal/shared';
-import { useQuery } from '@tanstack/react-query';
+import { GAME_BY_ID, SKILL_INFO, type ChildLearningDto, type ChildReportDto, type KidLoginResponse, type MasteryDto, type WeekDto } from '@portal/shared';
+import clsx from 'clsx';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ActivityColumns, SkillBars, StatTile, StatusBadge } from '../../components/charts';
 import { ErrorBox, PageHeader, Section, Segmented, Spinner } from '../../components/ui';
-import { api, get, post } from '../../lib/api';
+import { api, del, get, post, put } from '../../lib/api';
+import { useSession } from '../../lib/session';
+import { ConquestTimeline, ErrorList, FirstVisitGuide, Help, MasteryBySkill, MasteryLegend, PracticeCard, PrintButton, SentenceCard, WeekCard } from '../../components/learning';
 import { fmtDate, fmtDateTime, fmtMinutes, fmtValue, gameName } from '../../lib/format';
 import { useKid } from '../../lib/kid';
 import { PERIODS } from './Overview';
@@ -21,11 +24,22 @@ export function ChildPage() {
   const navigate = useNavigate();
   const signIn = useKid((s) => s.signIn);
   const q = useQuery({ queryKey: ['dash-child', id, days], queryFn: () => get<ChildReportDto>(`/dash/children/${id}?days=${days}`) });
+  const learning = useQuery({ queryKey: ['child-learning', id], queryFn: () => get<ChildLearningDto>(`/dash/children/${id}/learning`) });
+  const week = useQuery({ queryKey: ['child-week', id], queryFn: () => get<WeekDto>(`/dash/children/${id}/week`) });
+  const me = useSession((s) => s.me);
+  const qc = useQueryClient();
+  const [showAll, setShowAll] = useState(false);
   if (q.isLoading) return <Spinner />;
   if (q.error) return <ErrorBox error={q.error} />;
   const d = q.data!;
   const c = d.child;
   const byScore = Object.fromEntries(d.profile.map((p) => [p.skill, p]));
+  const role = me?.roles.includes('admin') ? 'gestor' : me?.memberships.find((m) => m.orgId === c.orgId)?.role;
+  const staff = role === 'gestor' || role === 'educador';
+  const feedback = async (objective: string, verdict: MasteryDto['feedback']) => {
+    await put(`/dash/children/${c.id}/mastery/${objective}`, { verdict });
+    void qc.invalidateQueries({ queryKey: ['child-learning', id] });
+  };
 
   const playHere = async (gameId?: string) => {
     if (!confirm(`Abrir os jogos neste aparelho como ${c.name}? As partidas vão para o relatório dela(e).`)) return;
@@ -51,12 +65,62 @@ export function ChildPage() {
         actions={
           <>
             <Segmented label="Período" value={days} options={PERIODS} onChange={setDays} />
-            <button className="btn-primary" onClick={() => void playHere()}>
+            <PrintButton label="Ficha para imprimir" />
+            <button className="btn-primary print:hidden" onClick={() => void playHere()}>
               <Gamepad2 size={18} /> Jogar neste aparelho
             </button>
           </>
         }
       />
+
+      <FirstVisitGuide />
+      {learning.data && (
+        <SentenceCard text={learning.data.sentence}>
+          {learning.data.next && (
+            <div className="mt-3">
+              <PracticeCard objective={learning.data.next} onPlay={(g) => void playHere(g)} />
+            </div>
+          )}
+        </SentenceCard>
+      )}
+
+      {week.data && (
+        <Section title="Resumo da semana" aside={<Help text="Os últimos 7 dias: dias em que brincou, o que subiu de degrau e uma coisa para praticar em casa." />}>
+          <WeekCard week={{ ...week.data, practice: null }} onPlay={(g) => void playHere(g)} />
+        </Section>
+      )}
+
+      {learning.data && (
+        <Section title="O que já sabe e o que vem a seguir" aside={<MasteryLegend />}>
+          <MasteryBySkill age={c.age} data={learning.data} staff={staff} onFeedback={feedback} />
+          {staff && <p className="mt-2 text-xs font-semibold text-muted">"Combina / sabe menos / sabe mais": diga se o degrau bate com o que você vê em sala — isso ajuda a acertar o cálculo.</p>}
+        </Section>
+      )}
+
+      {learning.data && (
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Section title="Conquistas">
+            <ConquestTimeline list={learning.data.timeline} />
+          </Section>
+          <Section title="Enganos que se repetem" aside={<Help text="Respostas erradas que revelam um engano específico (ex.: contar um objeto duas vezes), com uma dica de como ajudar." />}>
+            <ErrorList list={learning.data.errors} />
+            {learning.data.reflections.easy + learning.data.reflections.ok + learning.data.reflections.hard > 0 && (
+              <p className="mt-3 text-xs font-semibold text-muted">
+                No fim das partidas, {c.name} disse que foi fácil {learning.data.reflections.easy}×, mais ou menos {learning.data.reflections.ok}× e difícil {learning.data.reflections.hard}×.
+              </p>
+            )}
+          </Section>
+        </div>
+      )}
+
+      {staff && <Notes childId={c.id} />}
+      {(role === 'gestor' || !staff) && <DailyLimit childId={c.id} value={week.data?.dailyLimitMin ?? null} />}
+
+      <button className="btn-ghost self-start print:hidden" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}>
+        {showAll ? 'Esconder os dados completos' : 'Ver todos os dados (habilidades, jogos e partidas)'}
+      </button>
+      {showAll && (
+      <>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={<Gamepad2 size={16} />} label="Partidas" value={d.totals.sessions} hint={`em ${days} dias`} />
@@ -212,7 +276,10 @@ export function ChildPage() {
         </div>
       </Section>
 
-      <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-muted">
+      </>
+      )}
+
+      <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-muted print:hidden">
         <button className="btn-ghost !py-1.5 text-xs" onClick={() => void exportData()}>
           <Download size={14} /> Baixar dados (JSON)
         </button>
@@ -223,5 +290,70 @@ export function ChildPage() {
         )}
       </div>
     </div>
+  );
+}
+
+type Note = { id: string; text: string; authorName: string; mine: boolean; createdAt: string };
+
+/** Anotações da equipe da escola (a família não vê). */
+function Notes({ childId }: { childId: string }) {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ['notes', childId], queryFn: () => get<Note[]>(`/children/${childId}/notes`) });
+  const [text, setText] = useState('');
+  const add = async () => {
+    if (!text.trim()) return;
+    await post(`/children/${childId}/notes`, { text });
+    setText('');
+    void qc.invalidateQueries({ queryKey: ['notes', childId] });
+  };
+  const remove = async (id: string) => {
+    await del(`/notes/${id}`);
+    void qc.invalidateQueries({ queryKey: ['notes', childId] });
+  };
+  return (
+    <Section title="Anotações da escola" aside={<span className="text-xs font-bold text-muted">só a equipe vê</span>}>
+      <div className="flex gap-2 print:hidden">
+        <input className="input flex-1" value={text} maxLength={2000} placeholder="Ex.: conta nos dedos; precisa de apoio para ler o enunciado" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void add()} />
+        <button className="btn-primary" onClick={() => void add()} disabled={!text.trim()}>
+          Anotar
+        </button>
+      </div>
+      <ul className="mt-3 flex flex-col gap-2">
+        {(q.data ?? []).map((n) => (
+          <li key={n.id} className="rounded-xl border border-line p-3 text-sm">
+            <div className="font-semibold text-ink">{n.text}</div>
+            <div className="mt-1 flex items-center gap-2 text-xs text-muted">
+              {n.authorName} · {fmtDate(n.createdAt)}
+              {n.mine && (
+                <button className="ml-auto font-bold text-hot print:hidden" onClick={() => void remove(n.id)}>
+                  apagar
+                </button>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+/** Limite diário de jogo (aviso de pausa no aparelho). */
+function DailyLimit({ childId, value }: { childId: string; value: number | null }) {
+  const qc = useQueryClient();
+  const set = async (v: number | null) => {
+    await put(`/children/${childId}/limit`, { dailyLimitMin: v });
+    void qc.invalidateQueries({ queryKey: ['child-week', childId] });
+  };
+  return (
+    <Section title="Tempo de tela" aside={<Help text="Depois desse tempo no dia, o Guará sugere uma pausa (beber água, alongar). Não bloqueia: é um combinado." />}>
+      <div className="flex flex-wrap items-center gap-2 print:hidden">
+        <span className="text-sm font-semibold text-ink-2">Aviso de pausa depois de</span>
+        {[null, 20, 30, 45, 60].map((v) => (
+          <button key={String(v)} onClick={() => void set(v)} className={clsx('rounded-full px-3 py-1 text-sm font-bold', value === v ? 'bg-gold text-night' : 'bg-night-3 text-ink-2')}>
+            {v === null ? 'padrão (30 min)' : `${v} min`}
+          </button>
+        ))}
+      </div>
+    </Section>
   );
 }

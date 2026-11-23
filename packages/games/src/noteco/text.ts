@@ -31,7 +31,8 @@ export const TEXT: Localized<NotEcoText> = {
     noRecord: 'Ainda sem recorde.',
     progress: (time, reached, total) => `${time} · ${reached}/${total} letras`,
     finished: 'Chegou!',
-    collisions: (n, penalty) => (n === 0 ? 'Sem colisões.' : `${n} ${n === 1 ? 'colisão' : 'colisões'} · +${penalty} s de penalidade`),
+    collisions: (n, penalty) =>
+      n === 0 ? 'Sem colisões.' : `${n} ${n === 1 ? 'colisão' : 'colisões'} · +${penalty} s de penalidade`,
     newCourse: 'Novo percurso (Enter)',
     replayCourse: 'Repetir percurso (R)',
     go: 'VAI!',
@@ -46,7 +47,8 @@ export const TEXT: Localized<NotEcoText> = {
     noRecord: 'No record yet.',
     progress: (time, reached, total) => `${time} · ${reached}/${total} letters`,
     finished: 'Finished!',
-    collisions: (n, penalty) => (n === 0 ? 'No collisions.' : `${n} ${n === 1 ? 'collision' : 'collisions'} · +${penalty} s penalty`),
+    collisions: (n, penalty) =>
+      n === 0 ? 'No collisions.' : `${n} ${n === 1 ? 'collision' : 'collisions'} · +${penalty} s penalty`,
     newCourse: 'New course (Enter)',
     replayCourse: 'Same course (R)',
     go: 'GO!',
@@ -61,7 +63,10 @@ export const TEXT: Localized<NotEcoText> = {
     noRecord: 'Aún sin récord.',
     progress: (time, reached, total) => `${time} · ${reached}/${total} letras`,
     finished: '¡Llegaste!',
-    collisions: (n, penalty) => (n === 0 ? 'Sin colisiones.' : `${n} ${n === 1 ? 'colisión' : 'colisiones'} · +${penalty} s de penalización`),
+    collisions: (n, penalty) =>
+      n === 0
+        ? 'Sin colisiones.'
+        : `${n} ${n === 1 ? 'colisión' : 'colisiones'} · +${penalty} s de penalización`,
     newCourse: 'Nuevo recorrido (Enter)',
     replayCourse: 'Repetir recorrido (R)',
     go: '¡YA!',

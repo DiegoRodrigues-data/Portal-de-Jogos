@@ -7,6 +7,7 @@
 // inimigos se abre. Um inimigo que toca o rastro ou você (no rastro) custa uma vida: o
 // rastro some e você volta ao começo dele. Caçadores (do nível 2 em diante) correm pela
 // margem do véu e pegam você também no aberto. Abrindo `target` do véu, sobe de nível.
+import { type AgeTuning, NO_TUNING } from '../shared/age';
 import type { Box } from '../shared/layout';
 
 export type Phase = 'start' | 'playing' | 'paused' | 'over';
@@ -43,7 +44,12 @@ export const RULES = {
   levelBonus: 500,
 };
 
-export const DIRS: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+export const DIRS: Record<Dir, [number, number]> = {
+  up: [0, -1],
+  down: [0, 1],
+  left: [-1, 0],
+  right: [1, 0],
+};
 
 export type Enemy = { x: number; y: number; vx: number; vy: number };
 export type Hunter = { cx: number; cy: number; dx: number; dy: number; progress: number };
@@ -86,6 +92,8 @@ export type Game = {
   grace: number;
   /** Tela aberta entre dois níveis. */
   reveal: number;
+  /** Ajuste pela idade de quem joga (shared/age): para os menores, inimigos mais lentos e mais tempo protegido. */
+  tuning: AgeTuning;
   events: EngineEvent[];
 };
 
@@ -102,7 +110,11 @@ function layoutCells(g: Game) {
       const px = cx * RULES.cell;
       const py = cy * RULES.cell;
       const border = cx === 0 || cy === 0 || cx === g.cols - 1 || cy === g.rows - 1;
-      const onHer = px + RULES.cell > g.her.x && px < g.her.x + g.her.width && py + RULES.cell > g.her.y && py < g.her.y + g.her.height;
+      const onHer =
+        px + RULES.cell > g.her.x &&
+        px < g.her.x + g.her.width &&
+        py + RULES.cell > g.her.y &&
+        py < g.her.y + g.her.height;
       if (border || onHer) {
         g.cells[idx(g, cx, cy)] = OPEN;
       } else {
@@ -114,9 +126,19 @@ function layoutCells(g: Game) {
   g.veilLeft = left;
 }
 
+/** Velocidade dos inimigos no nível, em px/s (× `tuning.pace`: mais lentos para os menores). */
+export const enemySpeedAt = (level: number, tuning: AgeTuning = NO_TUNING) =>
+  (RULES.enemySpeed + (level - 1) * RULES.enemySpeedPerLevel) * tuning.pace;
+
+/** Células por segundo dos caçadores (que correm pela borda). */
+export const hunterSpeedFor = (tuning: AgeTuning = NO_TUNING) => RULES.hunterSpeed * tuning.pace;
+
+/** Segundos protegido depois de perder uma vida. */
+export const graceFor = (tuning: AgeTuning = NO_TUNING) => RULES.grace * tuning.time;
+
 function spawnEnemies(g: Game, rng: () => number) {
   const count = Math.min(RULES.maxEnemies, RULES.enemies + g.level - 1);
-  const speed = RULES.enemySpeed + (g.level - 1) * RULES.enemySpeedPerLevel;
+  const speed = enemySpeedAt(g.level, g.tuning);
   g.enemies = [];
   for (let i = 0; i < count; i++) {
     // nasce no véu, longe do jogador
@@ -130,7 +152,12 @@ function spawnEnemies(g: Game, rng: () => number) {
       }
     }
     const a = Math.PI / 6 + (Math.floor(rng() * 4) * Math.PI) / 2 + rng() * 0.5;
-    g.enemies.push({ x: (cx + 0.5) * RULES.cell, y: (cy + 0.5) * RULES.cell, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed });
+    g.enemies.push({
+      x: (cx + 0.5) * RULES.cell,
+      y: (cy + 0.5) * RULES.cell,
+      vx: Math.cos(a) * speed,
+      vy: Math.sin(a) * speed,
+    });
   }
   const hunters = Math.min(RULES.maxHunters, Math.floor(g.level / RULES.levelsPerHunter));
   g.hunters = [];
@@ -149,10 +176,32 @@ function resetField(g: Game, rng: () => number) {
   spawnEnemies(g, rng);
 }
 
-export function createGame(width: number, height: number, her: Box): Game {
+export function createGame(width: number, height: number, her: Box, tuning: AgeTuning = NO_TUNING): Game {
   const g: Game = {
-    phase: 'start', width, height, cols: 0, rows: 0, cells: new Uint8Array(0), her, cx: 0, cy: 0, progress: 0, trail: [], trailStart: 0,
-    enemies: [], hunters: [], veilTotal: 0, veilLeft: 0, lives: RULES.lives, level: 1, score: 0, time: 0, grace: 0, reveal: 0, events: [],
+    phase: 'start',
+    width,
+    height,
+    cols: 0,
+    rows: 0,
+    cells: new Uint8Array(0),
+    her,
+    cx: 0,
+    cy: 0,
+    progress: 0,
+    trail: [],
+    trailStart: 0,
+    enemies: [],
+    hunters: [],
+    veilTotal: 0,
+    veilLeft: 0,
+    lives: RULES.lives,
+    level: 1,
+    score: 0,
+    time: 0,
+    grace: 0,
+    reveal: 0,
+    tuning,
+    events: [],
   };
   resetField(g, () => 0.37);
   return g;
@@ -169,7 +218,16 @@ export function resizeGame(g: Game, width: number, height: number, her: Box) {
 }
 
 export function startMatch(g: Game, rng: () => number = Math.random) {
-  Object.assign(g, { phase: 'playing', lives: RULES.lives, level: 1, score: 0, time: 0, grace: 0, reveal: 0, events: [{ kind: 'start' }] });
+  Object.assign(g, {
+    phase: 'playing',
+    lives: RULES.lives,
+    level: 1,
+    score: 0,
+    time: 0,
+    grace: 0,
+    reveal: 0,
+    events: [{ kind: 'start' }],
+  });
   resetField(g, rng);
 }
 
@@ -190,7 +248,7 @@ function loseLife(g: Game) {
   g.cy = Math.floor(g.trailStart / g.cols);
   g.progress = 0;
   g.lives -= 1;
-  g.grace = RULES.grace;
+  g.grace = graceFor(g.tuning);
   g.events.push({ kind: 'hit' });
   if (g.lives <= 0) {
     g.phase = 'over';
@@ -320,11 +378,16 @@ function isEdge(g: Game, cx: number, cy: number) {
 }
 
 function moveHunter(g: Game, h: Hunter, dt: number) {
-  h.progress += RULES.hunterSpeed * dt;
+  h.progress += hunterSpeedFor(g.tuning) * dt;
   while (h.progress >= 1) {
     h.progress -= 1;
     // segue em frente pela margem; senão vira, e só volta em último caso
-    const options: [number, number][] = [[h.dx, h.dy], [h.dy, -h.dx], [-h.dy, h.dx], [-h.dx, -h.dy]];
+    const options: [number, number][] = [
+      [h.dx, h.dy],
+      [h.dy, -h.dx],
+      [-h.dy, h.dx],
+      [-h.dx, -h.dy],
+    ];
     const next = options.find(([dx, dy]) => isEdge(g, h.cx + dx, h.cy + dy));
     if (next) {
       h.dx = next[0];
@@ -363,7 +426,7 @@ export function step(g: Game, input: Input, dt: number, rng: () => number = Math
       g.reveal = 0;
       g.level += 1;
       resetField(g, rng);
-      g.grace = RULES.grace;
+      g.grace = graceFor(g.tuning);
     }
     return;
   }
@@ -381,7 +444,10 @@ export function step(g: Game, input: Input, dt: number, rng: () => number = Math
       continue;
     }
     const cell = g.cells[idx(g, Math.floor(e.x / RULES.cell), Math.floor(e.y / RULES.cell))];
-    if (cell === TRAIL || (inTrail && Math.hypot(e.x - px, e.y - py) < RULES.enemyRadius + RULES.cell * 0.5)) {
+    if (
+      cell === TRAIL ||
+      (inTrail && Math.hypot(e.x - px, e.y - py) < RULES.enemyRadius + RULES.cell * 0.5)
+    ) {
       loseLife(g);
       return;
     }

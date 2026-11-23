@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { Link, useNavigate } from 'react-router';
 import { CerradoNight } from '../../components/CerradoNight';
 import { Brand, Guara } from '../../components/Guara';
+import { TrailLinks } from '../../components/KidTrail';
 import { gameArtUrl } from '../../components/icons';
 import { SpeakButton, speakText } from '../../components/ui';
 import { useKid } from '../../lib/kid';
@@ -276,10 +277,11 @@ export function Home() {
               </span>
               Jogar!
             </button>
+            <TrailLinks size="lg" delay={0.6} className="py-1 short:gap-3" />
             <button
               onClick={signOut}
               className="rise-in btn-ghost !rounded-2xl backdrop-blur"
-              style={{ '--d': '0.65s' } as Vars}
+              style={{ '--d': '0.85s' } as Vars}
             >
               Não sou {current.kid.name} — trocar
             </button>

@@ -153,7 +153,7 @@ function LearnGameView({
     setFeedback(null);
     setFlashGone(false);
     if (it.flashMs) later(() => setFlashGone(true), it.flashMs);
-    speak(it.say ?? it.prompt);
+    speak(it.say ?? it.prompt, meta?.wordLang);
   };
 
   const start = () => {
@@ -391,7 +391,9 @@ function LearnGameView({
 
   if (!run || !item) return null;
   const headerH = 58;
-  const promptH = 64;
+  const plen = item.prompt.length;
+  // enunciado longo quebra em linhas (letra nunca menor que 18 px)
+  const promptH = plen <= 40 ? 64 : plen <= 90 ? 88 : 116;
   const visualH = item.visual ? Math.min(area.h * 0.34, 260) : 0;
   const moldH = area.h - headerH - promptH - visualH - 36;
   const fbColor =
@@ -478,7 +480,7 @@ function LearnGameView({
           <button
             type="button"
             className="lg-btn"
-            onClick={() => speak(item.say ?? item.prompt)}
+            onClick={() => speak(item.say ?? item.prompt, meta?.wordLang)}
             style={{
               width: 46,
               height: 46,
@@ -501,7 +503,10 @@ function LearnGameView({
           display: 'flex',
           alignItems: 'center',
           fontFamily: T.display,
-          fontSize: Math.min(32, (area.w * 1.6) / Math.max(20, item.prompt.length)),
+          fontSize: Math.max(
+            18,
+            Math.min(plen <= 40 ? 32 : 24, (area.w * 1.6 * (plen <= 40 ? 1 : 2.4)) / Math.max(20, plen)),
+          ),
           textAlign: 'center',
           lineHeight: 1.15,
         }}
@@ -517,18 +522,34 @@ function LearnGameView({
         key={`m-${item.key}-${run.index}`}
         style={{ marginTop: 12, width: '100%', height: moldH, position: 'relative' }}
       >
-        <Mold
-          item={item}
-          hint={hint}
-          reveal={reveal}
-          locked={locked || paused}
-          w={area.w - 32}
-          h={moldH}
-          big={big}
-          attempt={attempt}
-          answer={answer}
-          complete={complete}
-        />
+        {item.flashMs && !flashGone && !reveal ? (
+          // memória: as respostas só aparecem depois que a figura some
+          <div
+            style={{
+              height: moldH,
+              display: 'grid',
+              placeItems: 'center',
+              fontFamily: T.display,
+              fontSize: 28,
+              color: T.gold,
+            }}
+          >
+            👀 Observe bem…
+          </div>
+        ) : (
+          <Mold
+            item={item}
+            hint={hint}
+            reveal={reveal}
+            locked={locked || paused}
+            w={area.w - 32}
+            h={moldH}
+            big={big}
+            attempt={attempt}
+            answer={answer}
+            complete={complete}
+          />
+        )}
       </div>
 
       {feedback && (

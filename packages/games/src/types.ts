@@ -18,7 +18,15 @@ export type GameEventInfo = {
   result?: string;
   metrics?: Record<string, number>;
   /** Respostas item a item (jogos de conteúdo): substitui a lista da partida. */
-  items?: { objective: string; item: string; correct: boolean; tries: number; ms: number; hints: number; error: string | null }[];
+  items?: {
+    objective: string;
+    item: string;
+    correct: boolean;
+    tries: number;
+    ms: number;
+    hints: number;
+    error: string | null;
+  }[];
 };
 
 export type MiniGameProps = {
@@ -46,6 +54,12 @@ export type MiniGameProps = {
   portrait?: (expression: Expression) => Portrait;
   /** Move o mascote no jogo, mantendo o tamanho; null o esconde. Ao sair do jogo ele volta sozinho. */
   onPlaceHer?: (at: { x: number; y: number } | null) => void;
+  /**
+   * Idade de quem joga, em anos (visitante: a idade que disse). Os jogos para os menores
+   * deixam velocidades, tempos e alvos mais fáceis (`ageFactor` de shared/age). Sem ela,
+   * o jogo fica como sempre.
+   */
+  age?: number;
 };
 
 export type Portrait = { url: string; face: Box };
@@ -53,11 +67,23 @@ export type Portrait = { url: string; face: Box };
 /**
  * Botão de toque: aperta a tecla `code` (KeyboardEvent.code) como se fosse o teclado.
  * `hold` mantém a tecla apertada enquanto o dedo estiver no botão (mover, acelerar).
+ * `toggle`: botão liga/desliga; fica aceso enquanto o jogo disser que está ligado
+ * (`setTouchToggle(code, on)` de host/TouchControls), como o modo bandeira do Campo Minado.
  */
-export type TouchButton = { code: string; label: string; hold?: boolean; color?: string };
+export type TouchButton = { code: string; label: string; hold?: boolean; color?: string; toggle?: boolean };
 
-/** Botões de toque nos dois cantos de baixo da tela (o polegar esquerdo e o direito). */
-export type TouchLayout = { left?: TouchButton[]; right?: TouchButton[] };
+/**
+ * Cruz direcional (setas ↑ ↓ ← →) num canto de baixo: o dedo pode deslizar de um braço
+ * para o outro. `hold` segura a seta enquanto o dedo estiver nela (padrão); sem `hold`,
+ * cada braço tocado é um aperto só (virar a Serpente).
+ */
+export type TouchDpad = { side?: 'left' | 'right'; hold?: boolean };
+
+/**
+ * Botões de toque nos dois cantos de baixo da tela (o polegar esquerdo e o direito).
+ * Com `dpad`, a cruz ocupa o canto dela (padrão: o esquerdo) no lugar dos botões dele.
+ */
+export type TouchLayout = { left?: TouchButton[]; right?: TouchButton[]; dpad?: TouchDpad };
 
 export type MiniGame = {
   id: string;

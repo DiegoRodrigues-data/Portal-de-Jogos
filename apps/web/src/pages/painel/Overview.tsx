@@ -12,6 +12,8 @@ import { get } from '../../lib/api';
 import { fmtMinutes, gameName } from '../../lib/format';
 import { useSession } from '../../lib/session';
 import { MyChildren } from './MyChildren';
+import { FamilyWeeks, NetworkView, SchoolLearning } from './SchoolLearning';
+import { FirstVisitGuide } from '../../components/learning';
 import { Clock, Gamepad2, House, School, TrendingUp, Users } from 'lucide-react';
 import { GameBadge } from '../../components/icons';
 
@@ -28,6 +30,14 @@ export function Overview() {
   const me = useSession((s) => s.me)!;
   const orgId = useOrgId();
   if (!orgId) return me.guardianOf > 0 ? <MyChildren /> : <NoOrg />;
+  if (me.memberships.find((m) => m.orgId === orgId)?.orgKind === 'network') {
+    return (
+      <div className="flex flex-col gap-5">
+        <PageHeader icon={<School size={28} />} title={me.memberships.find((m) => m.orgId === orgId)!.orgName} sub="Rede de escolas" />
+        <NetworkView orgId={orgId} />
+      </div>
+    );
+  }
   return <OrgOverview orgId={orgId} />;
 }
 
@@ -75,6 +85,9 @@ function OrgOverview({ orgId }: { orgId: string }) {
         </div>
       ) : (
         <>
+          <FirstVisitGuide />
+          {school ? <SchoolLearning orgId={orgId} manage={d.org.role === 'gestor'} /> : <FamilyWeeks orgId={orgId} />}
+          <h2 className="mt-2 font-display text-xl">Números do período</h2>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatTile icon={<Users size={16} />} label="Crianças ativas" value={`${d.kpis.activeChildren}/${d.kpis.children}`} hint={`jogaram nos últimos ${days} dias`} />
             <StatTile icon={<Gamepad2 size={16} />} label="Partidas" value={d.kpis.sessions.toLocaleString('pt-BR')} hint={`em ${days} dias`} />

@@ -26,7 +26,15 @@ export type Ship = {
 
 export type Crystal = { x: number; y: number; ttl: number; life: number; spin: number };
 export type Mine = { x: number; y: number; phase: number };
-export type Spark = { x: number; y: number; vx: number; vy: number; ttl: number; life: number; color: 'crystal' | 'mine' | 'lost' };
+export type Spark = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  ttl: number;
+  life: number;
+  color: 'crystal' | 'mine' | 'lost';
+};
 /** Texto que sobe e some onde algo aconteceu: pontos (`text`: +120, x3) ou um cristal
  *  perdido (`lost`, sem texto: quem desenha escreve a palavra no idioma em uso). */
 export type Popup = { x: number; y: number; text: string; lost: boolean; ttl: number; life: number };
@@ -119,16 +127,6 @@ function near(a: { x: number; y: number }, b: { x: number; y: number }, distance
 
 function inBox(p: { x: number; y: number }, b: Box, pad: number) {
   return p.x > b.x - pad && p.x < b.x + b.width + pad && p.y > b.y - pad && p.y < b.y + b.height + pad;
-}
-
-/**
- * Canto de baixo à esquerda coberto pelos botões de toque (dois botões lado a lado, até
- * 76 px de tela cada, a 14 px da borda), em pixels do jogo.
- */
-export function touchCorner(width: number, height: number, scale: number): Box {
-  const w = (14 + 76 * 2 + 12 + 10) / (scale || 1);
-  const h = (14 + 76 + 10) / (scale || 1);
-  return { x: 0, y: height - h, width: Math.min(w, width), height: h };
 }
 
 export function crystalLifeAt(level: number) {
@@ -264,7 +262,15 @@ export function togglePause(g: Game) {
   }
 }
 
-function burst(g: Game, x: number, y: number, count: number, speed: number, color: Spark['color'], rng: () => number) {
+function burst(
+  g: Game,
+  x: number,
+  y: number,
+  count: number,
+  speed: number,
+  color: Spark['color'],
+  rng: () => number,
+) {
   for (let i = 0; i < count && g.sparks.length < RULES.maxSparks; i++) {
     const a = rng() * TAU;
     const v = speed * (0.3 + 0.7 * rng());
@@ -364,7 +370,11 @@ export function step(g: Game, input: Input, dt: number, rng: () => number = Math
       g.combo = g.time - g.lastCollectAt <= RULES.comboWindow ? g.combo + 1 : 1;
       g.bestCombo = Math.max(g.bestCombo, g.combo);
       g.lastCollectAt = g.time;
-      const points = Math.round(RULES.crystalPoints + RULES.speedBonus * Math.max(0, c.ttl / c.life) + RULES.comboBonus * (g.combo - 1));
+      const points = Math.round(
+        RULES.crystalPoints +
+          RULES.speedBonus * Math.max(0, c.ttl / c.life) +
+          RULES.comboBonus * (g.combo - 1),
+      );
       g.score += points;
       g.collected += 1;
       burst(g, c.x, c.y, 14, 140, 'crystal', rng);

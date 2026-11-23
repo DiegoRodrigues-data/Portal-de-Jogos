@@ -28,7 +28,8 @@ export type LabirintoText = {
 export const TEXT: Localized<LabirintoText> = {
   'pt-BR': {
     name: 'Labirinto Cronometrado',
-    goal: (name) => `Pegue a chave dourada e depois chegue à porta, perto de ${name}. Sem a chave, a porta não abre!`,
+    goal: (name) =>
+      `Pegue a chave dourada e depois chegue à porta, perto de ${name}. Sem a chave, a porta não abre!`,
     walkKeys: 'W A S D / setas  andar (segure para seguir)',
     levelBest: (level, time) => `Recorde nível ${level}: ${time}`,
     noRecord: 'Ainda sem recorde.',
@@ -41,11 +42,18 @@ export const TEXT: Localized<LabirintoText> = {
     go: 'JÁ!',
     missingKey: 'FALTA A CHAVE',
     phase: { countdown: 'PREPARE-SE', won: 'CONCLUÍDO', over: 'TEMPO ESGOTADO' },
-    hud: { left: 'RESTA', keyTaken: 'CHAVE ✓ apanhada', keyMissing: 'CHAVE ✗ falta', rows: (n) => `${n} LINHAS`, moves: 'PASSOS' },
+    hud: {
+      left: 'RESTA',
+      keyTaken: 'CHAVE ✓ apanhada',
+      keyMissing: 'CHAVE ✗ falta',
+      rows: (n) => `${n} LINHAS`,
+      moves: 'PASSOS',
+    },
   },
   en: {
     name: 'Timed Maze',
-    goal: (name) => `Grab the golden key, then reach the door near ${name}. Without the key, the door won't open!`,
+    goal: (name) =>
+      `Grab the golden key, then reach the door near ${name}. Without the key, the door won't open!`,
     walkKeys: 'W A S D / arrows  move (hold to keep going)',
     levelBest: (level, time) => `Level ${level} record: ${time}`,
     noRecord: 'No record yet.',
@@ -58,11 +66,18 @@ export const TEXT: Localized<LabirintoText> = {
     go: 'GO!',
     missingKey: 'KEY MISSING',
     phase: { countdown: 'GET READY', won: 'CLEARED', over: "TIME'S UP" },
-    hud: { left: 'LEFT', keyTaken: 'KEY ✓ taken', keyMissing: 'KEY ✗ missing', rows: (n) => `${n} ROWS`, moves: 'STEPS' },
+    hud: {
+      left: 'LEFT',
+      keyTaken: 'KEY ✓ taken',
+      keyMissing: 'KEY ✗ missing',
+      rows: (n) => `${n} ROWS`,
+      moves: 'STEPS',
+    },
   },
   es: {
     name: 'Laberinto Cronometrado',
-    goal: (name) => `Toma la llave dorada y luego llega a la puerta, cerca de ${name}. ¡Sin la llave, la puerta no abre!`,
+    goal: (name) =>
+      `Toma la llave dorada y luego llega a la puerta, cerca de ${name}. ¡Sin la llave, la puerta no abre!`,
     walkKeys: 'W A S D / flechas  andar (mantén para seguir)',
     levelBest: (level, time) => `Récord nivel ${level}: ${time}`,
     noRecord: 'Aún sin récord.',
@@ -75,6 +90,12 @@ export const TEXT: Localized<LabirintoText> = {
     go: '¡YA!',
     missingKey: 'FALTA LA LLAVE',
     phase: { countdown: 'PREPÁRATE', won: 'COMPLETADO', over: 'TIEMPO AGOTADO' },
-    hud: { left: 'QUEDA', keyTaken: 'LLAVE ✓ tomada', keyMissing: 'LLAVE ✗ falta', rows: (n) => `${n} FILAS`, moves: 'PASOS' },
+    hud: {
+      left: 'QUEDA',
+      keyTaken: 'LLAVE ✓ tomada',
+      keyMissing: 'LLAVE ✗ falta',
+      rows: (n) => `${n} FILAS`,
+      moves: 'PASOS',
+    },
   },
 };

@@ -53,7 +53,7 @@ export function AdultLayout() {
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-xl focus:bg-gold focus:px-3 focus:py-2 focus:text-night">
         Pular para o conteúdo
       </a>
-      <header className="sticky top-0 z-40 border-b border-line/70 bg-night/85 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-line/70 bg-night/85 backdrop-blur print:hidden">
         <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-3 sm:px-4">
           <Link to="/painel" aria-label="GuaráGames, painel">
             <Brand />

@@ -25,5 +25,14 @@ export function Play() {
       </div>
     );
   }
-  return <GameHost key={id} game={game} onExit={() => navigate(-1)} onSession={recordSession} />;
+  // os jogos para os menores ajustam velocidades e tempos pela idade de quem joga
+  return (
+    <GameHost
+      key={id}
+      game={game}
+      onExit={() => navigate(-1)}
+      onSession={recordSession}
+      age={playerAge(kid) ?? undefined}
+    />
+  );
 }

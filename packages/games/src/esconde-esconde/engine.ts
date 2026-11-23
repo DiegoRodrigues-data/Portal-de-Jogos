@@ -8,6 +8,7 @@
 //
 // A geometria é proporcional à diagonal da tela, então a pista e a lanterna valem o mesmo
 // em qualquer monitor. Coordenadas da arena (quem chama soma `arena.x`).
+import { type AgeTuning, NO_TUNING } from '../shared/age';
 import type { Box } from '../shared/layout';
 
 export type Phase = 'start' | 'playing' | 'paused' | 'over';
@@ -114,14 +115,20 @@ export type Game = {
   /** Ela no lugar de sempre, e o placar (nenhum esconderijo embaixo dele). */
   her: Box;
   hudBox: Box;
+  /** Ajuste pela idade de quem joga (shared/age): os menores têm mais tempo em cada rodada. */
+  tuning: AgeTuning;
   events: EngineEvent[];
 };
 
-export const hideoutsAt = (round: number) => Math.min(RULES.maxHideouts, RULES.startHideouts + (round - 1) * RULES.hideoutsPerRound);
-export const timeAt = (round: number) => Math.max(RULES.minTime, RULES.startTime - (round - 1) * RULES.timeShrink);
+export const hideoutsAt = (round: number) =>
+  Math.min(RULES.maxHideouts, RULES.startHideouts + (round - 1) * RULES.hideoutsPerRound);
+/** Segundos da rodada; `tuning.time` dá mais tempo aos menores. */
+export const timeAt = (round: number, tuning: AgeTuning = NO_TUNING) =>
+  Math.max(RULES.minTime, RULES.startTime - (round - 1) * RULES.timeShrink) * tuning.time;
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
-const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+const overlaps = (a: Box, b: Box) =>
+  a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 
 export const centerOf = (b: Box) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 
@@ -153,7 +160,13 @@ export function hintAt(g: Game, x: number, y: number): number {
  * `spacing`, nenhum sai da tela e nenhum encosta no outro. As células sob o placar não
  * entram. Numa tela pequena demais vêm menos que `count`.
  */
-export function scatter(width: number, height: number, hud: Box, count: number, rng: () => number = Math.random): Hideout[] {
+export function scatter(
+  width: number,
+  height: number,
+  hud: Box,
+  count: number,
+  rng: () => number = Math.random,
+): Hideout[] {
   const diag = Math.hypot(width, height);
   const chestW = RULES.chestWidth * diag;
   const chestH = chestW * RULES.chestAspect;
@@ -198,7 +211,15 @@ export function scatter(width: number, height: number, hud: Box, count: number, 
   return cells.slice(0, count).map((cell) => {
     const cx = cell.x + space / 2 + rng() * Math.max(0, cell.width - space);
     const cy = cell.y + space / 2 + rng() * Math.max(0, cell.height - space);
-    return { x: cx - chestW / 2, y: cy - chestH / 2, width: chestW, height: chestH, kind: rng() < 0.5 ? 'crate' : 'chest', open: false, lid: 0 };
+    return {
+      x: cx - chestW / 2,
+      y: cy - chestH / 2,
+      width: chestW,
+      height: chestH,
+      kind: rng() < 0.5 ? 'crate' : 'chest',
+      open: false,
+      lid: 0,
+    };
   });
 }
 
@@ -220,7 +241,7 @@ function deal(g: Game, rng: () => number) {
 
 function beginRound(g: Game, rng: () => number) {
   g.round += 1;
-  g.roundTime = timeAt(g.round);
+  g.roundTime = timeAt(g.round, g.tuning);
   g.timeLeft = g.roundTime;
   g.roundMisses = 0;
   g.stage = 'hide';
@@ -231,7 +252,13 @@ function beginRound(g: Game, rng: () => number) {
   g.events.push({ kind: 'round', round: g.round });
 }
 
-export function createGame(width: number, height: number, her: Box, hudBox: Box): Game {
+export function createGame(
+  width: number,
+  height: number,
+  her: Box,
+  hudBox: Box,
+  tuning: AgeTuning = NO_TUNING,
+): Game {
   return {
     phase: 'start',
     stage: 'hide',
@@ -258,13 +285,26 @@ export function createGame(width: number, height: number, her: Box, hudBox: Box)
     diag: Math.hypot(width, height),
     her,
     hudBox,
+    tuning,
     events: [],
   };
 }
 
 /** A janela cresce depois de o jogo montar: se a geometria mudou no meio da partida, espalha de novo, sem mexer no relógio. */
-export function resizeGame(g: Game, width: number, height: number, her: Box, hudBox: Box, rng: () => number = Math.random) {
-  const changed = g.width !== width || g.height !== height || g.hudBox.x !== hudBox.x || g.hudBox.width !== hudBox.width || g.hudBox.height !== hudBox.height;
+export function resizeGame(
+  g: Game,
+  width: number,
+  height: number,
+  her: Box,
+  hudBox: Box,
+  rng: () => number = Math.random,
+) {
+  const changed =
+    g.width !== width ||
+    g.height !== height ||
+    g.hudBox.x !== hudBox.x ||
+    g.hudBox.width !== hudBox.width ||
+    g.hudBox.height !== hudBox.height;
   g.her = her;
   if (!changed) {
     return;
@@ -286,8 +326,8 @@ export function resizeGame(g: Game, width: number, height: number, her: Box, hud
 }
 
 export function startMatch(g: Game, rng: () => number = Math.random) {
-  const { width, height, her, hudBox } = g;
-  Object.assign(g, createGame(width, height, her, hudBox), { phase: 'playing' });
+  const { width, height, her, hudBox, tuning } = g;
+  Object.assign(g, createGame(width, height, her, hudBox, tuning), { phase: 'playing' });
   g.events.push({ kind: 'start' });
   beginRound(g, rng);
 }

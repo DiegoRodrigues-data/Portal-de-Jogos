@@ -47,6 +47,27 @@ export function Account() {
           </button>
         </form>
       </Section>
+      <Section title="Resumo semanal por e-mail">
+        <label className="flex cursor-pointer items-start gap-3">
+          <input
+            type="checkbox"
+            className="mt-1 h-5 w-5"
+            checked={me.weeklyEmail}
+            onChange={(e) =>
+              void run(async () => {
+                await put('/me/prefs', { weeklyEmail: e.target.checked });
+                await useSession.getState().bootstrap();
+                setMsg(e.target.checked ? 'Combinado: você vai receber o resumo da semana.' : 'Resumo semanal desligado.');
+              })
+            }
+          />
+          <span className="text-sm font-semibold text-ink-2">
+            Quero receber, toda segunda-feira, o resumo da semana de cada criança que acompanho: dias que brincou, conquistas e uma sugestão para fazer em casa. O e-mail é o mesmo
+            resumo que aparece em Meus filhos.
+          </span>
+        </label>
+        <p className="mt-2 text-xs font-semibold text-muted">O envio começa quando o servidor de e-mail da plataforma estiver configurado; até lá, o resumo fica no painel.</p>
+      </Section>
       <Section title="Trocar senha">
         <form
           className="flex flex-col gap-3"

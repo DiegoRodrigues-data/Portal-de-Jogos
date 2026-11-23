@@ -33,15 +33,21 @@ seguradas + botões de toque).
 7. **Registro** (`export const <jogo>: MiniGame`):
    - `touch`: botões de toque com `TOUCH` (`../host/TouchControls`: `left`, `right`, `up`, `down`, `fire`, `action`,
      `enter`) ou botões próprios `{ code, label, hold?, color? }`. `hold: true` para mover/acelerar; sem `hold` para
-     ações únicas. Polegar esquerdo = direção, direito = ação. Jogos que se jogam tocando direto na tela não têm
-     `touch`.
+     ações únicas. Polegar esquerdo = direção, direito = ação. Para andar nas quatro direções, use a cruz
+     direcional (`dpad: { side: 'left', hold }`, o dedo desliza de uma seta para outra). Botão de modo (ex.: 🚩)
+     com `toggle: true` fica aceso enquanto o jogo disser `setTouchToggle(code, true)`. Jogos que se jogam
+     tocando direto na tela não têm `touch`.
+   - O que não pode ficar embaixo dos controles do portal (barra de cima e botões de toque) sai de
+     `touchZones(width, height, scale, { left, right })` (`../shared/screens`), em pixels do jogo.
    - `orientation: 'landscape'` (em retrato o portal pede para girar) ou `'any'` (funciona em pé também).
    - `pauseKey` se a pausa não for `KeyP` (ex.: Forca usa `Tab`).
-8. **Toda ação essencial precisa existir no toque**: escolher opções, virar, marcar bandeira (toque longo ou botão de
+8. **Idade** (jogos para 4–6 anos): `age` nas props → `ageTuning(age)` (`../shared/age`) guardado no estado do
+   motor; velocidades × `pace`, tempos × `time`, alvos × `size`. Sem idade (ou 7+), nada muda.
+9. **Toda ação essencial precisa existir no toque**: escolher opções, virar, marcar bandeira (toque longo ou botão de
    modo), digitar letras (teclado na tela), etc. Iniciar/Jogar de novo já vêm do painel.
-9. **Textos** (`text.ts`, três idiomas): o mascote é o Guará (`characterName`, masculino: "o Guará", "nele"); troque menções à área de trabalho,
+10. **Textos** (`text.ts`, três idiomas): o mascote é o Guará (`characterName`, masculino: "o Guará", "nele"); troque menções à área de trabalho,
    janela, papel de parede e teclas ditas como única forma de jogar. Frases curtas e diretas (crianças de 4 a 10).
-10. **Testes** (`engine.test.ts`): manter os existentes e acrescentar um bloco "nas telas do portal" com
+11. **Testes** (`engine.test.ts`): manter os existentes e acrescentar um bloco "nas telas do portal" com
     `LANDSCAPE_SCREENS` (e `PORTRAIT_SCREENS` se `orientation: 'any'`) de `../shared/screens`, rodando o piloto
     automático / teste de jogabilidade que o arquivo já tem. Se o jogo falhar numa tela pequena, ajuste o
     layout (não a dificuldade) ou deixe o jogo só em paisagem.

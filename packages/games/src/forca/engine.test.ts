@@ -5,8 +5,28 @@ import { describe, it } from 'vitest';
 import type { Lang } from '../core/i18n';
 import { arenaLayout, Box, herBody } from '../shared/layout';
 import { mulberry32 } from '../shared/random';
-import { createGame, EngineEvent, Game, guess, isRevealed, keyAt, letterFromKey, minLengthAt, normalizeLetter, onPause, plainLetters, RULES, sceneLayout, startMatch, step, togglePause, WordEntry, wordCells, wordPoints } from './engine';
-import { CATEGORIES, WORDS } from './words';
+import {
+  createGame,
+  EngineEvent,
+  Game,
+  guess,
+  isRevealed,
+  keyAt,
+  letterFromKey,
+  minLengthAt,
+  normalizeLetter,
+  onPause,
+  plainLetters,
+  RULES,
+  sceneLayout,
+  startMatch,
+  step,
+  togglePause,
+  WordEntry,
+  wordCells,
+  wordPoints,
+} from './engine';
+import { ageBand, CATEGORIES, RARE_WORDS, WORDS, WORDS_BY_AGE, wordsFor } from './words';
 
 const LANGS: Lang[] = ['pt-BR', 'en', 'es'];
 const HER = { width: 360, height: 525 };
@@ -29,10 +49,17 @@ const MORE_SCREENS = [
   { width: 1440, height: 900, her: { x: 1260, y: 0, ...SMALL } },
 ];
 
-const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
-const within = (b: Box, w: number, h: number) => b.x >= 0 && b.y >= 0 && b.x + b.width <= w && b.y + b.height <= h;
+const overlaps = (a: Box, b: Box) =>
+  a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+const within = (b: Box, w: number, h: number) =>
+  b.x >= 0 && b.y >= 0 && b.x + b.width <= w && b.y + b.height <= h;
 /** A caixa que o balão ocupa, com o balanço e o nó. */
-const balloonBox = (b: { x: number; y: number; r: number }): Box => ({ x: b.x - b.r, y: b.y - b.r - RULES.bob, width: b.r * 2, height: b.r * 2.25 + RULES.bob * 2 });
+const balloonBox = (b: { x: number; y: number; r: number }): Box => ({
+  x: b.x - b.r,
+  y: b.y - b.r - RULES.bob,
+  width: b.r * 2,
+  height: b.r * 2.25 + RULES.bob * 2,
+});
 
 const ENTRY = (word: string): WordEntry => ({ word, category: 'food' });
 const kinds = (g: Game) => g.events.map((e) => e.kind);
@@ -57,10 +84,43 @@ function frequencyOrder(list: WordEntry[]): string[] {
   return letters.sort((a, b) => (count.get(b) ?? 0) - (count.get(a) ?? 0) || a.localeCompare(b));
 }
 
+/**
+ * A letra que chutaria uma criança que conhece as palavras da lista: a que mais aparece
+ * entre as que ainda cabem no que está na tela (a dica, o tamanho, as letras reveladas no
+ * lugar e nenhuma das já tentadas onde está o tracinho). Empate: a ordem de frequência.
+ */
+function knowerLetter(g: Game, list: WordEntry[], order: string[]): string | undefined {
+  const fits = list.filter((e) => {
+    const p = plainLetters(e.word);
+    return (
+      e.category === g.entry!.category &&
+      p.length === g.plain.length &&
+      p.every((c, i) => (isRevealed(g, i) ? c === g.plain[i] : !g.tried.has(c)))
+    );
+  });
+  const count = new Map<string, number>();
+  for (const e of fits) {
+    for (const c of new Set(plainLetters(e.word))) {
+      count.set(c, (count.get(c) ?? 0) + 1);
+    }
+  }
+  return order.filter((c) => !g.tried.has(c)).sort((a, b) => (count.get(b) ?? 0) - (count.get(a) ?? 0))[0];
+}
+
 describe('Forca com Ela', () => {
   describe('normalização', () => {
     it('acentos e cedilha não importam', () => {
-      for (const [char, base] of [['Á', 'A'], ['ã', 'A'], ['Â', 'A'], ['é', 'E'], ['ó', 'O'], ['Ç', 'C'], ['ñ', 'N'], ['ü', 'U'], ['z', 'Z']]) {
+      for (const [char, base] of [
+        ['Á', 'A'],
+        ['ã', 'A'],
+        ['Â', 'A'],
+        ['é', 'E'],
+        ['ó', 'O'],
+        ['Ç', 'C'],
+        ['ñ', 'N'],
+        ['ü', 'U'],
+        ['z', 'Z'],
+      ]) {
         assert.equal(normalizeLetter(char), base);
       }
       for (const char of ['1', ' ', '-', 'ß', 'ф', '', 'AB']) {
@@ -72,7 +132,10 @@ describe('Forca com Ela', () => {
       const g = playing('ÁÃÂB');
       guess(g, 'a');
       assert.equal(g.balloons, RULES.balloons);
-      assert.deepEqual([0, 1, 2, 3].map((i) => isRevealed(g, i)), [true, true, true, false]);
+      assert.deepEqual(
+        [0, 1, 2, 3].map((i) => isRevealed(g, i)),
+        [true, true, true, false],
+      );
       assert.equal(g.shown.join(''), 'ÁÃÂB');
     });
 
@@ -82,7 +145,10 @@ describe('Forca com Ela', () => {
       assert.ok(isRevealed(g, 2));
       const h = playing('NIÑO');
       guess(h, 'ñ');
-      assert.deepEqual([0, 2].map((i) => isRevealed(h, i)), [true, true]);
+      assert.deepEqual(
+        [0, 2].map((i) => isRevealed(h, i)),
+        [true, true],
+      );
       assert.equal(h.balloons, RULES.balloons);
     });
 
@@ -91,7 +157,13 @@ describe('Forca com Ela', () => {
       assert.equal(letterFromKey('ç', 'Semicolon'), 'C', 'ABNT2');
       assert.equal(letterFromKey('ñ', 'Semicolon'), 'N', 'espanhol');
       assert.equal(letterFromKey('ф', 'KeyA'), 'A', 'teclado cirílico');
-      for (const [key, code] of [['Enter', 'Enter'], ['Tab', 'Tab'], ['Dead', 'Quote'], ['1', 'Digit1'], ['Escape', 'Escape']]) {
+      for (const [key, code] of [
+        ['Enter', 'Enter'],
+        ['Tab', 'Tab'],
+        ['Dead', 'Quote'],
+        ['1', 'Digit1'],
+        ['Escape', 'Escape'],
+      ]) {
         assert.equal(letterFromKey(key, code), null, key);
       }
     });
@@ -106,7 +178,10 @@ describe('Forca com Ela', () => {
       take(g);
       guess(g, 'Z');
       assert.equal(g.balloons, RULES.balloons - 1);
-      assert.deepEqual(g.pops.map((p) => p.index), [RULES.balloons - 1]);
+      assert.deepEqual(
+        g.pops.map((p) => p.index),
+        [RULES.balloons - 1],
+      );
       assert.deepEqual(kinds(g), ['wrong']);
     });
 
@@ -288,7 +363,10 @@ describe('Forca com Ela', () => {
         for (const { word, category } of list) {
           const plain = plainLetters(word);
           assert.equal(word, word.normalize('NFC').toUpperCase(), `${word} em maiúsculas`);
-          assert.ok(plain.every((c) => /^[A-Z]$/.test(c)), `${word} só com letras`);
+          assert.ok(
+            plain.every((c) => /^[A-Z]$/.test(c)),
+            `${word} só com letras`,
+          );
           assert.ok(plain.length >= 4 && plain.length <= 12, `${word} com 4 a 12 letras`);
           const key = plain.join('');
           assert.ok(!seen.has(key), `${word} duplicada`);
@@ -301,6 +379,51 @@ describe('Forca com Ela', () => {
         for (const category of Object.keys(CATEGORIES[lang])) {
           assert.ok(WORDS[lang].filter((e) => e.category === category).length >= 5, category);
         }
+      });
+
+      it(`${lang}: listas por faixa etária — 7–8 anos com palavras curtas, 9–10 com as maiores, sem repetir nem palavra rara`, () => {
+        const { young, old } = WORDS_BY_AGE[lang];
+        const size = (e: WordEntry) => plainLetters(e.word).length;
+        const mean = (list: WordEntry[]) => list.reduce((n, e) => n + size(e), 0) / list.length;
+        assert.ok(young.length >= 45, `${young.length} palavras para 7–8 anos`);
+        for (const e of young) {
+          assert.ok(size(e) >= 4 && size(e) <= 7, `${e.word}: 7–8 anos, de 4 a 7 letras`);
+          assert.ok(CATEGORIES[lang][e.category]?.length > 0, `${e.word} sem dica`);
+        }
+        assert.ok(
+          old.every((e) => size(e) >= 6),
+          '9–10 anos: 6 letras ou mais',
+        );
+        assert.ok(
+          mean(old) > mean(young) + 2,
+          `média ${mean(young).toFixed(1)} × ${mean(old).toFixed(1)} letras`,
+        );
+        for (const category of Object.keys(CATEGORIES[lang])) {
+          assert.ok(young.filter((e) => e.category === category).length >= 5, `7–8 anos, ${category}`);
+        }
+        const oldWords = new Set(old.map((e) => plainLetters(e.word).join('')));
+        const youngWords = young.map((e) => plainLetters(e.word).join(''));
+        assert.equal(new Set(youngWords).size, youngWords.length, '7–8 anos com palavra repetida');
+        assert.ok(
+          youngWords.every((w) => !oldWords.has(w)),
+          'palavra nas duas faixas',
+        );
+        const rare = new Set(RARE_WORDS[lang].map((w) => plainLetters(w).join('')));
+        for (const e of [...young, ...old]) {
+          assert.ok(!rare.has(plainLetters(e.word).join('')), `${e.word} é rara`);
+        }
+      });
+
+      it(`${lang}: a lista sai da idade de quem joga (sem idade, a de 9–10 anos)`, () => {
+        assert.equal(wordsFor(lang, 7), WORDS_BY_AGE[lang].young);
+        assert.equal(wordsFor(lang, 8), WORDS_BY_AGE[lang].young);
+        assert.equal(wordsFor(lang, 9), WORDS_BY_AGE[lang].old);
+        assert.equal(wordsFor(lang, 10), WORDS_BY_AGE[lang].old);
+        assert.equal(wordsFor(lang), WORDS[lang]);
+        assert.equal(WORDS[lang], WORDS_BY_AGE[lang].old);
+        // a mesma referência a cada partida: o motor segue a lista de onde parou
+        assert.equal(wordsFor(lang, 8), wordsFor(lang, 7));
+        assert.equal(ageBand(5), 'young');
       });
     }
   });
@@ -358,7 +481,10 @@ describe('Forca com Ela', () => {
         // a palavra de 12 letras cabe na fileira, com letra legível
         const cells = wordCells(scene, 12);
         assert.ok(cells[0].width >= 30, `célula de ${cells[0].width}px`);
-        assert.ok(cells[0].x >= scene.wordRow.x && cells[11].x + cells[11].width <= scene.wordRow.x + scene.wordRow.width + 0.01);
+        assert.ok(
+          cells[0].x >= scene.wordRow.x &&
+            cells[11].x + cells[11].width <= scene.wordRow.x + scene.wordRow.width + 0.01,
+        );
       });
     }
 
@@ -394,10 +520,16 @@ describe('Forca com Ela', () => {
   });
 
   describe('jogabilidade', () => {
-    /** Tenta as letras na ordem de frequência da lista até acertar a palavra ou ficar sem balões. */
-    function pilotWord(g: Game, order: string[], press: (letter: string) => void) {
-      for (const letter of order) {
-        if (g.stage !== 'guess' || g.phase !== 'playing') {
+    /**
+     * Chuta como quem conhece as palavras de `list` até acertar a palavra ou ficar sem balões.
+     * (O piloto antigo chutava as letras numa ordem fixa, sem olhar a tela: só acertava
+     * palavras longas cheias de letras comuns, e por isso a lista tinha palavras raras como
+     * ANTELOPE e RACCOON.)
+     */
+    function pilotWord(g: Game, list: WordEntry[], order: string[], press: (letter: string) => void) {
+      while (g.stage === 'guess' && g.phase === 'playing') {
+        const letter = knowerLetter(g, list, order);
+        if (!letter) {
           return;
         }
         press(letter);
@@ -405,20 +537,25 @@ describe('Forca com Ela', () => {
     }
 
     for (const lang of LANGS) {
-      it(`${lang}: o piloto por frequência de letras acerta mais de 60 % das palavras`, () => {
-        const list = WORDS[lang];
-        const order = frequencyOrder(list);
-        let wins = 0;
-        for (const entry of list) {
-          const g = createGame();
-          startMatch(g, [entry], mulberry32(1));
-          pilotWord(g, order, (c) => guess(g, c));
-          if (g.stage === 'solved') {
-            wins += 1;
+      for (const band of ['young', 'old'] as const) {
+        it(`${lang}, ${band === 'young' ? '7–8' : '9–10'} anos: quem conhece as palavras acerta mais de 90 % delas`, () => {
+          const list = WORDS_BY_AGE[lang][band];
+          const order = frequencyOrder(list);
+          let wins = 0;
+          for (const entry of list) {
+            const g = createGame();
+            startMatch(g, [entry], mulberry32(1));
+            pilotWord(g, list, order, (c) => guess(g, c));
+            if (g.stage === 'solved') {
+              wins += 1;
+            }
           }
-        }
-        assert.ok(wins / list.length > 0.6, `${wins}/${list.length} = ${Math.round((wins / list.length) * 100)} %`);
-      });
+          assert.ok(
+            wins / list.length > 0.9,
+            `${wins}/${list.length} = ${Math.round((wins / list.length) * 100)} %`,
+          );
+        });
+      }
     }
 
     for (const s of SCREENS) {
@@ -440,8 +577,9 @@ describe('Forca com Ela', () => {
         let solved = 0;
         for (let match = 0; match < 200; match++) {
           startMatch(g, list, rng);
-          while (g.phase === 'playing') {
-            pilotWord(g, order, (c) => click(g, c));
+          // quem conhece as palavras quase não perde: a partida para em 6 níveis
+          while (g.phase === 'playing' && g.words < RULES.wordsPerLevel * 6) {
+            pilotWord(g, list, order, (c) => click(g, c));
             if (g.phase === 'playing') {
               solved += 1;
               step(g, RULES.solvedTime + 0.01, rng);
@@ -477,7 +615,14 @@ describe('Forca dos Balões nas telas do portal', () => {
   // deitadas e em pé (a Forca tem orientation: 'any'), com a escala com que o portal mostra a área
   const screens = async () => {
     const { PORTAL_SCREENS, hostLayout } = await import('../shared/screens');
-    const sizes: Record<string, [number, number]> = { desktop: [1920, 1050], notebook: [1366, 768], tablet: [1024, 768], celular: [844, 390], 'celular-retrato': [390, 844], 'tablet-retrato': [768, 1024] };
+    const sizes: Record<string, [number, number]> = {
+      desktop: [1920, 1050],
+      notebook: [1366, 768],
+      tablet: [1024, 768],
+      celular: [844, 390],
+      'celular-retrato': [390, 844],
+      'tablet-retrato': [768, 1024],
+    };
     return PORTAL_SCREENS.map((s) => ({ ...s, scale: hostLayout(...sizes[s.name]).scale }));
   };
 
@@ -490,13 +635,22 @@ describe('Forca dos Balões nas telas do portal', () => {
       assert.equal(boxes.length, RULES.balloons);
       for (const b of boxes) {
         assert.ok(within(b, s.width, s.height), `${s.name}: balão fora da tela`);
-        assert.ok(!overlaps(b, body) && !overlaps(b, l.hudBox), `${s.name}: balão atrás do mascote ou sob o placar`);
+        assert.ok(
+          !overlaps(b, body) && !overlaps(b, l.hudBox),
+          `${s.name}: balão atrás do mascote ou sob o placar`,
+        );
       }
       const items: Box[] = [...scene.keys, scene.pause, ...wordCells(scene, 12), ...wordCells(scene, 4)];
       for (const b of items) {
         assert.ok(within(b, s.width, s.height), `${s.name}: fora da tela ${JSON.stringify(b)}`);
-        assert.ok(!overlaps(b, l.her) && !overlaps(b, l.hudBox), `${s.name}: atrás do mascote ou sob o placar`);
-        assert.ok(boxes.every((balloon) => !overlaps(b, balloon)), `${s.name}: sob os balões`);
+        assert.ok(
+          !overlaps(b, l.her) && !overlaps(b, l.hudBox),
+          `${s.name}: atrás do mascote ou sob o placar`,
+        );
+        assert.ok(
+          boxes.every((balloon) => !overlaps(b, balloon)),
+          `${s.name}: sob os balões`,
+        );
       }
       // os botões do portal (pausa, som, sair) ficam no canto de cima: a palavra começa abaixo deles
       assert.ok(scene.wordRow.y >= 56 / s.scale, `${s.name}: palavra sob os botões do portal`);
@@ -509,7 +663,10 @@ describe('Forca dos Balões nas telas do portal', () => {
       assert.equal(new Set(scene.keys.map((k) => k.letter)).size, 26, s.name);
       for (const [i, k] of scene.keys.entries()) {
         // tamanho na tela de verdade (px CSS), com a área reduzida no celular
-        assert.ok(k.width * s.scale >= 38, `${s.name}: tecla de ${(k.width * s.scale).toFixed(1)} px na tela`);
+        assert.ok(
+          k.width * s.scale >= 38,
+          `${s.name}: tecla de ${(k.width * s.scale).toFixed(1)} px na tela`,
+        );
         assert.equal(keyAt(scene, k.x + k.width / 2, k.y + k.height / 2), k.letter);
         assert.ok(!onPause(scene, k.x + k.width / 2, k.y + k.height / 2));
         for (const b of scene.keys.slice(i + 1)) {
@@ -539,11 +696,9 @@ describe('Forca dos Balões nas telas do portal', () => {
         let wrongLetters = 0;
         for (let match = 0; match < 60; match++) {
           startMatch(g, list, rng);
-          while (g.phase === 'playing') {
-            for (const letter of order) {
-              if (g.stage !== 'guess' || g.phase !== 'playing') {
-                break;
-              }
+          while (g.phase === 'playing' && g.words < RULES.wordsPerLevel * 6) {
+            let letter: string | undefined;
+            while (g.stage === 'guess' && g.phase === 'playing' && (letter = knowerLetter(g, list, order))) {
               const [x, y] = center.get(letter)!;
               guess(g, keyAt(scene, x, y)!);
             }
@@ -557,7 +712,10 @@ describe('Forca dos Balões nas telas do portal', () => {
           best = Math.max(best, g.words);
         }
         assert.ok(best >= RULES.wordsPerLevel, `${s.name}: melhor sequência ${best}`);
-        assert.ok(rightLetters > 0 && wrongLetters > 0, `${s.name}: acertos ${rightLetters}, erros ${wrongLetters}`);
+        assert.ok(
+          rightLetters > 0 && wrongLetters > 0,
+          `${s.name}: acertos ${rightLetters}, erros ${wrongLetters}`,
+        );
       }
     });
   }

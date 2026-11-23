@@ -1,7 +1,18 @@
 // Desenho da Coleta Orbital num canvas 2D, um quadro por vez. Cristais verdes
 // (coletáveis) com um anel que encolhe com a vida e esquenta para o vermelho;
 // minas vermelhas com espinhos (perigo); a nave ciano, a mesma do Astro Defensor.
-import { COLORS, drawBackdrop, drawBanner, drawHud, drawShip, drawSparks, HUD_FONT, outlined, Star, text } from '../shared/draw';
+import {
+  COLORS,
+  drawBackdrop,
+  drawBanner,
+  drawHud,
+  drawShip,
+  drawSparks,
+  HUD_FONT,
+  outlined,
+  Star,
+  text,
+} from '../shared/draw';
 import type { CommonText } from '../shared/text';
 import { Crystal, Game, Mine, nearestCrystal, RULES, Spark } from './engine';
 import type { ColetaText } from './text';
@@ -117,7 +128,10 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, o: DrawOptions) {
   ctx.globalAlpha = 1;
   const hud: [string, string?][] = [
     [`${o.common.hud.score} ${g.score}`],
-    [`${o.t.hud.misses} ${'✕ '.repeat(g.misses)}${'○ '.repeat(Math.max(0, RULES.maxMisses - g.misses))}`.trim(), MINE],
+    [
+      `${o.t.hud.misses} ${'✕ '.repeat(g.misses)}${'○ '.repeat(Math.max(0, RULES.maxMisses - g.misses))}`.trim(),
+      MINE,
+    ],
     [`${o.t.hud.crystals} ${g.collected} · ${o.common.hud.level} ${g.level}`, CRYSTAL],
   ];
   if (g.combo > 1) {

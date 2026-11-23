@@ -25,6 +25,8 @@
 // partida é a mesma; num corredor espremido ele fica mais alto em u, o que só dá
 // mais tempo de reagir. Os metros não dependem da escala.
 
+import { type AgeTuning, NO_TUNING } from '../shared/age';
+
 export type Phase = 'start' | 'playing' | 'paused' | 'over';
 
 /** Retângulo em pixels da arena. */
@@ -46,7 +48,15 @@ export type Block = { x: number; w: number };
 export type Row = { y: number; h: number; gapX: number; gapW: number; blocks: Block[] };
 /** Faixa de bônus: retângulo que desce junto com as fileiras. */
 export type Bonus = { x: number; y: number; w: number; h: number; phase: number };
-export type Spark = { x: number; y: number; vx: number; vy: number; ttl: number; life: number; color: 'bonus' | 'crash' };
+export type Spark = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  ttl: number;
+  life: number;
+  color: 'bonus' | 'crash';
+};
 /** Texto que sobe e some onde algo aconteceu (+25 m). */
 export type Popup = { x: number; y: number; text: string; ttl: number; life: number };
 
@@ -93,6 +103,8 @@ export type Game = {
   /** Brilho do bônus e aviso de "VELOCIDADE +" (s restantes). */
   flash: number;
   notice: number;
+  /** Ajuste pela idade de quem joga (shared/age): para os menores, descida mais lenta e passagens mais largas. */
+  tuning: AgeTuning;
   /** Acontecimentos deste passo; quem desenha consome e esvazia. */
   events: EngineEvent[];
 };
@@ -154,9 +166,10 @@ export function levelAt(distance: number) {
   return Math.min(RULES.maxLevel, 1 + Math.floor(distance / RULES.levelEvery));
 }
 
-export function speedAt(level: number) {
+/** Velocidade de descida do nível, em u/s (× `tuning.pace`: mais lenta para os menores). */
+export function speedAt(level: number, tuning: AgeTuning = NO_TUNING) {
   const { start, step, max } = RULES.speed;
-  return Math.min(max, start + step * (level - 1));
+  return Math.min(max, start + step * (level - 1)) * tuning.pace;
 }
 
 export function spacingAt(level: number) {
@@ -164,9 +177,10 @@ export function spacingAt(level: number) {
   return Math.max(min, start - step * (level - 1));
 }
 
-export function gapWidthAt(level: number) {
+/** Largura mínima da passagem do nível, em u (× `tuning.size`: mais larga para os menores). */
+export function gapWidthAt(level: number, tuning: AgeTuning = NO_TUNING) {
   const { start, step, min } = RULES.gapWidth;
-  return Math.max(min, start - step * (level - 1));
+  return Math.max(min, start - step * (level - 1)) * tuning.size;
 }
 
 export function densityAt(level: number) {
@@ -232,7 +246,13 @@ export function corridorFor(width: number, height: number, her: Box, hud: Box): 
   return { left: (lo + hi) / 2 - cw / 2, cw };
 }
 
-export function createGame(width: number, height: number, her: Box, hud: Box): Game {
+export function createGame(
+  width: number,
+  height: number,
+  her: Box,
+  hud: Box,
+  tuning: AgeTuning = NO_TUNING,
+): Game {
   const { left, cw } = corridorFor(width, height, her, hud);
   const unit = cw / RULES.refWidth;
   return {
@@ -250,7 +270,7 @@ export function createGame(width: number, height: number, her: Box, hud: Box): G
     distance: 0,
     bonusesTaken: 0,
     level: 1,
-    speed: RULES.speed.start,
+    speed: speedAt(1, tuning),
     time: 0,
     untilRow: 0,
     lastSpacing: 0,
@@ -259,6 +279,7 @@ export function createGame(width: number, height: number, her: Box, hud: Box): G
     scroll: 0,
     flash: 0,
     notice: 0,
+    tuning,
     events: [],
   };
 }
@@ -301,7 +322,14 @@ export function resizeGame(g: Game, width: number, height: number, her: Box, hud
 /** Começa (ou recomeça) uma partida: nave no meio do corredor, vazio, primeira fileira logo em seguida. */
 export function startMatch(g: Game) {
   g.phase = 'playing';
-  g.ship = { x: g.left + g.cw / 2, y: shipY(g.height, g.unit), vx: 0, angle: 0, thrusting: true, alive: true };
+  g.ship = {
+    x: g.left + g.cw / 2,
+    y: shipY(g.height, g.unit),
+    vx: 0,
+    angle: 0,
+    thrusting: true,
+    alive: true,
+  };
   g.rows = [];
   g.bonuses = [];
   g.sparks = [];
@@ -309,7 +337,7 @@ export function startMatch(g: Game) {
   g.distance = 0;
   g.bonusesTaken = 0;
   g.level = 1;
-  g.speed = RULES.speed.start;
+  g.speed = speedAt(1, g.tuning);
   g.time = 0;
   g.untilRow = g.height * RULES.firstRowAfter;
   // a primeira fileira pode pôr a passagem em qualquer lugar: há a tela inteira para chegar lá
@@ -334,7 +362,15 @@ export function togglePause(g: Game) {
 // passagem (`dir` = 1 para a direita, -1 para a esquerda). O pedaço colado à
 // passagem é sempre bloco, para ela ficar visível; os outros são bloco com
 // chance `density`, senão fresta.
-function fillSide(blocks: Block[], edge: number, end: number, dir: 1 | -1, density: number, unit: number, rng: () => number) {
+function fillSide(
+  blocks: Block[],
+  edge: number,
+  end: number,
+  dir: 1 | -1,
+  density: number,
+  unit: number,
+  rng: () => number,
+) {
   let done = 0;
   const total = Math.abs(end - edge);
   let first = true;
@@ -361,11 +397,11 @@ export function spawnRow(g: Game, y: number, rng: () => number) {
   const left = g.left;
   const right = g.left + g.cw;
   // passagem: sorteada entre o mínimo do nível e +spread; nunca tão larga que tire `from` do intervalo possível
-  let gapW = gapWidthAt(level) * (1 + RULES.gapWidth.spread * rng()) * u;
+  let gapW = gapWidthAt(level, g.tuning) * (1 + RULES.gapWidth.spread * rng()) * u;
   gapW = Math.min(gapW, 2 * (from - left), 2 * (right - from));
   // quanto a passagem pode andar: o que a nave desloca no tempo livre entre as duas fileiras,
   // na velocidade do próximo nível (a descida pode acelerar enquanto a fileira ainda desce)
-  const speed = speedAt(Math.min(RULES.maxLevel, level + 1));
+  const speed = speedAt(Math.min(RULES.maxLevel, level + 1), g.tuning);
   const reach = reachIn(transitTime(g.lastSpacing, speed)) * RULES.reachSafety * u;
   const lo = Math.max(left + gapW / 2, from - reach);
   const hi = Math.min(right - gapW / 2, from + reach);
@@ -392,7 +428,15 @@ export function spawnRow(g: Game, y: number, rng: () => number) {
   return row;
 }
 
-function burst(g: Game, x: number, y: number, count: number, speed: number, color: Spark['color'], rng: () => number) {
+function burst(
+  g: Game,
+  x: number,
+  y: number,
+  count: number,
+  speed: number,
+  color: Spark['color'],
+  rng: () => number,
+) {
   for (let i = 0; i < count && g.sparks.length < RULES.maxSparks; i++) {
     const a = rng() * TAU;
     const v = speed * g.unit * (0.3 + 0.7 * rng());
@@ -405,7 +449,16 @@ function popup(g: Game, x: number, y: number, text: string) {
   g.popups.push({ x, y, text, ttl: RULES.popupLife, life: RULES.popupLife });
 }
 
-function overlaps(ax: number, ay: number, aw: number, ah: number, bx: number, by: number, bw: number, bh: number) {
+function overlaps(
+  ax: number,
+  ay: number,
+  aw: number,
+  ah: number,
+  bx: number,
+  by: number,
+  bw: number,
+  bh: number,
+) {
   return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
 }
 
@@ -468,7 +521,7 @@ export function step(g: Game, input: Input, dt: number, rng: () => number = Math
   ship.angle = (ship.vx / vmax) * 0.35;
 
   // --- descida: a velocidade persegue a do nível; a distância cresce com ela
-  const target = speedAt(g.level);
+  const target = speedAt(g.level, g.tuning);
   g.speed = g.speed < target ? Math.min(target, g.speed + RULES.speed.ease * dt) : target;
   const fall = g.speed * u * dt;
   g.distance += g.speed * dt * RULES.metersPerUnit;

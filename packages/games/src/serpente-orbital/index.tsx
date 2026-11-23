@@ -13,24 +13,72 @@ import { useGameAudio } from '../shared/audio/useGameAudio';
 import { arenaLayout, herBody } from '../shared/layout';
 import { loadBest, saveBest, useFrameLoop, useGameKeys } from '../shared/loop';
 import { HostScaleContext, Keys, Panel, panel, PanelButtons } from '../shared/Panel';
+import { ageTuning } from '../shared/age';
+import { touchZones } from '../shared/screens';
 import { COMMON } from '../shared/text';
-import { TOUCH } from '../host/TouchControls';
-import type { MiniGame, MiniGameProps, TouchButton } from '../types';
-import { aboveButtons, cellX, cellY, createGame, CrashReason, Dir, EngineEvent, Game, Phase, resizeGame, startMatch, step, togglePause, turn } from './engine';
+import type { MiniGame, MiniGameProps } from '../types';
+import {
+  aboveButtons,
+  cellX,
+  cellY,
+  createGame,
+  CrashReason,
+  Dir,
+  EngineEvent,
+  Game,
+  Phase,
+  resizeGame,
+  startMatch,
+  step,
+  togglePause,
+  TOUCH_CORNERS,
+  turn,
+} from './engine';
 import { draw } from './render';
 import { TEXT } from './text';
 
 const BEST_KEY = 'serpente-orbital:melhor';
 const MODE = 'snake';
-const CODES: Record<string, Dir> = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
-const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { start: 'largada', food: 'coleta', golden: 'combo', combo: 'combo', goldenGone: 'perdeu', crash: 'explosao' };
+const CODES: Record<string, Dir> = {
+  ArrowUp: 'up',
+  KeyW: 'up',
+  ArrowDown: 'down',
+  KeyS: 'down',
+  ArrowLeft: 'left',
+  KeyA: 'left',
+  ArrowRight: 'right',
+  KeyD: 'right',
+};
+const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = {
+  start: 'largada',
+  food: 'coleta',
+  golden: 'combo',
+  combo: 'combo',
+  goldenGone: 'perdeu',
+  crash: 'explosao',
+};
 type Held = Record<Dir, boolean>;
 
-const tap = (b: TouchButton): TouchButton => ({ ...b, hold: false });
+type Result = {
+  score: number;
+  level: number;
+  foods: number;
+  length: number;
+  reason: CrashReason | 'full';
+  record: boolean;
+};
 
-type Result = { score: number; level: number; foods: number; length: number; reason: CrashReason | 'full'; record: boolean };
-
-function Serpente({ width, height, character, characterName, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
+function Serpente({
+  width,
+  height,
+  character,
+  characterName,
+  onEvent,
+  onPhase,
+  onLook,
+  onExit,
+  age,
+}: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
@@ -38,16 +86,29 @@ function Serpente({ width, height, character, characterName, onEvent, onPhase, o
   const layout = useMemo(() => arenaLayout(width, height, character), [width, height, character]);
   const body = useMemo(() => herBody(layout.her), [layout]);
   const scale = useContext(HostScaleContext);
-  const fieldHeight = useMemo(() => (isTouch() ? aboveButtons(layout.arena.height, scale) : layout.arena.height), [layout, scale]);
+  const fieldHeight = useMemo(
+    () =>
+      isTouch()
+        ? aboveButtons(layout.arena.height, touchZones(width, height, scale, TOUCH_CORNERS).strip)
+        : layout.arena.height,
+    [layout, scale, width, height],
+  );
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const game = useRef<Game | null>(null);
-  game.current ??= createGame(layout.arena.width, fieldHeight, body, layout.hudBox);
+  game.current ??= createGame(layout.arena.width, fieldHeight, body, layout.hudBox, ageTuning(age));
   // as viradas vêm do toque em cada tecla; `held` só faz o teclado segurar as setas para o jogo
   const held = useRef<Held>({ up: false, down: false, left: false, right: false });
   const best = useRef(loadBest(BEST_KEY));
   const [phase, setPhase] = useState<Phase>('start');
   const audio = useGameAudio('corrida', phase, onEvent, SOUNDS);
-  const [result, setResult] = useState<Result>({ score: 0, level: 1, foods: 0, length: 0, reason: 'self', record: false });
+  const [result, setResult] = useState<Result>({
+    score: 0,
+    level: 1,
+    foods: 0,
+    length: 0,
+    reason: 'self',
+    record: false,
+  });
 
   useEffect(() => {
     resizeGame(game.current!, layout.arena.width, fieldHeight, body, layout.hudBox);
@@ -63,10 +124,11 @@ function Serpente({ width, height, character, characterName, onEvent, onPhase, o
 
   const start = useCallback(() => {
     const g = game.current!;
+    g.tuning = ageTuning(age); // para os menores, a serpente anda mais devagar
     startMatch(g);
     setPhase(g.phase);
     onEvent('start', { mode: MODE, score: 0 });
-  }, [onEvent]);
+  }, [onEvent, age]);
 
   useGameKeys<Held>(
     CODES,
@@ -77,7 +139,10 @@ function Serpente({ width, height, character, characterName, onEvent, onPhase, o
         onExit();
       } else if (code === 'KeyP') {
         togglePause(g);
-      } else if ((code === 'KeyR' && g.phase === 'over') || (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))) {
+      } else if (
+        (code === 'KeyR' && g.phase === 'over') ||
+        (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))
+      ) {
         start();
       } else if (CODES[code]) {
         turn(g, CODES[code]);
@@ -96,8 +161,19 @@ function Serpente({ width, height, character, characterName, onEvent, onPhase, o
       best.current = g.score;
       saveBest(BEST_KEY, g.score);
     }
-    setResult({ score: g.score, level: g.level, foods: g.eaten, length: g.body.length, reason: g.won ? 'full' : g.crash ?? 'self', record });
-    audio.onEvent(g.won ? 'win' : record ? 'record' : 'over', { mode: MODE, score: g.score, metrics: { level: g.level, foods: g.eaten, length: g.body.length } });
+    setResult({
+      score: g.score,
+      level: g.level,
+      foods: g.eaten,
+      length: g.body.length,
+      reason: g.won ? 'full' : (g.crash ?? 'self'),
+      record,
+    });
+    audio.onEvent(g.won ? 'win' : record ? 'record' : 'over', {
+      mode: MODE,
+      score: g.score,
+      metrics: { level: g.level, foods: g.eaten, length: g.body.length },
+    });
   };
 
   const handle = (e: EngineEvent) => {
@@ -147,7 +223,10 @@ function Serpente({ width, height, character, characterName, onEvent, onPhase, o
     }
     if (g.phase === 'playing') {
       const head = g.body[0];
-      onLook?.(layout.arena.x + (cellX(g, head) + 0.5) * g.cw, layout.arena.y + (cellY(g, head) + 0.5) * g.ch);
+      onLook?.(
+        layout.arena.x + (cellX(g, head) + 0.5) * g.cw,
+        layout.arena.y + (cellY(g, head) + 0.5) * g.ch,
+      );
     }
   });
 
@@ -168,7 +247,12 @@ function Serpente({ width, height, character, characterName, onEvent, onPhase, o
     swipe.current = p;
   };
 
-  const overTitle = result.reason === 'full' ? t.over.full : result.reason === 'her' ? t.over.her(characterName) : t.over[result.reason];
+  const overTitle =
+    result.reason === 'full'
+      ? t.over.full
+      : result.reason === 'her'
+        ? t.over.her(characterName)
+        : t.over[result.reason];
 
   return (
     <View style={StyleSheet.absoluteFill}>
@@ -181,7 +265,15 @@ function Serpente({ width, height, character, characterName, onEvent, onPhase, o
         onPointerMove={onSwipe}
         onPointerUp={() => (swipe.current = null)}
         onPointerCancel={() => (swipe.current = null)}
-        style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'none' : 'default', touchAction: 'none' }}
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width,
+          height,
+          cursor: phase === 'playing' ? 'none' : 'default',
+          touchAction: 'none',
+        }}
       />
       {phase !== 'playing' && (
         <Panel width={width} herX={herX}>
@@ -198,7 +290,11 @@ function Serpente({ width, height, character, characterName, onEvent, onPhase, o
             <>
               <Text style={panel.title}>{common.paused}</Text>
               <Text style={panel.body}>{common.pausedHint}</Text>
-              <PanelButtons primary={common.resume} onPrimary={() => togglePause(game.current!)} onExit={onExit} />
+              <PanelButtons
+                primary={common.resume}
+                onPrimary={() => togglePause(game.current!)}
+                onExit={onExit}
+              />
             </>
           )}
           {phase === 'over' && (
@@ -220,7 +316,7 @@ export const serpenteOrbital: MiniGame = {
   id: 'serpente-orbital',
   name: mapLocalized(TEXT, (t) => t.name),
   Component: Serpente,
-  // virar é um toque só (sem segurar): polegar esquerdo para os lados, o direito para cima e para baixo
-  touch: { left: [tap(TOUCH.left), tap(TOUCH.right)], right: [tap(TOUCH.up), tap(TOUCH.down)] },
-  orientation: 'landscape',
+  // cruz direcional no canto de baixo à esquerda; virar é um toque só (sem segurar)
+  touch: { dpad: { side: 'left', hold: false } },
+  orientation: 'any',
 };

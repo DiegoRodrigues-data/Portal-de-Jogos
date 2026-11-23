@@ -2,15 +2,46 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 
+import { ageTuning } from '../shared/age';
 import { arenaLayout } from '../shared/layout';
 import { mulberry32 } from '../shared/random';
-import { ballSpeedAt, Box, Brick, colsFor, createGame, Game, Input, paddleRange, rowsAt, RULES, startMatch, step, steerTo, togglePause } from './engine';
+import {
+  ballSpeedAt,
+  Box,
+  Brick,
+  colsFor,
+  createGame,
+  Game,
+  Input,
+  paddleRange,
+  rowsAt,
+  RULES,
+  startMatch,
+  step,
+  steerTo,
+  togglePause,
+} from './engine';
 
 /** As telas do roteiro: ela num canto de baixo, o placar no alto do lado oposto (como `arenaLayout`). */
 const SCREENS = [
-  { name: '1920×1050, ela à direita', width: 1920, height: 1050, character: { x: 1540, y: 525, width: 360, height: 525 } },
-  { name: '1920×1050, ela à esquerda', width: 1920, height: 1050, character: { x: 20, y: 525, width: 360, height: 525 } },
-  { name: '1440×900, ela à direita', width: 1440, height: 900, character: { x: 1060, y: 375, width: 360, height: 525 } },
+  {
+    name: '1920×1050, ela à direita',
+    width: 1920,
+    height: 1050,
+    character: { x: 1540, y: 525, width: 360, height: 525 },
+  },
+  {
+    name: '1920×1050, ela à esquerda',
+    width: 1920,
+    height: 1050,
+    character: { x: 20, y: 525, width: 360, height: 525 },
+  },
+  {
+    name: '1440×900, ela à direita',
+    width: 1440,
+    height: 900,
+    character: { x: 1060, y: 375, width: 360, height: 525 },
+  },
 ];
 const IDLE: Input = { left: false, right: false, launch: false };
 const DT = 1 / 60;
@@ -44,7 +75,8 @@ function freeBall(g: Game, x: number, y: number, vx: number, vy: number, bricks:
 }
 
 const speedOf = (g: Game) => Math.hypot(g.ball.vx, g.ball.vy);
-const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+const overlaps = (a: Box, b: Box) =>
+  a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 
 /**
  * Raquete automática, só com as teclas (sem teleporte): lança, segue a bola e,
@@ -112,13 +144,28 @@ describe('Rebatedor', () => {
         const herX = l.her.x + l.her.width / 2;
         const edge = 60 * g.scale;
         const reach = 2 * (RULES.bricks.width + RULES.bricks.gap + RULES.bricks.clear) * g.scale;
-        assert.ok(g.bricks.some((b) => b.x < herX + 40 && b.x + b.width > herX - 40), `${screen.name}: nada acima dela`);
+        assert.ok(
+          g.bricks.some((b) => b.x < herX + 40 && b.x + b.width > herX - 40),
+          `${screen.name}: nada acima dela`,
+        );
         if (g.herRight) {
-          assert.ok(g.bricks.some((b) => b.x + b.width > g.width - edge), `${screen.name}: não chega à borda`);
-          assert.ok(g.bricks.some((b) => b.x < l.hudBox.x + l.hudBox.width + reach), `${screen.name}: longe do placar`);
+          assert.ok(
+            g.bricks.some((b) => b.x + b.width > g.width - edge),
+            `${screen.name}: não chega à borda`,
+          );
+          assert.ok(
+            g.bricks.some((b) => b.x < l.hudBox.x + l.hudBox.width + reach),
+            `${screen.name}: longe do placar`,
+          );
         } else {
-          assert.ok(g.bricks.some((b) => b.x < edge), `${screen.name}: não chega à borda`);
-          assert.ok(g.bricks.some((b) => b.x + b.width > l.hudBox.x - reach), `${screen.name}: longe do placar`);
+          assert.ok(
+            g.bricks.some((b) => b.x < edge),
+            `${screen.name}: não chega à borda`,
+          );
+          assert.ok(
+            g.bricks.some((b) => b.x + b.width > l.hudBox.x - reach),
+            `${screen.name}: longe do placar`,
+          );
         }
       }
     }
@@ -139,9 +186,15 @@ describe('Rebatedor', () => {
       const left = g.paddle.x - g.paddle.width / 2;
       const body = g.body;
       if (g.herRight) {
-        assert.ok(Math.abs(right - body.x) < 1e-6 && Math.abs(left) < 1e-6, `${screen.name}: ${left}..${right}`);
+        assert.ok(
+          Math.abs(right - body.x) < 1e-6 && Math.abs(left) < 1e-6,
+          `${screen.name}: ${left}..${right}`,
+        );
       } else {
-        assert.ok(Math.abs(left - (body.x + body.width)) < 1e-6 && Math.abs(right - g.width) < 1e-6, `${screen.name}: ${left}..${right}`);
+        assert.ok(
+          Math.abs(left - (body.x + body.width)) < 1e-6 && Math.abs(right - g.width) < 1e-6,
+          `${screen.name}: ${left}..${right}`,
+        );
       }
       // soltar freia
       g.paddle.x = g.free.x + g.free.width / 2;
@@ -343,7 +396,10 @@ describe('Rebatedor', () => {
     assert.equal(g.bricksTotal, g.bricks.length);
     assert.ok(rowsAt(2) > rowsAt(1) && ballSpeedAt(2) > ballSpeedAt(1));
     assert.ok(g.ball.stuck);
-    assert.ok(g.bricks.some((b) => b.maxHp === 2), 'resistentes na fase 2');
+    assert.ok(
+      g.bricks.some((b) => b.maxHp === 2),
+      'resistentes na fase 2',
+    );
     assert.equal(rowsAt(50), RULES.bricks.rows.max);
     assert.equal(ballSpeedAt(50), RULES.ball.speed.max);
   });
@@ -357,7 +413,10 @@ describe('Rebatedor', () => {
     for (let i = 0; i < 60; i++) {
       step(g, { left: true, right: false, launch: true }, DT);
     }
-    assert.equal(JSON.stringify({ ball: g.ball, paddle: g.paddle, time: g.time, bricks: g.bricks }), snapshot);
+    assert.equal(
+      JSON.stringify({ ball: g.ball, paddle: g.paddle, time: g.time, bricks: g.bricks }),
+      snapshot,
+    );
     togglePause(g);
     run(g, 0.1);
     assert.ok(g.time > 0 && g.ball.x !== 600);
@@ -388,7 +447,10 @@ describe('Rebatedor', () => {
             assert.ok(Math.abs(speedOf(g) - ballSpeedAt(g.level) * g.scale) < 1e-6, `módulo ${speedOf(g)}`);
           }
         }
-        assert.ok(cleared, `semente ${seed}: ${g.bricks.length} blocos restando, ${g.lives} vidas, ${g.time.toFixed(0)} s`);
+        assert.ok(
+          cleared,
+          `semente ${seed}: ${g.bricks.length} blocos restando, ${g.lives} vidas, ${g.time.toFixed(0)} s`,
+        );
         assert.ok(g.time > 50, `semente ${seed}: fase 1 rápida demais (${g.time.toFixed(0)} s)`);
         assert.ok(g.lives >= RULES.lives - 1, `semente ${seed}: ${g.lives} vidas`);
       }
@@ -441,7 +503,10 @@ describe('Rebatedor nas telas do portal', () => {
         }
         clears += cleared ? 1 : 0;
         assert.ok(g.lives >= RULES.lives - 1, `${s.name}, semente ${seed}: ${g.lives} vidas`);
-        assert.ok(cleared || g.bricks.length <= 2, `${s.name}, semente ${seed}: ${g.bricks.length} blocos restando`);
+        assert.ok(
+          cleared || g.bricks.length <= 2,
+          `${s.name}, semente ${seed}: ${g.bricks.length} blocos restando`,
+        );
       }
       // a mira do dedo automático às vezes fica rondando o último bloco (a bola não cai: é só demora)
       assert.ok(clears >= 3, `${s.name}: limpou só ${clears} de 4`);
@@ -456,8 +521,50 @@ describe('Rebatedor nas telas do portal', () => {
         step(g, { ...steerTo(g, x), launch: false }, DT);
       }
       const want = Math.min(hi, Math.max(lo, x));
-      assert.ok(Math.abs(g.paddle.x - want) <= 6 * g.scale, `raquete em ${g.paddle.x.toFixed(1)}, dedo em ${want}`);
+      assert.ok(
+        Math.abs(g.paddle.x - want) <= 6 * g.scale,
+        `raquete em ${g.paddle.x.toFixed(1)}, dedo em ${want}`,
+      );
       assert.ok(Math.abs(g.paddle.vx) < 1e-6, 'não parou');
     }
+  });
+});
+
+describe('Rebatedor pela idade', () => {
+  const at = (age?: number) => {
+    const l = arenaLayout(1920, 1050, { x: 1540, y: 525, width: 360, height: 525 });
+    const g = createGame(l.arena.width, l.arena.height, l.her, l.hudBox, ageTuning(age));
+    startMatch(g, mulberry32(1));
+    return g;
+  };
+  const launched = (g: Game) => {
+    step(g, { left: false, right: false, launch: false }, 0.01);
+    for (let t = 0; t < 1 && g.ball.stuck; t += 0.05) {
+      step(g, { left: false, right: false, launch: true }, 0.05);
+    }
+    return Math.hypot(g.ball.vx, g.ball.vy);
+  };
+
+  it('aos 6 anos (e mais ainda aos 4) a bola sai mais devagar e a raquete é maior; sem idade ou com 7+, como sempre', () => {
+    const base = at();
+    assert.equal(ballSpeedAt(1), RULES.ball.speed.start);
+    for (const age of [7, 10]) {
+      const g = at(age);
+      assert.equal(g.paddle.width, base.paddle.width);
+      assert.equal(ballSpeedAt(3, g.tuning), ballSpeedAt(3));
+    }
+    const six = at(6);
+    const four = at(4);
+    assert.deepEqual(four.tuning, ageTuning(4), 'a partida nova guarda o ajuste');
+    assert.ok(six.paddle.width > base.paddle.width && four.paddle.width > six.paddle.width);
+    assert.ok(
+      ballSpeedAt(1, six.tuning) < ballSpeedAt(1) && ballSpeedAt(1, four.tuning) <= ballSpeedAt(1) * 0.7,
+    );
+    const v = launched(base);
+    const v4 = launched(four);
+    assert.ok(v4 < v * 0.7, `bola lançada a ${v4.toFixed(0)} × ${v.toFixed(0)} px/s`);
+    // a raquete maior ainda cabe na faixa livre
+    const [lo, hi] = paddleRange(four);
+    assert.ok(lo <= hi);
   });
 });

@@ -1,6 +1,19 @@
 // Desenho do Esconde-Esconde: caixas e baús sobre o véu, uma penumbra com o círculo da
 // lanterna aberto nela, o balãozinho da pista e o placar.
-import { BANNER_FONT, COLORS, drawBackdrop, drawHudAt, drawPlayerHalo, drawSparks, HudLine, HUD_FONT, PLAYER, playerStroke, Star, text } from '../shared/draw';
+import {
+  BANNER_FONT,
+  COLORS,
+  drawBackdrop,
+  drawHudAt,
+  drawPlayerHalo,
+  drawSparks,
+  HudLine,
+  HUD_FONT,
+  PLAYER,
+  playerStroke,
+  Star,
+  text,
+} from '../shared/draw';
 import type { ArenaLayout } from '../shared/layout';
 import type { CommonText } from '../shared/text';
 import { centerOf, Game, Hideout, hideoutAt, HINTS, RULES, spotFor } from './engine';
@@ -14,7 +27,13 @@ const DANGER = '#ff6b6b';
 const INTERIOR = '#1a0f08';
 const SPARK_COLORS = [GOLD, '#ff9a4a', PLAYER.stroke];
 
-function drawHideout(ctx: CanvasRenderingContext2D, h: Hideout, selected: boolean, glow: boolean, pop: number) {
+function drawHideout(
+  ctx: CanvasRenderingContext2D,
+  h: Hideout,
+  selected: boolean,
+  glow: boolean,
+  pop: number,
+) {
   const { x, y, width: w, height: b } = h;
   ctx.save();
   // cresce a partir do pé ao surgir
@@ -67,7 +86,13 @@ function drawHideout(ctx: CanvasRenderingContext2D, h: Hideout, selected: boolea
     ctx.fillRect(3, hinge, w - 6, lift * lidH + (b - lidH) * 0.2);
   }
   ctx.beginPath();
-  ctx.roundRect(-2, hinge - lidHeight, w + 4, lidHeight, h.kind === 'chest' ? [lidHeight * 0.45, lidHeight * 0.45, 3, 3] : 3);
+  ctx.roundRect(
+    -2,
+    hinge - lidHeight,
+    w + 4,
+    lidHeight,
+    h.kind === 'chest' ? [lidHeight * 0.45, lidHeight * 0.45, 3, 3] : 3,
+  );
   ctx.fillStyle = h.kind === 'crate' ? '#bd8a4e' : '#9c5c33';
   ctx.fill();
   ctx.strokeStyle = COLORS.outline;
@@ -111,7 +136,16 @@ function drawLamp(ctx: CanvasRenderingContext2D, x: number, y: number, r: number
 }
 
 /** O balãozinho da pista, do lado da lanterna que couber na tela. */
-function drawHintBubble(ctx: CanvasRenderingContext2D, value: string, color: string, lampX: number, lampY: number, r: number, left: number, right: number) {
+function drawHintBubble(
+  ctx: CanvasRenderingContext2D,
+  value: string,
+  color: string,
+  lampX: number,
+  lampY: number,
+  r: number,
+  left: number,
+  right: number,
+) {
   ctx.font = HUD_FONT;
   const w = ctx.measureText(value).width + 28;
   const h = 36;
@@ -125,7 +159,10 @@ function drawHintBubble(ctx: CanvasRenderingContext2D, value: string, color: str
   const ty = above ? by + h : by;
   ctx.beginPath();
   ctx.moveTo(tx - 8, ty);
-  ctx.lineTo(lampX + (toRight ? reach * 0.55 : -reach * 0.55), lampY + (above ? -reach * 0.55 : reach * 0.55));
+  ctx.lineTo(
+    lampX + (toRight ? reach * 0.55 : -reach * 0.55),
+    lampY + (above ? -reach * 0.55 : reach * 0.55),
+  );
   ctx.lineTo(tx + 8, ty);
   ctx.closePath();
   ctx.fillStyle = color;
@@ -143,7 +180,16 @@ function drawHintBubble(ctx: CanvasRenderingContext2D, value: string, color: str
 export function draw(
   ctx: CanvasRenderingContext2D,
   g: Game,
-  o: { stars: Star[]; best: number; width: number; height: number; layout: ArenaLayout; characterName: string; t: EscondeText; common: CommonText },
+  o: {
+    stars: Star[];
+    best: number;
+    width: number;
+    height: number;
+    layout: ArenaLayout;
+    characterName: string;
+    t: EscondeText;
+    common: CommonText;
+  },
 ) {
   const { t, common, layout, width, height } = o;
   const ox = layout.arena.x;
@@ -183,7 +229,15 @@ export function draw(
     if (g.penalty) {
       const f = g.penalty;
       ctx.globalAlpha = Math.max(0, f.ttl / RULES.penaltyFloat);
-      text(ctx, `-${RULES.wrongPenalty} s`, f.x, f.y - 26 - (RULES.penaltyFloat - f.ttl) * 50, DANGER, BANNER_FONT, 'center');
+      text(
+        ctx,
+        `-${RULES.wrongPenalty} s`,
+        f.x,
+        f.y - 26 - (RULES.penaltyFloat - f.ttl) * 50,
+        DANGER,
+        BANNER_FONT,
+        'center',
+      );
       ctx.globalAlpha = 1;
     }
     ctx.restore();
@@ -194,12 +248,29 @@ export function draw(
     const ly = g.lamp.y + oy;
     drawLamp(ctx, lx, ly, r, stage === 'seek' ? g.timeLeft / g.roundTime : 1);
     if (stage === 'seek') {
-      drawHintBubble(ctx, t.hints[HINTS[g.hint]], HINT_COLORS[g.hint], lx, ly, r, ox, ox + layout.arena.width);
+      drawHintBubble(
+        ctx,
+        t.hints[HINTS[g.hint]],
+        HINT_COLORS[g.hint],
+        lx,
+        ly,
+        r,
+        ox,
+        ox + layout.arena.width,
+      );
     }
   }
 
   if (g.phase === 'playing' && stage === 'hide') {
-    text(ctx, t.hiding(o.characterName), ox + layout.arena.width / 2, height * 0.38, COLORS.ship, BANNER_FONT, 'center');
+    text(
+      ctx,
+      t.hiding(o.characterName),
+      ox + layout.arena.width / 2,
+      height * 0.38,
+      COLORS.ship,
+      BANNER_FONT,
+      'center',
+    );
   }
   if (g.phase === 'playing' && stage === 'found') {
     // no lado livre dela, que acabou de aparecer no esconderijo
@@ -212,7 +283,10 @@ export function draw(
 
   const showTime = stage === 'hide' ? g.roundTime : g.timeLeft;
   const lines: HudLine[] = [
-    [`${common.hud.time}  ${showTime.toFixed(1)} s`, g.phase !== 'start' && stage === 'seek' && g.timeLeft <= RULES.tickFrom ? DANGER : undefined],
+    [
+      `${common.hud.time}  ${showTime.toFixed(1)} s`,
+      g.phase !== 'start' && stage === 'seek' && g.timeLeft <= RULES.tickFrom ? DANGER : undefined,
+    ],
     [`${t.hud.round}  ${g.round}`],
     [`${t.hud.spots}  ${g.hideouts.length}`],
     [`${common.hud.score}  ${g.score}`],

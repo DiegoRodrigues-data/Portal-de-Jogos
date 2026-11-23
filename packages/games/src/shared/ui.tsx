@@ -66,9 +66,24 @@ export const StyleSheet = {
   absoluteFill: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 } as Style,
 };
 
-const VIEW: CSSProperties = { display: 'flex', flexDirection: 'column', boxSizing: 'border-box', position: 'relative' };
+const VIEW: CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  boxSizing: 'border-box',
+  position: 'relative',
+};
 
-export function View({ style, children, pointerEvents, className }: { style?: StyleProp; children?: ReactNode; pointerEvents?: 'none' | 'box-none' | 'auto'; className?: string }) {
+export function View({
+  style,
+  children,
+  pointerEvents,
+  className,
+}: {
+  style?: StyleProp;
+  children?: ReactNode;
+  pointerEvents?: 'none' | 'box-none' | 'auto';
+  className?: string;
+}) {
   const s = css(style, VIEW);
   if (pointerEvents === 'none' || pointerEvents === 'box-none') {
     s.pointerEvents = 'none';
@@ -80,7 +95,15 @@ export function View({ style, children, pointerEvents, className }: { style?: St
   );
 }
 
-export function Text({ style, children, className }: { style?: StyleProp; children?: ReactNode; className?: string }) {
+export function Text({
+  style,
+  children,
+  className,
+}: {
+  style?: StyleProp;
+  children?: ReactNode;
+  className?: string;
+}) {
   return (
     <div style={css(style, { pointerEvents: 'auto' })} className={className}>
       {children}
@@ -88,7 +111,19 @@ export function Text({ style, children, className }: { style?: StyleProp; childr
   );
 }
 
-export function Pressable({ style, children, onPress, className, label }: { style?: StyleProp; children?: ReactNode; onPress?: () => void; className?: string; label?: string }) {
+export function Pressable({
+  style,
+  children,
+  onPress,
+  className,
+  label,
+}: {
+  style?: StyleProp;
+  children?: ReactNode;
+  onPress?: () => void;
+  className?: string;
+  label?: string;
+}) {
   return (
     <button
       type="button"
@@ -96,7 +131,16 @@ export function Pressable({ style, children, onPress, className, label }: { styl
       onClick={onPress}
       // o jogo escuta o teclado: o botão não fica com o foco (Enter/espaço não o apertariam de novo)
       onMouseDown={(e) => e.preventDefault()}
-      style={css(style, { display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', background: 'none', font: 'inherit', pointerEvents: 'auto' })}
+      style={css(style, {
+        display: 'flex',
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        cursor: 'pointer',
+        background: 'none',
+        font: 'inherit',
+        pointerEvents: 'auto',
+      })}
       className={className}
     >
       {children}

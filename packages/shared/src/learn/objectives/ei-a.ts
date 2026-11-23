@@ -1,6 +1,253 @@
-// Objetivos e erros típicos do grupo ei-a.
+// Objetivos e erros típicos do grupo ei-a (Educação Infantil, 4 e 5 anos): matemática e
+// preparação para ler e escrever. Jogos em packages/games/src/learn/games/ei-a.
 import type { ErrorTag, Objective } from '../types';
 
-export const OBJECTIVES_EI_A: Objective[] = [];
+export const OBJECTIVES_EI_A: Objective[] = [
+  // ---------------------------------------------------------------- matemática
+  {
+    id: 'mat-ei-um-para-cada',
+    skill: 'matematica',
+    title: 'Dar um para cada: ligar cada coisa a outra, sem sobrar nem faltar',
+    ages: [4, 5],
+    bncc: 'EI03ET07',
+    homeTip: 'Na hora do lanche, peça para a criança pôr um copo para cada pessoa da mesa e conferir.',
+    classTip: 'Distribuir materiais (um lápis para cada colega) e perguntar: sobrou? faltou?',
+  },
+  {
+    id: 'mat-ei-mais-menos-igual',
+    skill: 'matematica',
+    title: 'Comparar dois grupos: onde tem mais, onde tem menos ou se é igual',
+    ages: [4, 5],
+    bncc: 'EI03ET07',
+    prereqs: ['mat-ei-um-para-cada'],
+    homeTip:
+      'Façam duas filas de tampinhas e brinquem de "quem tem mais?", fazendo pares um com o outro para conferir.',
+    classTip:
+      'Espalhar um grupo e juntar o outro: a turma faz os pares e descobre que espalhar não muda a quantidade.',
+  },
+  {
+    id: 'mat-ei-ver-de-relance',
+    skill: 'matematica',
+    title: 'Ver de relance quantos são, até 5, sem contar um por um',
+    ages: [4, 5],
+    bncc: 'EI03ET07',
+    homeTip: 'Joguem com um dado: mostre rapidinho e esconda. Quantos pontos tinha?',
+    classTip: 'Cartões com pontinhos (como no dado) mostrados por 2 segundos; depois, desenhar o que viu.',
+  },
+  {
+    id: 'mat-ei-sequencia-ate-10',
+    skill: 'matematica',
+    title: 'Pôr os números de 1 a 10 em ordem e dizer o que vem antes e depois',
+    ages: [4, 6],
+    bncc: 'EI03ET07',
+    prereqs: ['mat-contar-10'],
+    homeTip: 'Subam a escada contando os degraus. Pare no meio: qual número vem agora? E qual veio antes?',
+    classTip:
+      'Amarelinha ou fila numerada no chão: pular dizendo o número; esconder um e perguntar qual falta.',
+  },
+  {
+    id: 'mat-ei-formas-planas',
+    skill: 'matematica',
+    title: 'Reconhecer círculo, quadrado, triângulo e retângulo, mesmo virados',
+    ages: [4, 5],
+    bncc: 'EI03ET05',
+    homeTip: 'Caça às formas pela casa: o relógio é um círculo, a porta é um retângulo...',
+    classTip: 'Contornar com o dedo blocos de madeira e carimbar as formas com tinta; girar e comparar.',
+  },
+  {
+    id: 'mat-ei-tamanhos',
+    skill: 'matematica',
+    title: 'Comparar e ordenar pelo tamanho: maior, menor, mais alto, mais comprido',
+    ages: [4, 5],
+    bncc: 'EI03ET01',
+    homeTip: 'Arrumem os sapatos da família do menor para o maior, ou as panelas uma dentro da outra.',
+    classTip: 'Ordenar a turma pela altura e comparar barbantes; lembrar de começar todos da mesma linha.',
+  },
+  {
+    id: 'mat-ei-classificar',
+    skill: 'matematica',
+    title: 'Separar objetos por cor, forma ou tipo e dizer como separou',
+    ages: [4, 5],
+    bncc: 'EI03ET05',
+    homeTip: 'Na hora de guardar os brinquedos, separem por tipo; depois, por cor. Qual foi o jeito?',
+    classTip: 'Caixas com regra escondida: a turma descobre o critério e depois inventa outro.',
+  },
+  // ---------------------------------------------------------------- linguagem
+  {
+    id: 'lin-ei-som-inicial',
+    skill: 'linguagem',
+    title: 'Perceber o som do começo das palavras',
+    ages: [4, 5],
+    bncc: 'EI03EF02',
+    homeTip: 'Brinquem de "lá vai a barquinha carregada de...": coisas que começam com BA, com MA...',
+    classTip:
+      'Roda de nomes: quem tem o nome começando igual ao do colega? Separar figuras pelo som inicial.',
+  },
+  {
+    id: 'lin-ei-letra-e-som',
+    skill: 'linguagem',
+    title: 'Ligar a letra ao som do começo das palavras',
+    ages: [5, 6],
+    bncc: 'EI03EF09',
+    prereqs: ['lin-ei-som-inicial'],
+    homeTip: 'Escolham uma letra do dia e procurem pela casa coisas que começam com ela.',
+    classTip: 'Painel da letra: a turma traz figuras que começam com ela e fala o som juntos.',
+  },
+  {
+    id: 'lin-ei-rimas',
+    skill: 'linguagem',
+    title: 'Perceber palavras que rimam (terminam com o mesmo som)',
+    ages: [4, 5],
+    bncc: 'EI03EF02',
+    homeTip: 'Leiam ou cantem parlendas e deixem a criança completar a rima ("Hoje é domingo, pede...").',
+    classTip: 'Parlendas e cantigas com pausa na rima; depois, inventar rimas com os nomes da turma.',
+  },
+  {
+    id: 'lin-ei-silabas-palmas',
+    skill: 'linguagem',
+    title: 'Separar as palavras em pedaços, batendo uma palma em cada um',
+    ages: [4, 5],
+    bncc: 'EI03EF09',
+    homeTip: 'Batam palmas falando o nome de cada pessoa da família. Quem tem o nome mais comprido?',
+    classTip: 'Bater palmas nos nomes da turma e agrupar quem tem 2, 3 ou 4 pedaços.',
+  },
+  {
+    id: 'ate-ei-igual-diferente',
+    skill: 'atencao',
+    title: 'Achar o que é igual e o que é diferente, até a figura virada',
+    ages: [4, 5],
+    bncc: 'EI03ET05',
+    homeTip: 'Joguem jogo da memória ou "ache o par" com meias e luvas da casa.',
+    classTip: 'Jogo dos sete erros e figuras viradas para os dois lados: qual está diferente?',
+  },
+  {
+    id: 'lin-ei-letras-iguais',
+    skill: 'linguagem',
+    title: 'Reconhecer a forma das letras e achar a igual (b e d, M e N)',
+    ages: [4, 6],
+    bncc: 'EI03EF09',
+    prereqs: ['ate-ei-igual-diferente'],
+    homeTip: 'Procurem a primeira letra do nome da criança em embalagens, placas e revistas.',
+    classTip: 'Letras móveis e de lixa: separar as iguais e comparar as parecidas, traçando com o dedo.',
+  },
+  {
+    id: 'lin-ei-nome-proprio',
+    skill: 'linguagem',
+    title: 'Reconhecer e montar o próprio nome',
+    ages: [4, 5],
+    bncc: 'EI03EF09',
+    homeTip: 'Escreva o nome da criança num papel e montem juntos com letras recortadas de revista.',
+    classTip: 'Chamada com fichas dos nomes: cada um acha o seu; depois, montar o nome com letras móveis.',
+  },
+  {
+    id: 'lin-ei-comeco-meio-fim',
+    skill: 'linguagem',
+    title: 'Contar uma história na ordem: começo, meio e fim',
+    ages: [4, 5],
+    bncc: 'EI03EF04',
+    homeTip: 'Depois de um passeio, peça para a criança contar o que aconteceu primeiro, depois e no fim.',
+    classTip: 'Recontar uma história conhecida com 3 ou 4 cenas desenhadas e embaralhadas.',
+  },
+  {
+    id: 'lin-ei-adivinhas',
+    skill: 'linguagem',
+    title: 'Escutar uma descrição e descobrir do que se trata',
+    ages: [4, 5],
+    bncc: 'EI03EF01',
+    homeTip: 'Brinquem de "o que é, o que é?" com coisas da casa, um dando pistas para o outro.',
+    classTip: 'Caixa surpresa: a professora descreve o objeto escondido, uma pista de cada vez.',
+  },
+];
 
-export const ERRORS_EI_A: ErrorTag[] = [];
+export const ERRORS_EI_A: ErrorTag[] = [
+  {
+    id: 'ei-a-sobrou',
+    label: 'Deu coisas a mais: sobrou',
+    tip: 'Fazer os pares com a mão, um por um, e separar o que sobrou.',
+  },
+  {
+    id: 'ei-a-faltou',
+    label: 'Deu coisas a menos: alguém ficou sem',
+    tip: 'Fazer os pares com a mão, um por um, e ver quem ficou sozinho.',
+  },
+  {
+    id: 'ei-a-mais-menos',
+    label: 'Trocou "mais" por "menos"',
+    tip: 'Comparar com objetos: "mais" é o grupo que ficou com coisas sem par.',
+  },
+  {
+    id: 'ei-a-espalhado',
+    label: 'Achou que o grupo mais espalhado tem mais',
+    tip: 'Espalhar e juntar as mesmas tampinhas na frente da criança e contar de novo.',
+  },
+  {
+    id: 'ei-a-sem-parear',
+    label: 'Comparou só de olhar, sem fazer pares',
+    tip: 'Ligar cada coisa de um grupo a uma do outro, com o dedo ou um barbante.',
+  },
+  {
+    id: 'ei-a-contou-tudo',
+    label: 'Contou o grupo todo em vez de só os que sobraram',
+    tip: 'Tirar os pares já feitos e contar só o que ficou sozinho.',
+  },
+  {
+    id: 'ei-a-antes-depois',
+    label: 'Trocou o número de antes pelo de depois',
+    tip: 'Andar na fila numerada no chão: um passo para a frente é depois, para trás é antes.',
+  },
+  {
+    id: 'ei-a-forma-parecida',
+    label: 'Confundiu formas parecidas (quadrado e retângulo, círculo e oval)',
+    tip: 'Medir os lados com um barbante: no quadrado, todos são iguais.',
+  },
+  {
+    id: 'ei-a-maior-menor',
+    label: 'Trocou maior por menor (ou comprido por curto)',
+    tip: 'Pôr um objeto ao lado do outro, começando da mesma linha, e comparar.',
+  },
+  {
+    id: 'ei-a-som-parecido',
+    label: 'Confundiu sons parecidos (B e P, D e T, F e V)',
+    tip: 'Pôr a mão na garganta: no B, no D e no V ela vibra; no P, no T e no F, não.',
+  },
+  {
+    id: 'ei-a-rimou',
+    label: 'Escolheu a palavra que termina igual, e não a que começa igual',
+    tip: 'Falar só o pedacinho do começo, bem devagar, antes de procurar.',
+  },
+  {
+    id: 'ei-a-comecou-igual',
+    label: 'Escolheu a palavra que começa igual, e não a que rima',
+    tip: 'Falar as palavras esticando o final ("gaaato, paaato") para ouvir a rima.',
+  },
+  {
+    id: 'ei-a-tamanho-da-coisa',
+    label: 'Achou que coisa grande tem nome comprido',
+    tip: 'Bater palmas nos nomes de um boi e de uma formiga: o nome não cresce com o bicho.',
+  },
+  {
+    id: 'ei-a-espelhou',
+    label: 'Não percebeu a figura ou a letra virada (b e d, p e q)',
+    tip: 'Traçar a letra com o dedo, dizendo para que lado vai a barriguinha.',
+  },
+  {
+    id: 'ei-a-letra-parecida',
+    label: 'Confundiu letras de forma parecida (E e F, M e N)',
+    tip: 'Comparar as duas letras lado a lado e contar os risquinhos de cada uma.',
+  },
+  {
+    id: 'ei-a-outra-letra-do-nome',
+    label: 'Escolheu uma letra do nome, mas não a primeira',
+    tip: 'Mostrar com o dedo onde o nome começa, da esquerda para a direita.',
+  },
+  {
+    id: 'ei-a-nome-parecido',
+    label: 'Confundiu o nome com outro que começa igual',
+    tip: 'Comparar letra por letra o nome com os dos colegas que começam igual.',
+  },
+  {
+    id: 'ei-a-uma-pista',
+    label: 'Usou só uma das pistas da adivinha',
+    tip: 'Repetir a adivinha pista por pista e conferir cada uma na figura escolhida.',
+  },
+];

@@ -1,6 +1,7 @@
 // Moldes de toque: escolher, ordenar/montar, parear, separar e digitar.
 import { useEffect, useMemo, useState } from 'react';
 
+import { isTouch } from '../../core/device';
 import { T } from '../theme';
 import type { BuildItem, ChoiceItem, MatchItem, Option, OrderItem, SortItem, TypeItem } from '../types';
 import {
@@ -90,8 +91,10 @@ export function Assemble({
         item.key,
         bankOpts.map((o, id) => ({ id, o })),
       ),
+    // o item (e as fichas) só mudam junto com a key
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [item.key],
-  ); // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const [slots, setSlots] = useState<(number | null)[]>(() => target.map(() => null));
   const [state, setState] = useState<'idle' | 'right' | 'wrong'>('idle');
   const same = (a: Option, b: Option) => optionKey(a) === optionKey(b);
@@ -487,7 +490,8 @@ export function TypeIn({ item, hint, reveal, locked, w, h, attempt, answer }: Mo
     const on = (e: KeyboardEvent) => {
       if (e.key === 'Enter') press('OK');
       else if (e.key === 'Backspace') press('⌫');
-      else if (e.key.length === 1 && /[\p{L}\p{N} ,.-]/u.test(e.key)) press(e.key.toLocaleUpperCase('pt-BR'));
+      else if (e.key.length === 1 && /[\p{L}\p{N} ,.?!'-]/u.test(e.key))
+        press(e.key.toLocaleUpperCase('pt-BR'));
       else return;
       e.preventDefault();
     };
@@ -496,14 +500,16 @@ export function TypeIn({ item, hint, reveal, locked, w, h, attempt, answer }: Mo
   });
 
   const shown = reveal ? answerUp : text;
+  // sem teclado físico (celular/tablet), o de letras da tela substitui o do computador
+  const keyboard = item.keyboard === 'physical' && isTouch() ? 'letters' : item.keyboard;
   const rows =
-    item.keyboard === 'numbers'
+    keyboard === 'numbers'
       ? ['123', '456', '789', ',0⌫']
-      : item.keyboard === 'letters'
-        ? [...ABC, ACCENTS + '⌫']
+      : keyboard === 'letters'
+        ? [...ABC, ACCENTS + '⌫', ' ']
         : [];
-  const keyW = item.keyboard === 'numbers' ? Math.min(96, w / 4) : Math.min(64, (w - 20) / 12.5);
-  const keyH = Math.min(item.keyboard === 'numbers' ? 72 : 56, (h - 150) / Math.max(1, rows.length + 0.5));
+  const keyW = keyboard === 'numbers' ? Math.min(96, w / 4) : Math.min(64, (w - 20) / 12.5);
+  const keyH = Math.min(keyboard === 'numbers' ? 72 : 56, (h - 150) / Math.max(1, rows.length + 0.5));
   return (
     <div
       style={{
@@ -545,8 +551,9 @@ export function TypeIn({ item, hint, reveal, locked, w, h, attempt, answer }: Mo
                 type="button"
                 className="lg-btn"
                 onClick={() => press(k)}
+                aria-label={k === ' ' ? 'espaço' : k}
                 style={{
-                  width: keyW,
+                  width: k === ' ' ? keyW * 5 : keyW,
                   height: keyH,
                   borderRadius: 12,
                   border: `2px solid ${T.line}`,
@@ -558,7 +565,7 @@ export function TypeIn({ item, hint, reveal, locked, w, h, attempt, answer }: Mo
                   boxShadow: '0 4px 0 rgba(0,0,0,.35)',
                 }}
               >
-                {k}
+                {k === ' ' ? 'espaço' : k}
               </button>
             ))}
           </div>

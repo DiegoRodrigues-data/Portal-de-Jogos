@@ -8,7 +8,15 @@
 // toque ficam do tamanho certo para o dedo.
 import type { SessionInput } from '@portal/shared';
 import { LogOut, Maximize, Pause, RotateCw, Smartphone, Volume2, VolumeX } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 
 import { isTouch, setRenderRatio } from '../core/device';
 import type { Lang } from '../core/i18n';
@@ -17,7 +25,7 @@ import type { Gesture } from '../core/mascot';
 import type { GameEvent, GamePhase } from '../core/signals';
 import { isMuted, subscribeMuted, toggleMuted } from '../shared/audio/player';
 import { HerBoxContext, HostScaleContext } from '../shared/Panel';
-import { hostLayout } from '../shared/screens';
+import { hostLayout, touchButtonSize } from '../shared/screens';
 import type { Box, GameEventInfo, MiniGame } from '../types';
 import { Mascot, type MascotHandle } from './Mascot';
 import { artPortrait } from './mascot-art';
@@ -63,9 +71,19 @@ export type GameHostProps = {
   onSession?: (s: SessionInput) => void;
   lang?: Lang;
   mascotName?: string;
+  /** Idade de quem joga (anos): os jogos para os menores ajustam velocidades e tempos. Sem ela, o jogo fica como sempre. */
+  age?: number;
 };
 
-function RoundButton({ label, onPress, children }: { label: string; onPress: () => void; children: ReactNode }) {
+function RoundButton({
+  label,
+  onPress,
+  children,
+}: {
+  label: string;
+  onPress: () => void;
+  children: ReactNode;
+}) {
   return (
     <button
       type="button"
@@ -73,7 +91,21 @@ function RoundButton({ label, onPress, children }: { label: string; onPress: () 
       title={label}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onPress}
-      style={{ width: 44, height: 44, borderRadius: 14, border: '1px solid #2c3a78', background: 'rgba(18, 26, 58, 0.78)', color: '#eef2ff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', backdropFilter: 'blur(6px)', boxShadow: '0 4px 12px -4px rgba(0,0,0,0.6)', pointerEvents: 'auto' }}
+      style={{
+        width: 44,
+        height: 44,
+        borderRadius: 14,
+        border: '1px solid #2c3a78',
+        background: 'rgba(18, 26, 58, 0.78)',
+        color: '#eef2ff',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        cursor: 'pointer',
+        backdropFilter: 'blur(6px)',
+        boxShadow: '0 4px 12px -4px rgba(0,0,0,0.6)',
+        pointerEvents: 'auto',
+      }}
     >
       {children}
     </button>
@@ -82,7 +114,14 @@ function RoundButton({ label, onPress, children }: { label: string; onPress: () 
 
 const portrait = (e: Parameters<typeof svgPortrait>[0]) => artPortrait(e) ?? svgPortrait(e);
 
-export function GameHost({ game, onExit, onSession, lang = 'pt-BR', mascotName = 'Guará' }: GameHostProps) {
+export function GameHost({
+  game,
+  onExit,
+  onSession,
+  lang = 'pt-BR',
+  mascotName = 'Guará',
+  age,
+}: GameHostProps) {
   const { w, h } = useViewport();
   const layout = useMemo(() => hostLayout(w, h), [w, h]);
   const [placed, setPlaced] = useState<{ x: number; y: number } | null | undefined>(undefined);
@@ -97,11 +136,15 @@ export function GameHost({ game, onExit, onSession, lang = 'pt-BR', mascotName =
 
   const sessionCb = useRef(onSession);
   sessionCb.current = onSession;
-  const recorder = useMemo(() => new SessionRecorder({ gameId: game.id, onSession: (s) => sessionCb.current?.(s), lang: getLang }), [game.id]);
+  const recorder = useMemo(
+    () => new SessionRecorder({ gameId: game.id, onSession: (s) => sessionCb.current?.(s), lang: getLang }),
+    [game.id],
+  );
 
   // entrada do jogador: toque, mouse ou teclado de verdade (os botões de toque geram teclas sintéticas)
   useEffect(() => {
-    const pointer = (e: PointerEvent) => recorder.input(e.pointerType === 'touch' || e.pointerType === 'pen' ? 'touch' : 'mouse');
+    const pointer = (e: PointerEvent) =>
+      recorder.input(e.pointerType === 'touch' || e.pointerType === 'pen' ? 'touch' : 'mouse');
     const key = (e: KeyboardEvent) => {
       if (e.isTrusted) {
         recorder.input('keyboard');
@@ -125,7 +168,10 @@ export function GameHost({ game, onExit, onSession, lang = 'pt-BR', mascotName =
     };
   }, [recorder]);
 
-  const box: Box = useMemo(() => (placed ? { ...layout.mascot, x: placed.x, y: placed.y } : layout.mascot), [placed, layout.mascot]);
+  const box: Box = useMemo(
+    () => (placed ? { ...layout.mascot, x: placed.x, y: placed.y } : layout.mascot),
+    [placed, layout.mascot],
+  );
 
   const onEvent = useCallback(
     (event: GameEvent, info: GameEventInfo) => {
@@ -186,8 +232,31 @@ export function GameHost({ game, onExit, onSession, lang = 'pt-BR', mascotName =
   const needsRotate = game.orientation === 'landscape' && layout.portrait && !rotateOk;
 
   return (
-    <div style={{ position: 'fixed', inset: 0, overflow: 'hidden', background: '#0b1026', backgroundImage: SCENE, backgroundSize: 'cover', backgroundPosition: 'center', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
-      <div style={{ position: 'absolute', left: 0, top: 0, width: layout.width, height: layout.height, transform: `scale(${layout.scale})`, transformOrigin: '0 0' }}>
+    <div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        overflow: 'hidden',
+        background: '#0b1026',
+        backgroundImage: SCENE,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        touchAction: 'none',
+        userSelect: 'none',
+        WebkitUserSelect: 'none',
+      }}
+    >
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width: layout.width,
+          height: layout.height,
+          transform: `scale(${layout.scale})`,
+          transformOrigin: '0 0',
+        }}
+      >
         <HostScaleContext.Provider value={layout.scale}>
           <HerBoxContext.Provider value={box}>
             <Game
@@ -202,12 +271,22 @@ export function GameHost({ game, onExit, onSession, lang = 'pt-BR', mascotName =
               onGesture={onGesture}
               portrait={portrait}
               onPlaceHer={onPlaceHer}
+              age={age}
             />
           </HerBoxContext.Provider>
         </HostScaleContext.Provider>
         <Mascot box={box} hidden={placed === null} handle={mascot} />
       </div>
-      <div style={{ position: 'absolute', top: 'max(10px, env(safe-area-inset-top))', right: 'max(10px, env(safe-area-inset-right))', display: 'flex', gap: 8, zIndex: 30 }}>
+      <div
+        style={{
+          position: 'absolute',
+          top: 'max(10px, env(safe-area-inset-top))',
+          right: 'max(10px, env(safe-area-inset-right))',
+          display: 'flex',
+          gap: 8,
+          zIndex: 30,
+        }}
+      >
         <RoundButton
           label="Pausar"
           onPress={() => {
@@ -229,19 +308,70 @@ export function GameHost({ game, onExit, onSession, lang = 'pt-BR', mascotName =
           <LogOut size={19} />
         </RoundButton>
       </div>
-      {touch && game.touch && <TouchControls layout={game.touch} size={Math.max(56, Math.min(76, Math.min(w, h) * 0.17))} />}
+      {touch && game.touch && <TouchControls layout={game.touch} size={touchButtonSize(w, h)} />}
       {needsRotate && (
-        <div style={{ position: 'absolute', inset: 0, zIndex: 40, background: 'rgba(11, 16, 38, 0.95)', color: '#eef2ff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18, padding: 24, textAlign: 'center', fontFamily: "'Inter', system-ui, sans-serif" }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#ffcc00', animation: 'guara-tilt 1.6s ease-in-out infinite' }}>
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            zIndex: 40,
+            background: 'rgba(11, 16, 38, 0.95)',
+            color: '#eef2ff',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 18,
+            padding: 24,
+            textAlign: 'center',
+            fontFamily: "'Inter', system-ui, sans-serif",
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              color: '#ffcc00',
+              animation: 'guara-tilt 1.6s ease-in-out infinite',
+            }}
+          >
             <Smartphone size={64} strokeWidth={1.8} />
             <RotateCw size={40} strokeWidth={2.2} />
           </div>
-          <div style={{ fontSize: 22, fontFamily: "'Russo One', system-ui, sans-serif" }}>Gire o aparelho para jogar deitado</div>
+          <div style={{ fontSize: 22, fontFamily: "'Russo One', system-ui, sans-serif" }}>
+            Gire o aparelho para jogar deitado
+          </div>
           <div style={{ display: 'flex', gap: 12 }}>
-            <button type="button" onClick={() => setRotateOk(true)} style={{ padding: '12px 18px', borderRadius: 12, border: 'none', background: '#ffcc00', color: '#0b1026', fontWeight: 800, fontSize: 16, boxShadow: '0 5px 0 0 #b38f00' }}>
+            <button
+              type="button"
+              onClick={() => setRotateOk(true)}
+              style={{
+                padding: '12px 18px',
+                borderRadius: 12,
+                border: 'none',
+                background: '#ffcc00',
+                color: '#0b1026',
+                fontWeight: 800,
+                fontSize: 16,
+                boxShadow: '0 5px 0 0 #b38f00',
+              }}
+            >
               Jogar assim mesmo
             </button>
-            <button type="button" onClick={exit} style={{ padding: '12px 18px', borderRadius: 12, border: '1px solid #2c3a78', background: '#1b2550', color: '#eef2ff', fontWeight: 800, fontSize: 16 }}>
+            <button
+              type="button"
+              onClick={exit}
+              style={{
+                padding: '12px 18px',
+                borderRadius: 12,
+                border: '1px solid #2c3a78',
+                background: '#1b2550',
+                color: '#eef2ff',
+                fontWeight: 800,
+                fontSize: 16,
+              }}
+            >
               Voltar
             </button>
           </div>

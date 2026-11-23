@@ -35,12 +35,23 @@ import {
 } from './engine';
 
 const SCREENS = [
-  { name: '1920×1050, ela à direita', width: 1920, height: 1050, her: { x: 1540, y: 525, width: 360, height: 525 } },
-  { name: '1920×1050, ela à esquerda', width: 1920, height: 1050, her: { x: 20, y: 525, width: 360, height: 525 } },
+  {
+    name: '1920×1050, ela à direita',
+    width: 1920,
+    height: 1050,
+    her: { x: 1540, y: 525, width: 360, height: 525 },
+  },
+  {
+    name: '1920×1050, ela à esquerda',
+    width: 1920,
+    height: 1050,
+    her: { x: 20, y: 525, width: 360, height: 525 },
+  },
   { name: '1440×900', width: 1440, height: 900, her: { x: 1060, y: 375, width: 360, height: 525 } },
 ];
 const NO_INPUT = { up: false, down: false, left: false, right: false };
-const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+const overlaps = (a: Box, b: Box) =>
+  a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 
 function layoutOf(s = SCREENS[0]) {
   const l = arenaLayout(s.width, s.height, s.her);
@@ -57,7 +68,10 @@ const minesOf = (g: Game) => cellsOf(g).filter((i) => g.mine[i]);
 const centre = (g: Game) => cursorCell(g);
 const kinds = (g: Game) => g.events.map((e) => e.kind);
 /** Uma célula com todas as oito vizinhas, longe de tudo que é buraco. */
-const interior = (g: Game) => cellsOf(g).find((i) => neighbours(g, i).length === 8 && neighbours(g, i).every((n) => neighbours(g, n).length === 8))!;
+const interior = (g: Game) =>
+  cellsOf(g).find(
+    (i) => neighbours(g, i).length === 8 && neighbours(g, i).every((n) => neighbours(g, n).length === 8),
+  )!;
 
 /** Campo montado à mão: abre o jogo com essas minas, sem passar pela primeira abertura. */
 function withMines(cells: number[], s = SCREENS[0]): Game {
@@ -73,8 +87,14 @@ describe('Campo Minado Orbital: geometria', () => {
         const g = newGame(s, 1, size);
         assert.ok(g.ox >= 0 && g.oy >= 0, s.name);
         assert.ok(g.ox + g.cols * g.cell <= g.width && g.oy + g.rows * g.cell <= g.height, s.name);
-        assert.ok(g.width - g.cols * g.cell < g.cell && g.height - g.rows * g.cell < g.cell, `${s.name}: a grade cobre a tela`);
-        assert.ok(g.cell >= RULES.sizes[size].cell && g.cell < RULES.sizes[size].cell * 1.2, `${s.name} ${size}: célula ${g.cell}`);
+        assert.ok(
+          g.width - g.cols * g.cell < g.cell && g.height - g.rows * g.cell < g.cell,
+          `${s.name}: a grade cobre a tela`,
+        );
+        assert.ok(
+          g.cell >= RULES.sizes[size].cell && g.cell < RULES.sizes[size].cell * 1.2,
+          `${s.name} ${size}: célula ${g.cell}`,
+        );
       }
     }
   });
@@ -141,7 +161,12 @@ describe('Campo Minado Orbital: geometria', () => {
   });
 
   it('numa janela em que quase não sobra campo, nada quebra', () => {
-    const g = createGame(300, 300, { x: 0, y: 0, width: 300, height: 290 }, { x: 0, y: 0, width: 10, height: 10 });
+    const g = createGame(
+      300,
+      300,
+      { x: 0, y: 0, width: 300, height: 290 },
+      { x: 0, y: 0, width: 10, height: 10 },
+    );
     startMatch(g, 2);
     assert.equal(g.mines, mineCount(g.cells, 'pequeno'));
     moveCursor(g, 1, 0);
@@ -159,7 +184,11 @@ describe('Campo Minado Orbital: minas', () => {
           const g = newGame(s, seed, size);
           open(g, centre(g));
           assert.equal(minesOf(g).length, mineCount(g.cells, size), `${s.name} ${size} semente ${seed}`);
-          assert.equal(Array.from(g.mine).reduce((a, b) => a + b, 0), g.mines, 'nenhuma mina fora das células que existem');
+          assert.equal(
+            Array.from(g.mine).reduce((a, b) => a + b, 0),
+            g.mines,
+            'nenhuma mina fora das células que existem',
+          );
           assert.equal(g.count.filter((n, i) => n > 0 && !g.exists[i]).length, 0, 'buraco não tem número');
         }
       }
@@ -200,7 +229,15 @@ describe('Campo Minado Orbital: minas', () => {
           for (let dx = -1; dx <= 1; dx++) {
             const x = cx + dx;
             const y = cy + dy;
-            if ((dx || dy) && x >= 0 && y >= 0 && x < g.cols && y < g.rows && g.exists[y * g.cols + x] && g.mine[y * g.cols + x]) {
+            if (
+              (dx || dy) &&
+              x >= 0 &&
+              y >= 0 &&
+              x < g.cols &&
+              y < g.rows &&
+              g.exists[y * g.cols + x] &&
+              g.mine[y * g.cols + x]
+            ) {
               want++;
             }
           }
@@ -233,7 +270,10 @@ describe('Campo Minado Orbital: minas', () => {
     open(g, centre(g));
     const first = minesOf(g);
     const click = centre(g);
-    toggleFlag(g, cellsOf(g).find((i) => g.state[i] === HIDDEN)!);
+    toggleFlag(
+      g,
+      cellsOf(g).find((i) => g.state[i] === HIDDEN)!,
+    );
     startMatch(g, g.seed);
     assert.equal(g.phase, 'playing');
     assert.equal(g.opened, 0);
@@ -248,7 +288,9 @@ describe('Campo Minado Orbital: minas', () => {
     const a = newGame(SCREENS[0], 33);
     const b = newGame(SCREENS[0], 33);
     const clickA = centre(a);
-    const clickB = cellsOf(b).find((i) => !neighbours(b, clickA).includes(i) && i !== clickA && !neighbours(b, i).includes(clickA))!;
+    const clickB = cellsOf(b).find(
+      (i) => !neighbours(b, clickA).includes(i) && i !== clickA && !neighbours(b, i).includes(clickA),
+    )!;
     open(a, clickA);
     open(b, clickB);
     const inB = new Set(minesOf(b));
@@ -308,7 +350,9 @@ describe('Campo Minado Orbital: abrir e marcar', () => {
     const m = interior(g0);
     const g = withMines([m]);
     const far = cellsOf(g).find((i) => i !== m && !neighbours(g, m).includes(i))!;
-    const flagged = cellsOf(g).find((i) => i !== far && i !== m && !neighbours(g, far).includes(i) && !neighbours(g, m).includes(i))!;
+    const flagged = cellsOf(g).find(
+      (i) => i !== far && i !== m && !neighbours(g, far).includes(i) && !neighbours(g, m).includes(i),
+    )!;
     toggleFlag(g, flagged);
     open(g, far);
     assert.equal(g.state[flagged], FLAG);
@@ -365,7 +409,10 @@ describe('Campo Minado Orbital: abrir e marcar', () => {
     const around = neighbours(base, c);
     const m = around[0];
     // outra mina longe, para o campo não acabar na cascata
-    const far = cellsOf(base).find((i) => !around.includes(i) && i !== c && !neighbours(base, c).some((n) => neighbours(base, n).includes(i)))!;
+    const far = cellsOf(base).find(
+      (i) =>
+        !around.includes(i) && i !== c && !neighbours(base, c).some((n) => neighbours(base, n).includes(i)),
+    )!;
     const g = withMines([m, far]);
     // abre uma vizinha com número, sem cascata, para o teste do chord
     g.state[c] = OPEN;
@@ -576,7 +623,13 @@ describe('Campo Minado Orbital: cursor', () => {
 
   it('atravessa o buraco quando há célula do outro lado, e para na borda quando não há', () => {
     // um buraco de uma célula no meio de uma grade de 10×10
-    const h = createGame(1000, 1000, { x: 400, y: 400, width: 100, height: 100 }, { x: 0, y: 0, width: 10, height: 10 }, 'pequeno');
+    const h = createGame(
+      1000,
+      1000,
+      { x: 400, y: 400, width: 100, height: 100 },
+      { x: 0, y: 0, width: 10, height: 10 },
+      'pequeno',
+    );
     startMatch(h, 1);
     h.cx = 3;
     h.cy = 4;
@@ -594,7 +647,9 @@ describe('Campo Minado Orbital: cursor', () => {
     // ela à direita e encostada no chão: da linha de baixo, à direita, só há buraco
     const g = newGame(SCREENS[0]);
     const y = g.rows - 1;
-    const last = Array.from({ length: g.cols }, (_, x) => x).filter((x) => g.exists[y * g.cols + x]).pop()!;
+    const last = Array.from({ length: g.cols }, (_, x) => x)
+      .filter((x) => g.exists[y * g.cols + x])
+      .pop()!;
     g.cx = last;
     g.cy = y;
     moveCursor(g, 1, 0);
@@ -762,8 +817,14 @@ describe('Campo Minado Orbital nas telas do portal', () => {
             continue;
           }
           const b = cellBox(g, i);
-          assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= g.width && b.y + b.height <= g.height, `${s.name}: fora da tela`);
-          assert.ok(!overlaps(b, body) && !holes.some((h) => overlaps(b, h)), `${s.name} ${size}: casa ${i} sob algo`);
+          assert.ok(
+            b.x >= 0 && b.y >= 0 && b.x + b.width <= g.width && b.y + b.height <= g.height,
+            `${s.name}: fora da tela`,
+          );
+          assert.ok(
+            !overlaps(b, body) && !holes.some((h) => overlaps(b, h)),
+            `${s.name} ${size}: casa ${i} sob algo`,
+          );
         }
       }
     }

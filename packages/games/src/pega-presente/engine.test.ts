@@ -3,14 +3,45 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 
 import { arenaLayout, Box, herBody } from '../shared/layout';
+import { ageTuning } from '../shared/age';
 import { mulberry32 } from '../shared/random';
 import {
-  ballistics, bombClearance, capLevel, createGame, EngineEvent, Game, gapFor, gravityFor, hopLimit, Input, Item, ItemKind, moveBasket, multiplier, reachIn, resizeGame, RULES, startMatch, steerTo, step, togglePause,
+  ballistics,
+  bombClearance,
+  capLevel,
+  createGame,
+  EngineEvent,
+  Game,
+  gapFor,
+  gravityFor,
+  hopLimit,
+  Input,
+  Item,
+  ItemKind,
+  moveBasket,
+  multiplier,
+  reachIn,
+  resizeGame,
+  RULES,
+  startMatch,
+  steerTo,
+  step,
+  togglePause,
 } from './engine';
 
 const SCREENS = [
-  { name: '1920×1050, ela à direita', width: 1920, height: 1050, her: { x: 1540, y: 525, width: 360, height: 525 } },
-  { name: '1920×1050, ela à esquerda', width: 1920, height: 1050, her: { x: 20, y: 525, width: 360, height: 525 } },
+  {
+    name: '1920×1050, ela à direita',
+    width: 1920,
+    height: 1050,
+    her: { x: 1540, y: 525, width: 360, height: 525 },
+  },
+  {
+    name: '1920×1050, ela à esquerda',
+    width: 1920,
+    height: 1050,
+    her: { x: 20, y: 525, width: 360, height: 525 },
+  },
   { name: '1440×900', width: 1440, height: 900, her: { x: 1060, y: 375, width: 360, height: 525 } },
 ];
 const DT = 1 / 60;
@@ -30,7 +61,20 @@ function newGame(screen: { width: number; height: number; her: Box } = SCREENS[0
 /** Item prestes a cruzar a boca da cesta em `x`. Sem arremessos novos enquanto testa. */
 function dropAt(g: Game, kind: ItemKind, x: number): Item {
   g.plan = null;
-  const it: Item = { id: g.nextId++, kind, x, y: g.catchY - 1, vx: 0, vy: 300, gravity: 0, tx: x, landAt: g.time, passed: false, born: g.time, spin: 0 };
+  const it: Item = {
+    id: g.nextId++,
+    kind,
+    x,
+    y: g.catchY - 1,
+    vx: 0,
+    vy: 300,
+    gravity: 0,
+    tx: x,
+    landAt: g.time,
+    passed: false,
+    born: g.time,
+    spin: 0,
+  };
   g.items.push(it);
   return it;
 }
@@ -42,7 +86,14 @@ function runUntilGone(g: Game, it: Item) {
 const eventsOf = (g: Game, kind: EngineEvent['kind']) => g.events.filter((e) => e.kind === kind);
 
 /** Percorre uma partida sem morrer nem pontuar, no nível dado, entregando cada arremesso novo. */
-function eachThrow(g: Game, level: number, frames: number, seed: number, visit: (it: Item, frame: number) => void, each?: (it: Item) => void) {
+function eachThrow(
+  g: Game,
+  level: number,
+  frames: number,
+  seed: number,
+  visit: (it: Item, frame: number) => void,
+  each?: (it: Item) => void,
+) {
   const rng = mulberry32(seed);
   g.level = level;
   let seen = 0;
@@ -70,7 +121,9 @@ function pilot(g: Game, dodge = true): Input {
 
 /** Para onde o piloto quer levar a cesta: o próximo item bom, esperando a bomba passar. */
 function goalOf(g: Game, dodge = true): number {
-  const seen = g.items.filter((it) => !it.passed && g.time - it.born >= RULES.reaction).sort((a, b) => a.landAt - b.landAt);
+  const seen = g.items
+    .filter((it) => !it.passed && g.time - it.born >= RULES.reaction)
+    .sort((a, b) => a.landAt - b.landAt);
   const next = seen.find((it) => it.kind !== 'bomb');
   let goal = next ? next.tx : g.basketX;
   const zone = RULES.basketHalf + RULES.bombPad + 14;
@@ -131,7 +184,10 @@ describe('Pega-Presente', () => {
       assert.ok(first, 'nenhum arremesso');
       assert.ok(first!.y >= body.y && first!.y <= body.y + body.height * 0.3, `saiu de y=${first!.y}`);
       const edge = g.herRight ? body.x : body.x + body.width;
-      assert.ok(Math.abs(first!.x - edge) <= RULES.itemRadius + 40, `saiu de x=${first!.x}, o corpo termina em ${edge}`);
+      assert.ok(
+        Math.abs(first!.x - edge) <= RULES.itemRadius + 40,
+        `saiu de x=${first!.x}, o corpo termina em ${edge}`,
+      );
     }
   });
 
@@ -167,18 +223,25 @@ describe('Pega-Presente', () => {
         const { body, width, height, hud } = layoutOf(s);
         const r = RULES.itemRadius;
         let count = 0;
-        eachThrow(g, level, 60 * 60, 11 + level, () => count++, (it) => {
-          assert.ok(it.x - r >= -0.01 && it.x + r <= width + 0.01, `x=${it.x} fora da tela`);
-          assert.ok(it.y - r >= 0, `y=${it.y} acima da tela`);
-          assert.ok(it.y <= height, `y=${it.y} abaixo da tela`);
-          assert.ok(it.tx >= g.laneMin && it.tx <= g.laneMax, `cai em ${it.tx}, fora do vão`);
-          if (g.herRight) {
-            assert.ok(it.x + r <= body.x + 0.01, `x=${it.x} atrás dela`);
-          } else {
-            assert.ok(it.x - r >= body.x + body.width - 0.01, `x=${it.x} atrás dela`);
-          }
-          assert.ok(it.y - r >= hud.y + hud.height, `y=${it.y} sob o placar`);
-        });
+        eachThrow(
+          g,
+          level,
+          60 * 60,
+          11 + level,
+          () => count++,
+          (it) => {
+            assert.ok(it.x - r >= -0.01 && it.x + r <= width + 0.01, `x=${it.x} fora da tela`);
+            assert.ok(it.y - r >= 0, `y=${it.y} acima da tela`);
+            assert.ok(it.y <= height, `y=${it.y} abaixo da tela`);
+            assert.ok(it.tx >= g.laneMin && it.tx <= g.laneMax, `cai em ${it.tx}, fora do vão`);
+            if (g.herRight) {
+              assert.ok(it.x + r <= body.x + 0.01, `x=${it.x} atrás dela`);
+            } else {
+              assert.ok(it.x - r >= body.x + body.width - 0.01, `x=${it.x} atrás dela`);
+            }
+            assert.ok(it.y - r >= hud.y + hud.height, `y=${it.y} sob o placar`);
+          },
+        );
         assert.ok(count > 15, `poucos arremessos (${count})`);
       }
     }
@@ -188,10 +251,17 @@ describe('Pega-Presente', () => {
     const s = { width: 1920, height: 1050, her: { x: 1540, y: 0, width: 360, height: 525 } };
     const g = newGame(s, 4);
     let count = 0;
-    eachThrow(g, 1, 60 * 30, 2, () => count++, (it) => {
-      assert.ok(it.y - RULES.itemRadius >= 0, `y=${it.y}`);
-      assert.ok(Number.isFinite(it.x) && Number.isFinite(it.y));
-    });
+    eachThrow(
+      g,
+      1,
+      60 * 30,
+      2,
+      () => count++,
+      (it) => {
+        assert.ok(it.y - RULES.itemRadius >= 0, `y=${it.y}`);
+        assert.ok(Number.isFinite(it.x) && Number.isFinite(it.y));
+      },
+    );
     assert.ok(count > 5);
   });
 
@@ -210,14 +280,25 @@ describe('Pega-Presente', () => {
 
   it('a janela que cresce depois de montar refaz a geometria e centra a cesta', () => {
     const l = layoutOf(SCREENS[0]);
-    const g = createGame(400, 600, { x: 40, y: 0, width: 310, height: 498 }, { x: 96, y: 0, width: 304, height: 200 });
+    const g = createGame(
+      400,
+      600,
+      { x: 40, y: 0, width: 310, height: 498 },
+      { x: 96, y: 0, width: 304, height: 200 },
+    );
     resizeGame(g, l.width, l.height, l.body, l.hud);
     assert.equal(g.catchY, l.height - RULES.basketRim);
     assert.equal(g.basketX, (g.laneMin + g.laneMax) / 2);
     startMatch(g, mulberry32(1));
     // na partida, encolher só traz a cesta para dentro
     g.basketX = g.laneMax;
-    resizeGame(g, 800, 700, { x: 500, y: 200, width: 280, height: 500 }, { x: 0, y: 0, width: 304, height: 200 });
+    resizeGame(
+      g,
+      800,
+      700,
+      { x: 500, y: 200, width: 280, height: 500 },
+      { x: 0, y: 0, width: 304, height: 200 },
+    );
     assert.ok(g.basketX <= g.laneMax);
     assert.equal(g.phase, 'playing');
   });
@@ -240,7 +321,10 @@ describe('Pega-Presente', () => {
       frames++;
     }
     assert.ok(frames <= Math.ceil((RULES.basketSpeed / RULES.basketBrake) * 60) + 1, 'demorou para parar');
-    assert.ok(before - g.basketX <= (RULES.basketSpeed ** 2 / (2 * RULES.basketBrake)) * 1.2, 'patinou demais');
+    assert.ok(
+      before - g.basketX <= (RULES.basketSpeed ** 2 / (2 * RULES.basketBrake)) * 1.2,
+      'patinou demais',
+    );
   });
 
   it('a cesta para nas pontas do vão, nos dois lados', () => {
@@ -269,7 +353,10 @@ describe('Pega-Presente', () => {
       for (let i = 0; i < Math.round(t * 240); i++) {
         moveBasket(g, { left: true, right: false }, 1 / 240);
       }
-      assert.ok(Math.abs(from - g.basketX - reachIn(t)) <= 12, `t=${t}: andou ${from - g.basketX}, reachIn ${reachIn(t)}`);
+      assert.ok(
+        Math.abs(from - g.basketX - reachIn(t)) <= 12,
+        `t=${t}: andou ${from - g.basketX}, reachIn ${reachIn(t)}`,
+      );
     }
     assert.equal(reachIn(0), 0);
     assert.equal(reachIn(-1), 0);
@@ -297,7 +384,10 @@ describe('Pega-Presente', () => {
       expected += RULES.giftPoints * multiplier(i);
       g.level = 1;
     }
-    const bonus = eventsOf(g, 'levelUp').reduce((sum, e) => sum + RULES.levelBonus * (e as { level: number }).level, 0);
+    const bonus = eventsOf(g, 'levelUp').reduce(
+      (sum, e) => sum + RULES.levelBonus * (e as { level: number }).level,
+      0,
+    );
     assert.equal(g.score, expected + bonus);
     assert.equal(multiplier(RULES.comboStep), 2);
     assert.equal(multiplier(10000), RULES.comboMax);
@@ -474,7 +564,10 @@ describe('Pega-Presente', () => {
         const gift = ballistics(g, gravityFor(level, 'gift', g.height), lift).flight;
         const star = ballistics(g, gravityFor(level, 'star', g.height), lift * RULES.starLift).flight;
         const heart = ballistics(g, gravityFor(level, 'heart', g.height), lift).flight;
-        assert.ok(star < gift && gift < heart, `nível ${level}: estrela ${star}, presente ${gift}, coração ${heart}`);
+        assert.ok(
+          star < gift && gift < heart,
+          `nível ${level}: estrela ${star}, presente ${gift}, coração ${heart}`,
+        );
         assert.ok(star > RULES.reaction * 3, 'a estrela precisa dar tempo de ver');
       }
     }
@@ -509,7 +602,10 @@ describe('Pega-Presente', () => {
       const kinds: ItemKind[] = [];
       eachThrow(g, 1, 60 * 12, seed, (it) => kinds.push(it.kind));
       assert.ok(kinds.length >= RULES.bombFromThrow);
-      assert.ok(!kinds.slice(0, RULES.bombFromThrow).includes('bomb'), `semente ${seed}: ${kinds.slice(0, RULES.bombFromThrow)}`);
+      assert.ok(
+        !kinds.slice(0, RULES.bombFromThrow).includes('bomb'),
+        `semente ${seed}: ${kinds.slice(0, RULES.bombFromThrow)}`,
+      );
     }
   });
 
@@ -534,7 +630,10 @@ describe('Pega-Presente', () => {
         let count = 0;
         eachThrow(g, level, 60 * 90, level, (it) => {
           const dt = it.landAt - lastT;
-          assert.ok(dt >= RULES.gapMin * (1 - RULES.gapJitter) - 1e-6, `${s.name} nível ${level}: chegadas a ${dt}s`);
+          assert.ok(
+            dt >= RULES.gapMin * (1 - RULES.gapJitter) - 1e-6,
+            `${s.name} nível ${level}: chegadas a ${dt}s`,
+          );
           if (it.kind === 'bomb') {
             assert.ok(Math.abs(it.tx - lastX) >= bombClearance() - 1e-6, 'bomba em cima do último ponto');
           } else {
@@ -568,7 +667,10 @@ describe('Pega-Presente', () => {
         moveBasket(g, { left: i * DT >= RULES.reaction, right: false }, DT);
       }
       // passar do alvo vale: bastava ter soltado a tecla antes
-      assert.ok(g.basketX - target <= catchWidth, `dt=${dt}: faltaram ${g.basketX - target} para o alvo de ${hop}`);
+      assert.ok(
+        g.basketX - target <= catchWidth,
+        `dt=${dt}: faltaram ${g.basketX - target} para o alvo de ${hop}`,
+      );
     }
   });
 
@@ -578,7 +680,10 @@ describe('Pega-Presente', () => {
     for (const s of SCREENS) {
       const g = newGame(s);
       const half = (g.laneMax - g.laneMin) / 2;
-      assert.ok(hopLimit(gapFor(1)) >= half, `no nível 1 os saltos precisam cobrir o vão: ${hopLimit(gapFor(1))} contra ${half}`);
+      assert.ok(
+        hopLimit(gapFor(1)) >= half,
+        `no nível 1 os saltos precisam cobrir o vão: ${hopLimit(gapFor(1))} contra ${half}`,
+      );
     }
   });
 
@@ -652,7 +757,11 @@ describe('Pega-Presente', () => {
             cleanFrames++; // meio minuto no ritmo máximo
           }
         }
-        assert.equal(g.phase, 'playing', `${s.name}, semente ${seed}: perdeu no nível ${g.level} com ${g.score} pontos`);
+        assert.equal(
+          g.phase,
+          'playing',
+          `${s.name}, semente ${seed}: perdeu no nível ${g.level} com ${g.score} pontos`,
+        );
         assert.ok(g.level >= cap, `${s.name}, semente ${seed}: parou no nível ${g.level}`);
         assert.ok(g.lives >= 1);
         assert.ok(g.bestCombo >= RULES.perLevel, `combo ${g.bestCombo}`);
@@ -702,8 +811,16 @@ describe('Pega-Presente nas telas do portal', () => {
       const { body, width } = layoutOf(s);
       for (let seed = 1; seed <= 3; seed++) {
         const g = newGame(s, seed * 17);
-        assert.ok(g.laneMin - RULES.basketHalf >= 0 && g.laneMax + RULES.basketHalf <= width, `${s.name}: cesta fora da tela`);
-        assert.ok(g.herRight ? g.laneMax + RULES.basketHalf <= body.x : g.laneMin - RULES.basketHalf >= body.x + body.width, `${s.name}: cesta atrás dela`);
+        assert.ok(
+          g.laneMin - RULES.basketHalf >= 0 && g.laneMax + RULES.basketHalf <= width,
+          `${s.name}: cesta fora da tela`,
+        );
+        assert.ok(
+          g.herRight
+            ? g.laneMax + RULES.basketHalf <= body.x
+            : g.laneMin - RULES.basketHalf >= body.x + body.width,
+          `${s.name}: cesta atrás dela`,
+        );
         const rng = mulberry32(seed * 19);
         let cleanFrames = 0;
         for (let f = 0; f < 60 * 60 * 10 && g.phase === 'playing' && cleanFrames < 60 * 30; f++) {
@@ -719,6 +836,46 @@ describe('Pega-Presente nas telas do portal', () => {
         assert.equal(g.phase, 'playing', `${s.name}, semente ${seed}: perdeu no nível ${g.level}`);
         assert.ok(g.level >= cap, `${s.name}, semente ${seed}: parou no nível ${g.level}`);
       }
+    }
+  });
+});
+
+describe('Pega-Presente pela idade', () => {
+  it('aos 4 anos os itens caem mais devagar e mais espaçados; sem idade, como sempre', () => {
+    const four = ageTuning(4);
+    assert.equal(gapFor(1, ageTuning(undefined)), gapFor(1));
+    assert.equal(gravityFor(1, 'gift', 1000, ageTuning(8)), gravityFor(1, 'gift', 1000));
+    assert.ok(gapFor(1, four) >= gapFor(1) * 1.4);
+    const g = newGame();
+    const lift = RULES.liftShare * g.height;
+    const adult = ballistics(g, gravityFor(1, 'gift', g.height), lift).flight;
+    const kid = ballistics(g, gravityFor(1, 'gift', g.height, four), lift).flight;
+    assert.ok(Math.abs(kid - adult / four.pace) < 1e-9, `voo de ${kid} contra ${adult}`);
+  });
+
+  it('aos 4 anos a cadeia de arremessos continua ao alcance da cesta', () => {
+    for (const s of SCREENS) {
+      const l = layoutOf(s);
+      const g = createGame(l.width, l.height, l.body, l.hud, ageTuning(4));
+      startMatch(g, mulberry32(7));
+      assert.deepEqual(g.tuning, ageTuning(4), 'a partida guarda o ajuste');
+      let lastX = g.basketX;
+      let lastT = 0;
+      let count = 0;
+      eachThrow(g, 1, 60 * 60, 7, (it) => {
+        const dt = it.landAt - lastT;
+        assert.ok(
+          dt >= RULES.gapMin * ageTuning(4).time * (1 - RULES.gapJitter) - 1e-6,
+          `${s.name}: chegadas a ${dt}s`,
+        );
+        if (it.kind !== 'bomb') {
+          assert.ok(Math.abs(it.tx - lastX) <= hopLimit(dt) + 1e-6, `${s.name}: salto fora do alcance`);
+          lastX = it.tx;
+        }
+        lastT = it.landAt;
+        count++;
+      });
+      assert.ok(count > 15, `poucos arremessos (${count})`);
     }
   });
 });

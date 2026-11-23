@@ -1,12 +1,30 @@
 // Desenho do Pega-Presente: os itens em arco, a marca de onde cada um vai cair e a cesta
 // na base, sobre o véu translúcido.
-import { COLORS, drawBackdrop, drawBanner, drawHudAt, drawPlayerHalo, drawSparks, outlined, PLAYER, playerStroke, Star, text, HUD_FONT } from '../shared/draw';
+import {
+  COLORS,
+  drawBackdrop,
+  drawBanner,
+  drawHudAt,
+  drawPlayerHalo,
+  drawSparks,
+  outlined,
+  PLAYER,
+  playerStroke,
+  Star,
+  text,
+  HUD_FONT,
+} from '../shared/draw';
 import type { ArenaLayout } from '../shared/layout';
 import type { CommonText } from '../shared/text';
 import { Game, Item, ItemKind, multiplier, RULES } from './engine';
 import type { PegaPresenteText } from './text';
 
-const COLOR: Record<ItemKind, string> = { gift: '#ff7eb6', star: '#ffe27a', heart: '#ff5a7e', bomb: '#ff5a4e' };
+const COLOR: Record<ItemKind, string> = {
+  gift: '#ff7eb6',
+  star: '#ffe27a',
+  heart: '#ff5a7e',
+  bomb: '#ff5a4e',
+};
 const RIBBON = '#fff3b0';
 const BOMB_BODY = '#20233a';
 const FLOOR = 'rgba(125, 249, 255, 0.28)';
@@ -150,7 +168,16 @@ function drawBasket(ctx: CanvasRenderingContext2D, g: Game) {
 export function draw(
   ctx: CanvasRenderingContext2D,
   g: Game,
-  o: { stars: Star[]; best: number; width: number; height: number; layout: ArenaLayout; t: PegaPresenteText; common: CommonText; herX: number },
+  o: {
+    stars: Star[];
+    best: number;
+    width: number;
+    height: number;
+    layout: ArenaLayout;
+    t: PegaPresenteText;
+    common: CommonText;
+    herX: number;
+  },
 ) {
   const { layout, width, height, t, common } = o;
   drawBackdrop(ctx, width, height, o.stars);

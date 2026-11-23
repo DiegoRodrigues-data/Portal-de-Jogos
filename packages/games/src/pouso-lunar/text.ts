@@ -57,7 +57,8 @@ export const TEXT: Localized<PousoText> = {
     name: 'Pouso Lunar',
     goal: (name) =>
       `Pouse a cápsula na plataforma amarela, devagar e reta, no menor tempo, sem bater em ${name}. O combustível só gasta com o propulsor ligado. Cada pouso leva a um nível com plataforma mais estreita e menos combustível; uma queda volta ao nível 1.`,
-    limits: (vy, vx, tilt) => `Pouso bom: descida até ${vy} m/s, lateral até ${vx} m/s, inclinação até ${tilt}°. As patas ficam verdes quando dá.`,
+    limits: (vy, vx, tilt) =>
+      `Pouso bom: descida até ${vy} m/s, lateral até ${vx} m/s, inclinação até ${tilt}°. As patas ficam verdes quando dá.`,
     keyThrust: 'W / ↑  propulsor',
     touchHelp: '◀ ▶ giram a cápsula e ▲ liga o propulsor (segure).',
     noRecord: 'Ainda sem recorde.',
@@ -108,7 +109,8 @@ export const TEXT: Localized<PousoText> = {
     name: 'Lunar Landing',
     goal: (name) =>
       `Land the capsule on the yellow pad, slow and level, as fast as you can, without hitting ${name}. Fuel only burns while the thruster is on. Each landing leads to a level with a narrower pad and less fuel; a crash sends you back to level 1.`,
-    limits: (vy, vx, tilt) => `Good landing: descent up to ${vy} m/s, sideways up to ${vx} m/s, tilt up to ${tilt}°. The legs turn green when it's safe.`,
+    limits: (vy, vx, tilt) =>
+      `Good landing: descent up to ${vy} m/s, sideways up to ${vx} m/s, tilt up to ${tilt}°. The legs turn green when it's safe.`,
     keyThrust: 'W / ↑  thruster',
     touchHelp: '◀ ▶ turn the capsule and ▲ fires the thruster (hold it).',
     noRecord: 'No record yet.',

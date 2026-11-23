@@ -29,7 +29,7 @@ export const HostScaleContext = createContext(1);
 const VOICE: Record<string, string> = { 'pt-BR': 'pt-BR', en: 'en-US', es: 'es-ES' };
 
 /** Lê um texto em voz alta no idioma do jogo (Web Speech API); falar de novo interrompe o anterior. */
-export function speak(value: string) {
+export function speak(value: string, lang?: 'pt-BR' | 'en' | 'es') {
   if (!VOICE_ENABLED) {
     return;
   }
@@ -37,7 +37,7 @@ export function speak(value: string) {
     const synth = window.speechSynthesis;
     synth.cancel();
     const u = new SpeechSynthesisUtterance(value);
-    u.lang = VOICE[getLang()] ?? 'pt-BR';
+    u.lang = VOICE[lang ?? getLang()] ?? 'pt-BR';
     u.rate = 0.95;
     synth.speak(u);
   } catch {

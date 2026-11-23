@@ -2,13 +2,46 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 
+import { ageTuning } from '../shared/age';
 import { arenaLayout, Box, herBody } from '../shared/layout';
 import { mulberry32 } from '../shared/random';
-import { aboveButtons, cellX, cellY, createGame, Dir, DIRS, distancesFrom, FREE, Game, HER, HUD, idx, neighbor, rate, resizeGame, RULES, startMatch, step, togglePause, turn } from './engine';
+import {
+  aboveButtons,
+  cellX,
+  cellY,
+  createGame,
+  Dir,
+  DIRS,
+  distancesFrom,
+  FREE,
+  Game,
+  HER,
+  HUD,
+  idx,
+  neighbor,
+  rate,
+  resizeGame,
+  RULES,
+  startMatch,
+  step,
+  togglePause,
+  TOUCH_CORNERS,
+  turn,
+} from './engine';
 
 const SCREENS = [
-  { name: '1920×1050, ela à direita', width: 1920, height: 1050, her: { x: 1540, y: 525, width: 360, height: 525 } },
-  { name: '1920×1050, ela à esquerda', width: 1920, height: 1050, her: { x: 20, y: 525, width: 360, height: 525 } },
+  {
+    name: '1920×1050, ela à direita',
+    width: 1920,
+    height: 1050,
+    her: { x: 1540, y: 525, width: 360, height: 525 },
+  },
+  {
+    name: '1920×1050, ela à esquerda',
+    width: 1920,
+    height: 1050,
+    her: { x: 20, y: 525, width: 360, height: 525 },
+  },
   { name: '1440×900', width: 1440, height: 900, her: { x: 1060, y: 375, width: 360, height: 525 } },
 ];
 const OFF: Box = { x: -500, y: -500, width: 10, height: 10 };
@@ -70,7 +103,10 @@ describe('Serpente Orbital', () => {
   it('a grade cobre a tela sem sobra, com célula perto do tamanho pedido', () => {
     for (const s of SCREENS) {
       const g = newGame(s);
-      assert.ok(Math.abs(g.cw - RULES.cell) <= 1 && Math.abs(g.ch - RULES.cell) <= 1, `${s.name}: célula ${g.cw}×${g.ch}`);
+      assert.ok(
+        Math.abs(g.cw - RULES.cell) <= 1 && Math.abs(g.ch - RULES.cell) <= 1,
+        `${s.name}: célula ${g.cw}×${g.ch}`,
+      );
       assert.ok(Math.abs(g.cols * g.cw - g.width) < 1e-6);
       assert.ok(Math.abs(g.rows * g.ch - g.height) < 1e-6);
     }
@@ -81,7 +117,8 @@ describe('Serpente Orbital', () => {
       const l = arenaLayout(s.width, s.height, s.her);
       const body = herBody(l.her);
       const g = newGame(s);
-      const inBox = (b: Box, x: number, y: number) => x > b.x && x < b.x + b.width && y > b.y && y < b.y + b.height;
+      const inBox = (b: Box, x: number, y: number) =>
+        x > b.x && x < b.x + b.width && y > b.y && y < b.y + b.height;
       let free = 0;
       for (let cy = 0; cy < g.rows; cy++) {
         for (let cx = 0; cx < g.cols; cx++) {
@@ -89,7 +126,8 @@ describe('Serpente Orbital', () => {
           const x = (cx + 0.5) * g.cw;
           const y = (cy + 0.5) * g.ch;
           if (inBox(body, x, y)) assert.equal(kind, HER, `${s.name}: célula dela livre em ${cx},${cy}`);
-          if (inBox(l.hudBox, x, y)) assert.equal(kind, HUD, `${s.name}: célula do placar livre em ${cx},${cy}`);
+          if (inBox(l.hudBox, x, y))
+            assert.equal(kind, HUD, `${s.name}: célula do placar livre em ${cx},${cy}`);
           if (kind === FREE) free++;
         }
       }
@@ -216,7 +254,15 @@ describe('Serpente Orbital', () => {
       const g = emptyGame();
       const [dx, dy] = DIRS[dir];
       const wrap = (a: number, n: number) => (a + n) % n;
-      setSnake(g, [idx(g, x, y), idx(g, wrap(x - dx, 20), wrap(y - dy, 20)), idx(g, wrap(x - 2 * dx, 20), wrap(y - 2 * dy, 20))], dir);
+      setSnake(
+        g,
+        [
+          idx(g, x, y),
+          idx(g, wrap(x - dx, 20), wrap(y - dy, 20)),
+          idx(g, wrap(x - 2 * dx, 20), wrap(y - 2 * dy, 20)),
+        ],
+        dir,
+      );
       moveOne(g);
       assert.equal(g.crash, null, dir);
       assert.equal(g.body[0], idx(g, nx, ny), dir);
@@ -228,14 +274,19 @@ describe('Serpente Orbital', () => {
       const g = newGame(s);
       g.delay = 0;
       g.food = null;
-      const target = g.blocked.findIndex((kind, i) => kind === HER && g.blocked[neighbor(g, i, 'up')] === FREE);
+      const target = g.blocked.findIndex(
+        (kind, i) => kind === HER && g.blocked[neighbor(g, i, 'up')] === FREE,
+      );
       assert.ok(target >= 0);
       const above = neighbor(g, target, 'up');
       setSnake(g, [above, neighbor(g, above, 'up'), neighbor(g, neighbor(g, above, 'up'), 'up')], 'down');
       const length = g.body.length;
       moveOne(g);
       assert.equal(g.crash, 'her');
-      assert.ok(g.events.some((e) => e.kind === 'struck'), 'sem struck');
+      assert.ok(
+        g.events.some((e) => e.kind === 'struck'),
+        'sem struck',
+      );
       assert.ok(!g.events.some((e) => e.kind === 'over'), 'o fim vem depois, para ela reagir ao ai');
       assert.equal(g.phase, 'playing');
       assert.equal(g.body.length, length);
@@ -263,7 +314,9 @@ describe('Serpente Orbital', () => {
     const g = newGame(SCREENS[0]);
     g.delay = 0;
     g.food = null;
-    const target = g.blocked.findIndex((kind, i) => kind === HUD && g.blocked[neighbor(g, i, 'down')] === FREE);
+    const target = g.blocked.findIndex(
+      (kind, i) => kind === HUD && g.blocked[neighbor(g, i, 'down')] === FREE,
+    );
     assert.ok(target >= 0);
     const below = neighbor(g, target, 'down');
     setSnake(g, [below, neighbor(g, below, 'down'), neighbor(g, neighbor(g, below, 'down'), 'down')], 'up');
@@ -277,7 +330,11 @@ describe('Serpente Orbital', () => {
   it('bater em si mesma encerra', () => {
     const g = emptyGame();
     // caracol: a cabeça vira contra o próprio corpo, longe do rabo
-    setSnake(g, [idx(g, 5, 5), idx(g, 6, 5), idx(g, 6, 6), idx(g, 5, 6), idx(g, 4, 6), idx(g, 3, 6), idx(g, 2, 6)], 'up');
+    setSnake(
+      g,
+      [idx(g, 5, 5), idx(g, 6, 5), idx(g, 6, 6), idx(g, 5, 6), idx(g, 4, 6), idx(g, 3, 6), idx(g, 2, 6)],
+      'up',
+    );
     assert.equal(turn(g, 'left'), true);
     moveOne(g);
     assert.equal(g.crash, null);
@@ -358,7 +415,10 @@ describe('Serpente Orbital', () => {
       assertLegalSpawn(g, g.golden!.cell, 'dourada');
       assert.notEqual(g.golden!.cell, g.food);
       const path = distancesFrom(g, g.body[0])[g.golden!.cell];
-      assert.ok(path / rate(g) <= RULES.goldenLife * RULES.goldenReach + 1e-9, `caminho de ${path} células não dá tempo`);
+      assert.ok(
+        path / rate(g) <= RULES.goldenLife * RULES.goldenReach + 1e-9,
+        `caminho de ${path} células não dá tempo`,
+      );
       assert.ok(g.foodsToGolden >= RULES.goldenMinGap && g.foodsToGolden <= RULES.goldenMaxGap);
     }
     assert.ok(golds > 0);
@@ -399,7 +459,10 @@ describe('Serpente Orbital', () => {
     const before = g.score;
     feed();
     assert.equal(g.streak, RULES.comboMin);
-    assert.ok(g.events.some((e) => e.kind === 'combo' && e.streak === RULES.comboMin), 'sem combo');
+    assert.ok(
+      g.events.some((e) => e.kind === 'combo' && e.streak === RULES.comboMin),
+      'sem combo',
+    );
     assert.equal(g.score - before, RULES.foodPoints * g.level + RULES.comboBonus);
     // o bônus segue a cada comida, mas o evento só a cada `comboMin`
     g.events.length = 0;
@@ -408,7 +471,10 @@ describe('Serpente Orbital', () => {
     for (let i = g.streak; i < RULES.comboMin * 2; i++) {
       feed();
     }
-    assert.ok(g.events.some((e) => e.kind === 'combo' && e.streak === RULES.comboMin * 2), 'sem o segundo combo');
+    assert.ok(
+      g.events.some((e) => e.kind === 'combo' && e.streak === RULES.comboMin * 2),
+      'sem o segundo combo',
+    );
     g.food = idx(g, 2, 2);
     g.events.length = 0;
     // anda sem comer além da janela, sem dar a volta em si mesma
@@ -437,7 +503,10 @@ describe('Serpente Orbital', () => {
         g.occupied[c] = 1;
       }
       if (i % RULES.foodsPerLevel === 0) {
-        assert.ok(g.events.some((e) => e.kind === 'levelUp'), `sem levelUp na comida ${i}`);
+        assert.ok(
+          g.events.some((e) => e.kind === 'levelUp'),
+          `sem levelUp na comida ${i}`,
+        );
         assert.ok(rate(g) >= previous);
       } else {
         assert.ok(!g.events.some((e) => e.kind === 'levelUp'), `levelUp fora de hora na comida ${i}`);
@@ -471,7 +540,11 @@ describe('Serpente Orbital', () => {
 
   it('fim de jogo não anda, e uma partida nova começa do zero', () => {
     const g = emptyGame();
-    setSnake(g, [idx(g, 5, 5), idx(g, 6, 5), idx(g, 6, 6), idx(g, 5, 6), idx(g, 4, 6), idx(g, 4, 5), idx(g, 4, 4)], 'up');
+    setSnake(
+      g,
+      [idx(g, 5, 5), idx(g, 6, 5), idx(g, 6, 6), idx(g, 5, 6), idx(g, 4, 6), idx(g, 4, 5), idx(g, 4, 4)],
+      'up',
+    );
     g.score = 123;
     g.crash = 'self';
     g.dying = 0.01;
@@ -490,7 +563,10 @@ describe('Serpente Orbital', () => {
     assert.equal(g.eaten, 0);
     assert.equal(g.body.length, RULES.startLength);
     assert.ok(g.food !== null);
-    assert.equal(g.occupied.reduce((n, v) => n + v, 0), RULES.startLength);
+    assert.equal(
+      g.occupied.reduce((n, v) => n + v, 0),
+      RULES.startLength,
+    );
   });
 
   it('a grade acompanha a janela que cresce antes da partida, e não durante', () => {
@@ -631,7 +707,10 @@ describe('Serpente Orbital', () => {
       for (let seed = 1; seed <= 4; seed++) {
         const g = newGame(s, seed);
         const stats = autopilot(g, mulberry32(seed * 13), want);
-        assert.ok(g.eaten >= want, `${s.name} semente ${seed}: comeu só ${g.eaten} (fase ${g.phase}, batida ${g.crash})`);
+        assert.ok(
+          g.eaten >= want,
+          `${s.name} semente ${seed}: comeu só ${g.eaten} (fase ${g.phase}, batida ${g.crash})`,
+        );
         assert.equal(g.crash, null, `${s.name}: bateu`);
         assert.equal(rate(g), RULES.maxRate, `${s.name}: não chegou ao teto`);
         assert.ok(stats.levels >= levelsToCap, `${s.name}: subiu só ${stats.levels} níveis`);
@@ -652,13 +731,15 @@ describe('Serpente Orbital', () => {
     assert.ok(golds >= SCREENS.length, `só ${golds} douradas em ${SCREENS.length * 3} partidas`);
   });
   describe('Serpente Orbital nas telas do portal', () => {
-    // só deitado: em pé (18 colunas no celular) o motor chega a pôr comida onde a cabeça não alcança
-    it('em toda tela deitada (com e sem a faixa dos botões de toque), o piloto automático come 40 sem bater', async () => {
-      const { LANDSCAPE_SCREENS } = await import('../shared/screens');
-      for (const s of LANDSCAPE_SCREENS) {
+    it('em toda tela, deitada e em pé (com e sem a faixa dos botões de toque), o piloto automático come 40 sem bater', async () => {
+      const { PORTAL_SCREENS, touchZones } = await import('../shared/screens');
+      for (const s of PORTAL_SCREENS) {
         const l = arenaLayout(s.width, s.height, s.her);
         // botões do tamanho máximo com a área reduzida do celular deitado (o pior caso)
-        for (const height of [l.arena.height, aboveButtons(l.arena.height, 390 / 640)]) {
+        for (const height of [
+          l.arena.height,
+          aboveButtons(l.arena.height, touchZones(s.width, s.height, 390 / 640, TOUCH_CORNERS).strip),
+        ]) {
           const where = `${s.name} (altura ${Math.round(height)})`;
           for (let seed = 1; seed <= 3; seed++) {
             const g = createGame(l.arena.width, height, herBody(l.her), l.hudBox);
@@ -672,5 +753,81 @@ describe('Serpente Orbital', () => {
         }
       }
     });
+
+    it('em pé (18 colunas no celular), os becos sem saída entre o placar, ela e a borda viram parede', async () => {
+      const { PORTRAIT_SCREENS } = await import('../shared/screens');
+      const s = PORTRAIT_SCREENS.find((p) => p.name === 'celular-retrato')!;
+      const l = arenaLayout(s.width, s.height, s.her);
+      const g = createGame(l.arena.width, l.arena.height, herBody(l.her), l.hudBox);
+      assert.equal(g.cols, 18);
+      // o canto de cima à direita do placar: para cima dá a volta nela, para a direita no próprio placar
+      const hudRight = Math.ceil(l.hudBox.width / g.cw);
+      for (let cx = hudRight; cx < g.cols; cx++) {
+        assert.notEqual(g.blocked[idx(g, cx, 0)], FREE, `célula ${cx},0 no fundo do beco ficou livre`);
+      }
+      // o que sobra é uma região só, larga de borda a borda, e com espaço de sobra
+      assert.ok(g.freeTotal > g.cols * g.rows * 0.4, `só ${g.freeTotal} células livres`);
+      for (let seed = 1; seed <= 12; seed++) {
+        const p = createGame(l.arena.width, l.arena.height, herBody(l.her), l.hudBox);
+        startMatch(p, mulberry32(seed));
+        autopilot(p, mulberry32(seed * 13), 40);
+        assert.ok(p.eaten >= 40, `semente ${seed}: comeu só ${p.eaten} (batida ${p.crash})`);
+      }
+    });
+
+    it('deitado, nenhum beco é fechado (a grade fica como antes)', async () => {
+      const { LANDSCAPE_SCREENS } = await import('../shared/screens');
+      for (const s of LANDSCAPE_SCREENS) {
+        const l = arenaLayout(s.width, s.height, s.her);
+        const g = createGame(l.arena.width, l.arena.height, herBody(l.her), l.hudBox);
+        // fora do retângulo dela e do placar (com a fresta até a borda), tudo livre
+        const inside = (b: Box, cx: number, cy: number) => {
+          const x = (cx + 0.5) * g.cw;
+          const y = (cy + 0.5) * g.ch;
+          const pad = (RULES.edgeSnap + 1) * Math.max(g.cw, g.ch);
+          return x > b.x - pad && x < b.x + b.width + pad && y > b.y - pad && y < b.y + b.height + pad;
+        };
+        for (let cy = 0; cy < g.rows; cy++) {
+          for (let cx = 0; cx < g.cols; cx++) {
+            if (!inside(herBody(l.her), cx, cy) && !inside(l.hudBox, cx, cy)) {
+              assert.equal(g.blocked[idx(g, cx, cy)], FREE, `${s.name}: ${cx},${cy} bloqueada`);
+            }
+          }
+        }
+      }
+    });
+  });
+});
+
+describe('Serpente Orbital pela idade', () => {
+  it('aos 6 anos (e mais ainda aos 4) a serpente anda mais devagar; sem idade ou com 7+, como sempre', () => {
+    const at = (age?: number) => {
+      const g = createGame(30 * RULES.cell, 20 * RULES.cell, OFF, OFF, ageTuning(age));
+      startMatch(g, mulberry32(1));
+      assert.deepEqual(g.tuning, ageTuning(age), 'a partida nova guarda o ajuste');
+      return g;
+    };
+    assert.equal(rate(at()), RULES.baseRate);
+    assert.equal(rate(at(7)), RULES.baseRate);
+    assert.equal(rate(at(10)), RULES.baseRate);
+    assert.ok(rate(at(6)) < RULES.baseRate && rate(at(6)) >= RULES.baseRate * 0.85, `6 anos: ${rate(at(6))}`);
+    assert.ok(rate(at(4)) < rate(at(6)) && rate(at(4)) <= RULES.baseRate * 0.7, `4 anos: ${rate(at(4))}`);
+    // no teto também: a velocidade máxima dos menores fica abaixo da de sempre
+    const g = at(6);
+    g.level = 50;
+    assert.ok(rate(g) < RULES.maxRate);
+    // e anda de verdade mais devagar: em 1 s a cabeça percorre menos células
+    const walked = (age?: number) => {
+      const p = at(age);
+      p.delay = 0;
+      let moves = 0;
+      for (let t = 0; t < 1; t += 1 / 120) {
+        const head = p.body[0];
+        step(p, 1 / 120, mulberry32(2));
+        if (p.body[0] !== head) moves++;
+      }
+      return moves;
+    };
+    assert.ok(walked(4) < walked(), `${walked(4)} × ${walked()} células`);
   });
 });

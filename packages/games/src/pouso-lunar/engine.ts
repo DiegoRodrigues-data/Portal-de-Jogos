@@ -60,7 +60,15 @@ export type Flat = { x0: number; x1: number; y: number };
 /** Relevo: poligonal da esquerda à direita da arena; a plataforma e o platô dela são trechos planos. */
 export type Terrain = { points: Point[]; pad: Flat; plateau: Flat };
 
-export type Spark = { x: number; y: number; vx: number; vy: number; ttl: number; life: number; color: 'fire' | 'dust' };
+export type Spark = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  ttl: number;
+  life: number;
+  color: 'fire' | 'dust';
+};
 
 export type Input = { left: boolean; right: boolean; thrust: boolean };
 
@@ -188,7 +196,11 @@ export function freeStrip(width: number, ppm: number, her: Box, controls?: Box) 
   const herRight = her.x + her.width / 2 > width / 2;
   const strip = herRight
     ? { x0: T.edge * ppm, x1: Math.max(T.edge * ppm, her.x - T.herGap * ppm), herRight }
-    : { x0: Math.min(width - T.edge * ppm, her.x + her.width + T.herGap * ppm), x1: width - T.edge * ppm, herRight };
+    : {
+        x0: Math.min(width - T.edge * ppm, her.x + her.width + T.herGap * ppm),
+        x1: width - T.edge * ppm,
+        herRight,
+      };
   if (controls && controls.width > 0) {
     // sobra pelo menos metade da faixa: numa tela estreita demais, os botões ficam por cima
     const half = (strip.x1 - strip.x0) / 2;
@@ -199,17 +211,6 @@ export function freeStrip(width: number, ppm: number, her: Box, controls?: Box) 
     }
   }
   return strip;
-}
-
-/**
- * Canto de baixo à esquerda coberto pelos botões de toque (dois botões lado a lado, até
- * 76 px de tela cada, a 14 px da borda), em pixels da arena (que começa em `arenaX`).
- */
-export function touchCorner(height: number, arenaX: number, scale: number): Box {
-  const k = 1 / (scale || 1);
-  const w = (14 + 76 * 2 + 12 + 10) * k;
-  const h = (14 + 76 + 10) * k;
-  return { x: -arenaX, y: height - h, width: w, height: h };
 }
 
 /**
@@ -230,7 +231,11 @@ export function generate(width: number, height: number, scene: Scene, seed: numb
   const u = (zone + 0.5) / ZONES + (rng() - 0.5) * 0.12;
   const raw = strip.herRight ? strip.x0 + u * stripW : strip.x1 - u * stripW;
   const center = Math.min(strip.x1 - padW / 2, Math.max(strip.x0 + padW / 2, raw));
-  const pad = { x0: center - padW / 2, x1: center + padW / 2, y: height * (T.padTop + rng() * (T.padBottom - T.padTop)) };
+  const pad = {
+    x0: center - padW / 2,
+    x1: center + padW / 2,
+    y: height * (T.padTop + rng() * (T.padBottom - T.padTop)),
+  };
 
   // o platô dela: na base da caixa, até a borda se a sobra for estreita
   const plateau = {
@@ -400,7 +405,14 @@ export function createGame(width: number, height: number, scene: Scene): Game {
     level: 1,
     seed: 1,
     // o relevo só é gerado em startMatch (a janela cresce depois de o jogo montar)
-    terrain: { points: [{ x: 0, y: height }, { x: width, y: height }], pad: flat, plateau: { ...flat } },
+    terrain: {
+      points: [
+        { x: 0, y: height },
+        { x: width, y: height },
+      ],
+      pad: flat,
+      plateau: { ...flat },
+    },
     capsule: newCapsule(),
     fuel: fuelAt(1),
     fuelMax: fuelAt(1),
@@ -485,7 +497,15 @@ function burst(g: Game, x: number, y: number, rng: () => number) {
     const a = -Math.PI / 2 + (rng() - 0.5) * Math.PI * 1.4;
     const v = (6 + 18 * rng()) * g.ppm;
     const life = RULES.sparkLife * (0.5 + 0.5 * rng());
-    g.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, ttl: life, life, color: i % 3 === 0 ? 'dust' : 'fire' });
+    g.sparks.push({
+      x,
+      y,
+      vx: Math.cos(a) * v,
+      vy: Math.sin(a) * v,
+      ttl: life,
+      life,
+      color: i % 3 === 0 ? 'dust' : 'fire',
+    });
   }
 }
 
@@ -509,7 +529,18 @@ function touchdown(g: Game, hit: 'her' | 'ground', rng: () => number) {
     g.events.push({ kind: 'landed', time: g.time, fuel: g.fuel });
     return;
   }
-  const reason: CrashReason = hit === 'her' ? 'her' : g.fuel <= 0 ? 'fuel' : !onPad ? 'terrain' : !ok.vy ? 'hard' : !ok.tilt ? 'tilt' : 'drift';
+  const reason: CrashReason =
+    hit === 'her'
+      ? 'her'
+      : g.fuel <= 0
+        ? 'fuel'
+        : !onPad
+          ? 'terrain'
+          : !ok.vy
+            ? 'hard'
+            : !ok.tilt
+              ? 'tilt'
+              : 'drift';
   c.alive = false;
   g.outcome = reason;
   burst(g, c.x, c.y + 0.8 * g.ppm, rng);

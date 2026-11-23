@@ -14,9 +14,24 @@ import { makeStars } from '../shared/draw';
 import { arenaLayout } from '../shared/layout';
 import { loadBest, saveBest, useFrameLoop, useGameKeys } from '../shared/loop';
 import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
+import { ageTuning } from '../shared/age';
 import { COMMON } from '../shared/text';
 import type { MiniGame, MiniGameProps } from '../types';
-import { createGame, EngineEvent, Game, Pad, padAt, padBoxes, padSpan, Phase, press, RULES, startMatch, step, togglePause } from './engine';
+import {
+  createGame,
+  EngineEvent,
+  Game,
+  Pad,
+  padAt,
+  padBoxes,
+  padSpan,
+  Phase,
+  press,
+  RULES,
+  startMatch,
+  step,
+  togglePause,
+} from './engine';
 import { draw } from './render';
 import { TEXT } from './text';
 
@@ -26,12 +41,32 @@ const MODE = 'simon';
 /** O gesto de cada seta: curtos e bem diferentes entre si. */
 const GESTURE: Record<Pad, Gesture> = { up: 'nod', right: 'surprise', down: 'shake', left: 'wink' };
 const PAD_SFX: Record<Pad, Sfx> = { up: 'coleta', right: 'pulo', down: 'quique', left: 'trava' };
-const KEYS: Record<string, Pad> = { ArrowUp: 'up', KeyW: 'up', ArrowRight: 'right', KeyD: 'right', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left' };
+const KEYS: Record<string, Pad> = {
+  ArrowUp: 'up',
+  KeyW: 'up',
+  ArrowRight: 'right',
+  KeyD: 'right',
+  ArrowDown: 'down',
+  KeyS: 'down',
+  ArrowLeft: 'left',
+  KeyA: 'left',
+};
 const NO_HELD = {};
 
 type Result = { score: number; rounds: number; level: number; record: boolean };
 
-function SigaOMestre({ width, height, character, characterName, onEvent, onPhase, onLook, onExit, onGesture }: MiniGameProps) {
+function SigaOMestre({
+  width,
+  height,
+  character,
+  characterName,
+  onEvent,
+  onPhase,
+  onLook,
+  onExit,
+  onGesture,
+  age,
+}: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
@@ -41,7 +76,7 @@ function SigaOMestre({ width, height, character, characterName, onEvent, onPhase
   const span = useMemo(() => padSpan(layout.arena.width, height, layout.her, layout.free), [layout, height]);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const game = useRef<Game | null>(null);
-  game.current ??= createGame();
+  game.current ??= createGame(ageTuning(age));
   const stars = useRef(makeStars(140));
   const input = useRef({});
   const best = useRef(loadBest(BEST_KEY));
@@ -62,10 +97,11 @@ function SigaOMestre({ width, height, character, characterName, onEvent, onPhase
 
   const start = useCallback(() => {
     const g = game.current!;
+    g.tuning = ageTuning(age); // os menores veem cada gesto por mais tempo
     startMatch(g);
     setPhase(g.phase);
     onEvent('start', { mode: MODE, score: 0 });
-  }, [onEvent]);
+  }, [onEvent, age]);
 
   useGameKeys(
     NO_HELD,
@@ -76,7 +112,10 @@ function SigaOMestre({ width, height, character, characterName, onEvent, onPhase
         onExit();
       } else if (code === 'KeyP') {
         togglePause(g);
-      } else if ((code === 'KeyR' && g.phase === 'over') || (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))) {
+      } else if (
+        (code === 'KeyR' && g.phase === 'over') ||
+        (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))
+      ) {
         start();
       } else if (KEYS[code]) {
         press(g, KEYS[code]);
@@ -122,7 +161,10 @@ function SigaOMestre({ width, height, character, characterName, onEvent, onPhase
         setResult({ score: g.score, rounds: g.rounds, level: g.level, record });
         // maior sequência repetida inteira (a primeira tem RULES.startLength gestos)
         const longest = g.rounds > 0 ? RULES.startLength + g.rounds - 1 : 0;
-        audio.onEvent(record ? 'record' : 'over', { ...info, metrics: { level: g.level, rounds: g.rounds, longest } });
+        audio.onEvent(record ? 'record' : 'over', {
+          ...info,
+          metrics: { level: g.level, rounds: g.rounds, longest },
+        });
         break;
       }
     }
@@ -164,14 +206,30 @@ function SigaOMestre({ width, height, character, characterName, onEvent, onPhase
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <canvas ref={canvas} onPointerDown={click} style={{ position: 'absolute', left: 0, top: 0, width, height, touchAction: 'none', cursor: phase === 'playing' ? 'pointer' : 'default' }} />
+      <canvas
+        ref={canvas}
+        onPointerDown={click}
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width,
+          height,
+          touchAction: 'none',
+          cursor: phase === 'playing' ? 'pointer' : 'default',
+        }}
+      />
       {phase !== 'playing' && (
         <Panel width={width} herX={herX}>
           {phase === 'start' && (
             <>
               <Text style={panel.title}>{t.name}</Text>
               <Text style={panel.body}>{t.goal(characterName, RULES.lives)}</Text>
-              {isTouch() ? <Text style={panel.hint}>{t.touch}</Text> : <Keys lines={[t.keys.pads, common.keys.pause]} />}
+              {isTouch() ? (
+                <Text style={panel.hint}>{t.touch}</Text>
+              ) : (
+                <Keys lines={[t.keys.pads, common.keys.pause]} />
+              )}
               <Text style={panel.hint}>{best.current > 0 ? common.record(best.current) : t.noRecord}</Text>
               <PanelButtons primary={common.startEnter} onPrimary={start} onExit={onExit} />
             </>
@@ -180,7 +238,11 @@ function SigaOMestre({ width, height, character, characterName, onEvent, onPhase
             <>
               <Text style={panel.title}>{common.paused}</Text>
               <Text style={panel.body}>{common.pausedHint}</Text>
-              <PanelButtons primary={common.resume} onPrimary={() => togglePause(game.current!)} onExit={onExit} />
+              <PanelButtons
+                primary={common.resume}
+                onPrimary={() => togglePause(game.current!)}
+                onExit={onExit}
+              />
             </>
           )}
           {phase === 'over' && (

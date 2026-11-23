@@ -13,10 +13,22 @@ import { hudBox, makeStars } from '../shared/draw';
 import { loadBest, saveBest, useFrameLoop, useGameKeys } from '../shared/loop';
 import { Sfx, useGameAudio } from '../shared/audio/useGameAudio';
 import { HostScaleContext, Keys, Panel, panel, PanelButtons } from '../shared/Panel';
+import { touchZones } from '../shared/screens';
 import { COMMON } from '../shared/text';
 import { TOUCH } from '../host/TouchControls';
 import type { Box, MiniGame, MiniGameProps } from '../types';
-import { createGame, EngineEvent, touchCorner, Game, Input, Phase, resizeGame, RULES, startMatch, step, togglePause } from './engine';
+import {
+  createGame,
+  EngineEvent,
+  Game,
+  Input,
+  Phase,
+  resizeGame,
+  RULES,
+  startMatch,
+  step,
+  togglePause,
+} from './engine';
 import { draw } from './render';
 import { TEXT } from './text';
 
@@ -34,10 +46,21 @@ const HELD: Record<string, keyof Input> = {
 
 const NO_INPUT: Input = { left: false, right: false, thrust: false };
 
-type Result = { score: number; collected: number; bestCombo: number; reason: 'mine' | 'misses' | null; record: boolean };
+type Result = {
+  score: number;
+  collected: number;
+  bestCombo: number;
+  reason: 'mine' | 'misses' | null;
+  record: boolean;
+};
 
 // efeitos sonoros dos eventos do motor (a música e as vinhetas vêm de useGameAudio)
-const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { collect: 'coleta', combo: 'combo', missed: 'perdeu', over: 'explosao' };
+const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = {
+  collect: 'coleta',
+  combo: 'combo',
+  missed: 'perdeu',
+  over: 'explosao',
+};
 
 function ColetaOrbital({ width, height, character, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
   const lang = useLang();
@@ -50,7 +73,7 @@ function ColetaOrbital({ width, height, character, onEvent, onPhase, onLook, onE
   const avoid = useMemo<Box[]>(() => {
     const boxes = [character, hudBox(width, herX)];
     if (isTouch()) {
-      boxes.push(touchCorner(width, height, scale));
+      boxes.push(touchZones(width, height, scale).left!);
     }
     return boxes;
   }, [character, width, height, herX, scale]);
@@ -62,7 +85,13 @@ function ColetaOrbital({ width, height, character, onEvent, onPhase, onLook, onE
   const best = useRef(loadBest(BEST_KEY));
   const [phase, setPhase] = useState<Phase>('start');
   const audio = useGameAudio('orbita', phase, onEvent, SOUNDS);
-  const [result, setResult] = useState<Result>({ score: 0, collected: 0, bestCombo: 0, reason: null, record: false });
+  const [result, setResult] = useState<Result>({
+    score: 0,
+    collected: 0,
+    bestCombo: 0,
+    reason: null,
+    record: false,
+  });
 
   // a janela cresce depois de o jogo montar: acompanha o tamanho e a posição dela
   useEffect(() => {
@@ -95,7 +124,10 @@ function ColetaOrbital({ width, height, character, onEvent, onPhase, onLook, onE
         onExit();
       } else if (code === 'KeyP') {
         togglePause(g);
-      } else if ((code === 'KeyR' && g.phase === 'over') || (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))) {
+      } else if (
+        (code === 'KeyR' && g.phase === 'over') ||
+        (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))
+      ) {
         start();
       }
     },
@@ -119,11 +151,23 @@ function ColetaOrbital({ width, height, character, onEvent, onPhase, onLook, onE
           best.current = g.score;
           saveBest(BEST_KEY, g.score);
         }
-        setResult({ score: g.score, collected: g.collected, bestCombo: g.bestCombo, reason: e.reason, record });
+        setResult({
+          score: g.score,
+          collected: g.collected,
+          bestCombo: g.bestCombo,
+          reason: e.reason,
+          record,
+        });
         audio.onEvent(record ? 'record' : 'over', {
           mode: MODE,
           score: g.score,
-          metrics: { level: g.level, collected: g.collected, bestCombo: g.bestCombo, misses: g.misses, seconds: Math.round(g.time) },
+          metrics: {
+            level: g.level,
+            collected: g.collected,
+            bestCombo: g.bestCombo,
+            misses: g.misses,
+            seconds: Math.round(g.time),
+          },
         });
         break;
       }
@@ -161,7 +205,17 @@ function ColetaOrbital({ width, height, character, onEvent, onPhase, onLook, onE
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <canvas ref={canvas} style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'none' : 'default' }} />
+      <canvas
+        ref={canvas}
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width,
+          height,
+          cursor: phase === 'playing' ? 'none' : 'default',
+        }}
+      />
       {phase !== 'playing' && (
         <Panel width={width} herX={herX}>
           {phase === 'start' && (
@@ -177,13 +231,19 @@ function ColetaOrbital({ width, height, character, onEvent, onPhase, onLook, onE
             <>
               <Text style={panel.title}>{common.paused}</Text>
               <Text style={panel.body}>{common.pausedHint}</Text>
-              <PanelButtons primary={common.resume} onPrimary={() => togglePause(game.current!)} onExit={onExit} />
+              <PanelButtons
+                primary={common.resume}
+                onPrimary={() => togglePause(game.current!)}
+                onExit={onExit}
+              />
             </>
           )}
           {phase === 'over' && (
             <>
               <Text style={panel.title}>{common.gameOver}</Text>
-              <Text style={panel.mode}>{result.reason === 'mine' ? t.reason.mine : t.reason.misses(RULES.maxMisses)}</Text>
+              <Text style={panel.mode}>
+                {result.reason === 'mine' ? t.reason.mine : t.reason.misses(RULES.maxMisses)}
+              </Text>
               <Text style={panel.score}>{POINTS[lang](result.score)}</Text>
               <Text style={panel.body}>{t.summary(result.collected, Math.max(1, result.bestCombo))}</Text>
               <Text style={panel.body}>{result.record ? common.newRecord : common.record(best.current)}</Text>

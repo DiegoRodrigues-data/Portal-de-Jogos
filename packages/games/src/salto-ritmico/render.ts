@@ -6,7 +6,21 @@
 // pernas andam com a distância), blocos vermelhos no chão, peças aéreas laranja,
 // buracos escuros com beiradas vermelhas, chão translúcido com marcas que rolam e
 // morros ao fundo com paralaxe leve.
-import { BANNER_FONT, COLORS, drawBackdrop, drawHudAt, drawPlayerHalo, drawSparks, HUD_FONT, HudLine, outlined, PLAYER, playerStroke, Star, text } from '../shared/draw';
+import {
+  BANNER_FONT,
+  COLORS,
+  drawBackdrop,
+  drawHudAt,
+  drawPlayerHalo,
+  drawSparks,
+  HUD_FONT,
+  HudLine,
+  outlined,
+  PLAYER,
+  playerStroke,
+  Star,
+  text,
+} from '../shared/draw';
 import type { ArenaLayout } from '../shared/layout';
 import type { CommonText } from '../shared/text';
 import { Game, meters, Obstacle, RULES, Runner, runnerHeight, Spark, toArenaX, toArenaY } from './engine';
@@ -224,7 +238,15 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, o: DrawOptions) {
   for (const p of g.popups) {
     ctx.globalAlpha = Math.max(0, p.ttl / p.life);
     const near = p.kind === 'nearMiss';
-    text(ctx, near ? o.t.hud.nearMiss : `${p.meters} m`, arena.x + toArenaX(g, p.x), arena.y + toArenaY(g, p.y), near ? AIR : '#7dffb2', HUD_FONT, 'center');
+    text(
+      ctx,
+      near ? o.t.hud.nearMiss : `${p.meters} m`,
+      arena.x + toArenaX(g, p.x),
+      arena.y + toArenaY(g, p.y),
+      near ? AIR : '#7dffb2',
+      HUD_FONT,
+      'center',
+    );
   }
   const cx = arena.x + free.x + free.width / 2;
   const cy = arena.y + arena.height * 0.38;
@@ -241,7 +263,10 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, o: DrawOptions) {
   // --- placar no canto oposto ao dela
   const lines: HudLine[] = [
     [`${o.t.hud.distance} ${meters(g)} m`],
-    [`${o.t.hud.speed} ${Math.round(g.speed / RULES.unitsPerMeter)} m/s · ${o.common.hud.level} ${g.level}`, '#7dffb2'],
+    [
+      `${o.t.hud.speed} ${Math.round(g.speed / RULES.unitsPerMeter)} m/s · ${o.common.hud.level} ${g.level}`,
+      '#7dffb2',
+    ],
     [`${o.t.hud.obstacles} ${g.cleared}`, AIR],
     [o.t.phase[g.phase], COLORS.dim],
   ];

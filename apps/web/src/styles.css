@@ -464,3 +464,68 @@ body {
     display: none;
   }
 }
+
+/* Impressão (ficha da criança, relatório do bimestre): fundo branco, texto escuro, sem menus. */
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+  .card {
+    background: #fff !important;
+    border-color: #ccc !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+  .text-ink,
+  .text-ink-2,
+  .text-muted {
+    color: #222 !important;
+  }
+}
+
+/* ── Trilha da criança: figurinha nova chegando ─────────────────────────── */
+@keyframes sticker-in {
+  0% {
+    transform: perspective(600px) rotateY(180deg) scale(0.3);
+    opacity: 0;
+  }
+  55% {
+    transform: perspective(600px) rotateY(-20deg) scale(1.12);
+    opacity: 1;
+  }
+  80% {
+    transform: perspective(600px) rotateY(8deg) scale(0.97);
+  }
+  100% {
+    transform: perspective(600px) rotateY(0) scale(1);
+  }
+}
+.sticker-in {
+  animation: sticker-in 0.9s cubic-bezier(0.2, 1, 0.3, 1) both;
+}
+@keyframes burst {
+  0% {
+    transform: rotate(var(--a)) translateX(40px) scale(0.5);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(var(--a)) translateX(150px) scale(0.2);
+    opacity: 0;
+  }
+}
+.burst {
+  animation: burst 0.9s ease-out 0.45s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sticker-in {
+    animation: none !important;
+  }
+  .burst {
+    display: none;
+  }
+}

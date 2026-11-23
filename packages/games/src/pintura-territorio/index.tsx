@@ -13,16 +13,38 @@ import { useGameAudio } from '../shared/audio/useGameAudio';
 import { arenaLayout, herBody } from '../shared/layout';
 import { loadBest, saveBest, useFrameLoop, useGameKeys } from '../shared/loop';
 import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
-import { TOUCH } from '../host/TouchControls';
+import { ageTuning } from '../shared/age';
 import { COMMON } from '../shared/text';
 import type { MiniGame, MiniGameProps } from '../types';
-import { createGame, Dir, EngineEvent, Game, Input, Phase, resizeGame, RULES, share, startMatch, step, togglePause } from './engine';
+import {
+  createGame,
+  Dir,
+  EngineEvent,
+  Game,
+  Input,
+  Phase,
+  resizeGame,
+  RULES,
+  share,
+  startMatch,
+  step,
+  togglePause,
+} from './engine';
 import { draw } from './render';
 import { TEXT } from './text';
 
 const BEST_KEY = 'pintura-territorio:melhor';
 const MODE = 'territory';
-const CODES: Record<string, Dir> = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+const CODES: Record<string, Dir> = {
+  ArrowUp: 'up',
+  KeyW: 'up',
+  ArrowDown: 'down',
+  KeyS: 'down',
+  ArrowLeft: 'left',
+  KeyA: 'left',
+  ArrowRight: 'right',
+  KeyD: 'right',
+};
 const HELD = CODES;
 const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { hit: 'explosao', claim: 'coleta' };
 type Held = Record<Dir, boolean>;
@@ -30,7 +52,17 @@ const NO_INPUT: Held = { up: false, down: false, left: false, right: false };
 
 type Result = { score: number; level: number; opened: number; record: boolean };
 
-function Pintura({ width, height, character, characterName, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
+function Pintura({
+  width,
+  height,
+  character,
+  characterName,
+  onEvent,
+  onPhase,
+  onLook,
+  onExit,
+  age,
+}: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
@@ -39,7 +71,7 @@ function Pintura({ width, height, character, characterName, onEvent, onPhase, on
   const body = useMemo(() => herBody(layout.her), [layout]);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const game = useRef<Game | null>(null);
-  game.current ??= createGame(layout.arena.width, layout.arena.height, body);
+  game.current ??= createGame(layout.arena.width, layout.arena.height, body, ageTuning(age));
   const held = useRef<Held>({ ...NO_INPUT });
   // a direção apertada por último vale enquanto estiver segurada
   const order = useRef<Dir[]>([]);
@@ -64,13 +96,14 @@ function Pintura({ width, height, character, characterName, onEvent, onPhase, on
 
   const start = useCallback(() => {
     const g = game.current!;
+    g.tuning = ageTuning(age); // para os menores, inimigos mais lentos e mais tempo protegido
     startMatch(g);
     held.current = { ...NO_INPUT };
     order.current = [];
     claims.current = 0;
     setPhase(g.phase);
     onEvent('start', { mode: MODE, score: 0 });
-  }, [onEvent]);
+  }, [onEvent, age]);
 
   useGameKeys<Held>(
     HELD,
@@ -81,7 +114,10 @@ function Pintura({ width, height, character, characterName, onEvent, onPhase, on
         onExit();
       } else if (code === 'KeyP') {
         togglePause(g);
-      } else if ((code === 'KeyR' && g.phase === 'over') || (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))) {
+      } else if (
+        (code === 'KeyR' && g.phase === 'over') ||
+        (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))
+      ) {
         start();
       } else if (CODES[code]) {
         order.current = [...order.current.filter((d) => d !== CODES[code]), CODES[code]];
@@ -116,7 +152,10 @@ function Pintura({ width, height, character, characterName, onEvent, onPhase, on
         }
         const opened = Math.floor(share(g) * 100);
         setResult({ score: g.score, level: g.level, opened, record });
-        audio.onEvent(record ? 'record' : 'over', { ...info, metrics: { level: g.level, openedPercent: opened, cuts: claims.current } });
+        audio.onEvent(record ? 'record' : 'over', {
+          ...info,
+          metrics: { level: g.level, openedPercent: opened, cuts: claims.current },
+        });
         break;
       }
     }
@@ -148,13 +187,25 @@ function Pintura({ width, height, character, characterName, onEvent, onPhase, on
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <canvas ref={canvas} style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'none' : 'default' }} />
+      <canvas
+        ref={canvas}
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width,
+          height,
+          cursor: phase === 'playing' ? 'none' : 'default',
+        }}
+      />
       {phase !== 'playing' && (
         <Panel width={width} herX={herX}>
           {phase === 'start' && (
             <>
               <Text style={panel.title}>{t.name}</Text>
-              <Text style={panel.body}>{t.goal(characterName, Math.round(RULES.target * 100), RULES.lives)}</Text>
+              <Text style={panel.body}>
+                {t.goal(characterName, Math.round(RULES.target * 100), RULES.lives)}
+              </Text>
               <Keys lines={[t.keys.move, common.keys.pause]} />
               <Text style={panel.hint}>{best.current > 0 ? common.record(best.current) : t.noRecord}</Text>
               <PanelButtons primary={common.startEnter} onPrimary={start} onExit={onExit} />
@@ -164,7 +215,11 @@ function Pintura({ width, height, character, characterName, onEvent, onPhase, on
             <>
               <Text style={panel.title}>{common.paused}</Text>
               <Text style={panel.body}>{common.pausedHint}</Text>
-              <PanelButtons primary={common.resume} onPrimary={() => togglePause(game.current!)} onExit={onExit} />
+              <PanelButtons
+                primary={common.resume}
+                onPrimary={() => togglePause(game.current!)}
+                onExit={onExit}
+              />
             </>
           )}
           {phase === 'over' && (
@@ -186,7 +241,7 @@ export const pinturaTerritorio: MiniGame = {
   id: 'pintura-territorio',
   name: mapLocalized(TEXT, (t) => t.name),
   Component: Pintura,
-  // as quatro setas: o polegar esquerdo anda para os lados, o direito para cima e para baixo
-  touch: { left: [TOUCH.left, TOUCH.right], right: [TOUCH.up, TOUCH.down] },
+  // as quatro setas numa cruz no canto de baixo à esquerda (o dedo desliza de uma para a outra)
+  touch: { dpad: { side: 'left', hold: true } },
   orientation: 'landscape',
 };

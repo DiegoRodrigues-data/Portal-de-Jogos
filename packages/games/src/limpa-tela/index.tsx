@@ -12,21 +12,55 @@ import { makeStars } from '../shared/draw';
 import { arenaLayout, herBody } from '../shared/layout';
 import { loadBest, saveBest, useFrameLoop, useGameKeys } from '../shared/loop';
 import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
+import { ageTuning } from '../shared/age';
 import { COMMON } from '../shared/text';
 import type { MiniGame, MiniGameProps } from '../types';
-import { createGame, Dir, EngineEvent, Game, Input, Phase, pop, resizeGame, RULES, setCursor, startMatch, step, togglePause } from './engine';
+import {
+  createGame,
+  Dir,
+  EngineEvent,
+  Game,
+  Input,
+  Phase,
+  pop,
+  resizeGame,
+  RULES,
+  setCursor,
+  startMatch,
+  step,
+  togglePause,
+} from './engine';
 import { draw } from './render';
 import { TEXT } from './text';
 
 const BEST_KEY = 'limpa-tela:melhor';
 const MODE = 'bubbles';
-const HELD: Record<string, Dir> = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+const HELD: Record<string, Dir> = {
+  ArrowUp: 'up',
+  KeyW: 'up',
+  ArrowDown: 'down',
+  KeyS: 'down',
+  ArrowLeft: 'left',
+  KeyA: 'left',
+  ArrowRight: 'right',
+  KeyD: 'right',
+};
 const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { pop: 'estouro', combo: 'combo', star: 'coleta' };
 const NO_INPUT: Input = { up: false, down: false, left: false, right: false };
 
 type Result = { score: number; chain: number; popped: number; level: number; record: boolean };
 
-function LimpaTela({ width, height, character, characterName, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
+function LimpaTela({
+  width,
+  height,
+  character,
+  characterName,
+  onEvent,
+  onPhase,
+  onLook,
+  onExit,
+  age,
+}: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
@@ -35,7 +69,7 @@ function LimpaTela({ width, height, character, characterName, onEvent, onPhase, 
   const body = useMemo(() => herBody(layout.her), [layout]);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const game = useRef<Game | null>(null);
-  game.current ??= createGame(layout.arena.width, layout.arena.height, body, layout.hudBox);
+  game.current ??= createGame(layout.arena.width, layout.arena.height, body, layout.hudBox, ageTuning(age));
   const stars = useRef(makeStars(140));
   const held = useRef<Input>({ ...NO_INPUT });
   const best = useRef(loadBest(BEST_KEY));
@@ -57,11 +91,12 @@ function LimpaTela({ width, height, character, characterName, onEvent, onPhase, 
 
   const start = useCallback(() => {
     const g = game.current!;
+    g.tuning = ageTuning(age); // para os menores, bolhas mais lentas e mira mais folgada
     startMatch(g);
     held.current = { ...NO_INPUT };
     setPhase(g.phase);
     onEvent('start', { mode: MODE, score: 0 });
-  }, [onEvent]);
+  }, [onEvent, age]);
 
   useGameKeys<Input>(
     HELD,
@@ -72,7 +107,10 @@ function LimpaTela({ width, height, character, characterName, onEvent, onPhase, 
         onExit();
       } else if (code === 'KeyP') {
         togglePause(g);
-      } else if ((code === 'KeyR' && g.phase === 'over') || (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))) {
+      } else if (
+        (code === 'KeyR' && g.phase === 'over') ||
+        (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))
+      ) {
         start();
       } else if (code === 'Enter' || code === 'Space') {
         pop(g);
@@ -109,7 +147,10 @@ function LimpaTela({ width, height, character, characterName, onEvent, onPhase, 
           saveBest(BEST_KEY, g.score);
         }
         setResult({ score: g.score, chain: g.bestChain, popped: g.popped, level: g.level, record });
-        audio.onEvent(record ? 'record' : 'win', { ...info, metrics: { level: g.level, bestChain: g.bestChain, popped: g.popped } });
+        audio.onEvent(record ? 'record' : 'win', {
+          ...info,
+          metrics: { level: g.level, bestChain: g.bestChain, popped: g.popped },
+        });
         break;
       }
     }
@@ -152,7 +193,15 @@ function LimpaTela({ width, height, character, characterName, onEvent, onPhase, 
           // o dedo é menos preciso que o mouse: mais folga em volta da bolha
           pop(game.current!, e.pointerType === 'mouse' ? RULES.aimSlack : RULES.touchSlack);
         }}
-        style={{ position: 'absolute', left: 0, top: 0, width, height, touchAction: 'none', cursor: phase === 'playing' ? 'none' : 'default' }}
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width,
+          height,
+          touchAction: 'none',
+          cursor: phase === 'playing' ? 'none' : 'default',
+        }}
       />
       {phase !== 'playing' && (
         <Panel width={width} herX={herX}>
@@ -160,7 +209,11 @@ function LimpaTela({ width, height, character, characterName, onEvent, onPhase, 
             <>
               <Text style={panel.title}>{t.name}</Text>
               <Text style={panel.body}>{t.goal(characterName, RULES.duration, RULES.starEvery)}</Text>
-              {isTouch() ? <Text style={panel.hint}>{t.touch}</Text> : <Keys lines={[t.keys.move, t.keys.pop, common.keys.pause]} />}
+              {isTouch() ? (
+                <Text style={panel.hint}>{t.touch}</Text>
+              ) : (
+                <Keys lines={[t.keys.move, t.keys.pop, common.keys.pause]} />
+              )}
               <Text style={panel.hint}>{best.current > 0 ? common.record(best.current) : t.noRecord}</Text>
               <PanelButtons primary={common.startEnter} onPrimary={start} onExit={onExit} />
             </>
@@ -169,7 +222,11 @@ function LimpaTela({ width, height, character, characterName, onEvent, onPhase, 
             <>
               <Text style={panel.title}>{common.paused}</Text>
               <Text style={panel.body}>{common.pausedHint}</Text>
-              <PanelButtons primary={common.resume} onPrimary={() => togglePause(game.current!)} onExit={onExit} />
+              <PanelButtons
+                primary={common.resume}
+                onPrimary={() => togglePause(game.current!)}
+                onExit={onExit}
+              />
             </>
           )}
           {phase === 'over' && (

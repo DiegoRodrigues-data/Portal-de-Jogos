@@ -5,7 +5,22 @@ import { describe, it } from 'vitest';
 import { arenaLayout, Box } from '../shared/layout';
 import { mulberry32 } from '../shared/random';
 import { PORTAL_SCREENS } from '../shared/screens';
-import { bestCardArea, cardAt, cardBox, createGame, FACES, flip, Game, moveCursor, RULES, startMatch, step, togglePause } from './engine';
+import { ageTuning } from '../shared/age';
+import {
+  bestCardArea,
+  cardAt,
+  cardBox,
+  createGame,
+  FACES,
+  flip,
+  Game,
+  mismatchTimeFor,
+  moveCursor,
+  RULES,
+  startMatch,
+  step,
+  togglePause,
+} from './engine';
 
 const SCREENS = [
   { width: 1920, height: 1050, her: { x: 1540, y: 525, width: 360, height: 525 } },
@@ -14,7 +29,8 @@ const SCREENS = [
   // telas do portal: computador, notebook, tablet e celular, deitados e em pé
   ...PORTAL_SCREENS,
 ];
-const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+const overlaps = (a: Box, b: Box) =>
+  a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 
 function newGame(screen = SCREENS[0], seed = 1): Game {
   const l = arenaLayout(screen.width, screen.height, screen.her);
@@ -163,5 +179,28 @@ describe('Memória', () => {
       step(g, 1 / 60, rng);
     }
     assert.equal(g.phase, 'over');
+  });
+});
+
+describe('Memória pela idade', () => {
+  it('aos 4 anos o par errado fica mais tempo de frente; sem idade, como sempre', () => {
+    const l = arenaLayout(1920, 1050, SCREENS[0].her);
+    const area = bestCardArea(l.arena.width, 1050, l.her, l.free);
+    const missAfter = (g: Game) => {
+      startMatch(g, mulberry32(3));
+      const other = g.cards.findIndex((c) => c.face !== g.cards[0].face);
+      flip(g, 0);
+      flip(g, other);
+      return g.mismatch;
+    };
+    const adult = createGame(area);
+    const kid = createGame(area, ageTuning(4));
+    assert.equal(missAfter(adult), RULES.mismatchTime);
+    assert.equal(missAfter(kid), mismatchTimeFor(ageTuning(4)));
+    assert.ok(
+      kid.tuning.time > 1 && mismatchTimeFor(kid.tuning) >= RULES.mismatchTime * 1.4,
+      'a partida nova guarda o ajuste',
+    );
+    assert.equal(mismatchTimeFor(ageTuning(9)), RULES.mismatchTime);
   });
 });

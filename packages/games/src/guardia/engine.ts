@@ -14,6 +14,7 @@
 // dela (`s` é a distância andada); o recuo só desfaz `s` e o zigue-zague é um desvio
 // lateral limitado. Por isso dá para garantir no nascimento que o caminho inteiro fica
 // longe do placar, com ela em qualquer lugar da tela: ninguém passa sob o placar.
+import { type AgeTuning, NO_TUNING } from '../shared/age';
 import type { Box } from '../shared/layout';
 
 export type Phase = 'start' | 'playing' | 'paused' | 'over';
@@ -158,7 +159,15 @@ export type Monster = {
   dead: boolean;
 };
 
-export type Spark = { x: number; y: number; vx: number; vy: number; ttl: number; life: number; color: MonsterKind | 'her' };
+export type Spark = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  ttl: number;
+  life: number;
+  color: MonsterKind | 'her';
+};
 /** Texto que sobe e some (+20 ×2); quem desenha formata. */
 export type Popup = { x: number; y: number; points: number; mult: number; ttl: number; life: number };
 
@@ -215,22 +224,31 @@ export type Game = {
   time: number;
   sparks: Spark[];
   popups: Popup[];
+  /** Ajuste pela idade de quem joga (shared/age): para os menores, monstrinhos mais lentos e mais espaçados. */
+  tuning: AgeTuning;
   events: EngineEvent[];
 };
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 /** Escala das velocidades e distâncias com o tamanho da tela. */
-export const unit = (g: Pick<Game, 'width' | 'height'>) => clamp(Math.min(g.width, g.height) / RULES.refSize, RULES.unitMin, RULES.unitMax);
+export const unit = (g: Pick<Game, 'width' | 'height'>) =>
+  clamp(Math.min(g.width, g.height) / RULES.refSize, RULES.unitMin, RULES.unitMax);
 
-export const waveCount = (level: number) => Math.min(RULES.waveMax, RULES.wave + RULES.wavePerLevel * (level - 1));
-export const spawnEvery = (level: number) => Math.max(RULES.spawnMin, RULES.spawnEvery * RULES.spawnDecay ** (level - 1));
-export const maxAlive = (level: number) => Math.min(RULES.aliveMax, RULES.aliveBase + RULES.alivePerLevel * (level - 1));
+export const waveCount = (level: number) =>
+  Math.min(RULES.waveMax, RULES.wave + RULES.wavePerLevel * (level - 1));
+export const spawnEvery = (level: number) =>
+  Math.max(RULES.spawnMin, RULES.spawnEvery * RULES.spawnDecay ** (level - 1));
+export const maxAlive = (level: number) =>
+  Math.min(RULES.aliveMax, RULES.aliveBase + RULES.alivePerLevel * (level - 1));
 /** Velocidade base do nível (px/s), sem o tipo nem a escala da tela. */
-export const speedAt = (level: number) => RULES.speed * Math.min(RULES.speedCap, 1 + RULES.speedPerLevel * (level - 1));
-export const comboMult = (streak: number) => Math.min(RULES.comboMaxMult, 1 + Math.floor(streak / RULES.comboAt));
+export const speedAt = (level: number) =>
+  RULES.speed * Math.min(RULES.speedCap, 1 + RULES.speedPerLevel * (level - 1));
+export const comboMult = (streak: number) =>
+  Math.min(RULES.comboMaxMult, 1 + Math.floor(streak / RULES.comboAt));
 export const pulseRadius = (g: Pick<Game, 'width' | 'height'>) => RULES.pulseRadius * unit(g);
-export const packSize = (level: number) => Math.min(RULES.packMax, RULES.packSize + Math.floor((level - RULES.packFrom) / RULES.packGrowEvery));
+export const packSize = (level: number) =>
+  Math.min(RULES.packMax, RULES.packSize + Math.floor((level - RULES.packFrom) / RULES.packGrowEvery));
 
 /**
  * Quanto do contorno dela está aberto (0..1): cada lado pesa pelo comprimento, e conta
@@ -246,18 +264,24 @@ export function exposure(g: Pick<Game, 'width' | 'height' | 'her'>) {
     return 0;
   }
   return (
-    (b.height * (open(b.x) + open(g.width - b.x - b.width)) + b.width * (open(b.y) + open(g.height - b.y - b.height))) / total
+    (b.height * (open(b.x) + open(g.width - b.x - b.width)) +
+      b.width * (open(b.y) + open(g.height - b.y - b.height))) /
+    total
   );
 }
 
 /** 0 com ela num canto, 1 com ela toda exposta. */
-const exposedShare = (g: Pick<Game, 'width' | 'height' | 'her'>) => clamp((exposure(g) - RULES.exposedFrom) / (1 - RULES.exposedFrom), 0, 1);
+const exposedShare = (g: Pick<Game, 'width' | 'height' | 'her'>) =>
+  clamp((exposure(g) - RULES.exposedFrom) / (1 - RULES.exposedFrom), 0, 1);
 
 /** Intervalo entre nascimentos nesta tela. */
-export const spawnGap = (g: Game) => spawnEvery(g.level) * (1 + RULES.exposedSpawn * exposedShare(g));
+export const spawnGap = (g: Game) =>
+  spawnEvery(g.level) * (1 + RULES.exposedSpawn * exposedShare(g)) * g.tuning.time;
 
 /** Velocidade de um tipo nesta tela (px/s). */
-export const monsterSpeed = (g: Game, kind: MonsterKind) => (speedAt(g.level) * RULES.kinds[kind].speed * unit(g)) / (1 + RULES.exposedSpeed * exposedShare(g));
+export const monsterSpeed = (g: Game, kind: MonsterKind) =>
+  ((speedAt(g.level) * RULES.kinds[kind].speed * unit(g)) / (1 + RULES.exposedSpeed * exposedShare(g))) *
+  g.tuning.pace;
 
 /** Tipo novo que estreia neste nível, para a faixa avisar. */
 export function newKindAt(level: number): MonsterKind | null {
@@ -302,11 +326,46 @@ function pushOrbOut(g: Game) {
   g.y = clamp(y, r, g.height - r);
 }
 
-export function createGame(width: number, height: number, her: Box, hud: Box): Game {
+export function createGame(
+  width: number,
+  height: number,
+  her: Box,
+  hud: Box,
+  tuning: AgeTuning = NO_TUNING,
+): Game {
   const g: Game = {
-    phase: 'start', width, height, her, hud, x: 0, y: 0, vx: 0, vy: 0, pulse: null, pulseCd: 0, monsters: [],
-    left: 0, spawned: 0, spawnIn: 0, level: 1, banner: 0, bonus: 0, flawless: true, integrity: RULES.integrity, herGrace: 0, flash: 0,
-    score: 0, kills: 0, streak: 0, bestStreak: 0, comboLeft: 0, time: 0, sparks: [], popups: [], events: [],
+    phase: 'start',
+    width,
+    height,
+    her,
+    hud,
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    pulse: null,
+    pulseCd: 0,
+    monsters: [],
+    left: 0,
+    spawned: 0,
+    spawnIn: 0,
+    level: 1,
+    banner: 0,
+    bonus: 0,
+    flawless: true,
+    integrity: RULES.integrity,
+    herGrace: 0,
+    flash: 0,
+    score: 0,
+    kills: 0,
+    streak: 0,
+    bestStreak: 0,
+    comboLeft: 0,
+    time: 0,
+    sparks: [],
+    popups: [],
+    tuning,
+    events: [],
   };
   placeOrb(g);
   return g;
@@ -337,8 +396,24 @@ function beginWave(g: Game, delay: number) {
 
 export function startMatch(g: Game) {
   Object.assign(g, {
-    phase: 'playing', pulse: null, pulseCd: 0, monsters: [], level: 1, bonus: 0, integrity: RULES.integrity, herGrace: 0, flash: 0,
-    score: 0, kills: 0, streak: 0, bestStreak: 0, comboLeft: 0, time: 0, sparks: [], popups: [], events: [{ kind: 'start' }],
+    phase: 'playing',
+    pulse: null,
+    pulseCd: 0,
+    monsters: [],
+    level: 1,
+    bonus: 0,
+    integrity: RULES.integrity,
+    herGrace: 0,
+    flash: 0,
+    score: 0,
+    kills: 0,
+    streak: 0,
+    bestStreak: 0,
+    comboLeft: 0,
+    time: 0,
+    sparks: [],
+    popups: [],
+    events: [{ kind: 'start' }],
   });
   placeOrb(g);
   beginWave(g, RULES.firstBreak);
@@ -424,7 +499,15 @@ function pathClear(g: Game, sx: number, sy: number, tx: number, ty: number, clea
  * Lugar na borda: longe dela e com o caminho livre do placar. Numa janela apertada em
  * que isso não exista, o mais longe dela sem passar no placar; em último caso, o mais longe.
  */
-function pickSpawn(g: Game, lateral: number, r: number, tx: number, ty: number, rng: () => number, near?: number) {
+function pickSpawn(
+  g: Game,
+  lateral: number,
+  r: number,
+  tx: number,
+  ty: number,
+  rng: () => number,
+  near?: number,
+) {
   const perimeter = 2 * (g.width + g.height);
   const need = RULES.minPath * unit(g);
   const clearance = lateral + r + RULES.hudPad;
@@ -433,7 +516,10 @@ function pickSpawn(g: Game, lateral: number, r: number, tx: number, ty: number, 
   let bestAny = { ...edgePoint(g, 0, r), p: 0 };
   let bestAnyD = -1;
   for (let i = 0; i < RULES.spawnTries; i++) {
-    const p = near !== undefined && i < RULES.spawnTries / 2 ? near + (rng() - 0.5) * RULES.packSpread * unit(g) : rng() * perimeter;
+    const p =
+      near !== undefined && i < RULES.spawnTries / 2
+        ? near + (rng() - 0.5) * RULES.packSpread * unit(g)
+        : rng() * perimeter;
     const c = edgePoint(g, p, r);
     const d = boxDistance(c.x, c.y, g.her);
     const clear = pathClear(g, c.x, c.y, tx, ty, clearance);
@@ -453,12 +539,40 @@ function pickSpawn(g: Game, lateral: number, r: number, tx: number, ty: number, 
 }
 
 /** Cria um monstrinho numa linha dada. */
-export function addMonster(g: Game, kind: MonsterKind, sx: number, sy: number, tx: number, ty: number, rng: () => number = Math.random): Monster {
+export function addMonster(
+  g: Game,
+  kind: MonsterKind,
+  sx: number,
+  sy: number,
+  tx: number,
+  ty: number,
+  rng: () => number = Math.random,
+): Monster {
   const k = RULES.kinds[kind];
   const len = Math.max(1, Math.hypot(tx - sx, ty - sy));
   const m: Monster = {
-    kind, hp: k.hp, radius: k.radius, speed: monsterSpeed(g, kind), sx, sy, tx, ty, ux: (tx - sx) / len, uy: (ty - sy) / len, len,
-    s: 0, knock: 0, hurt: 0, age: 0, weave: 0, side: rng() < 0.5 ? -1 : 1, turnIn: RULES.darterTurnMin, x: sx, y: sy, angle: Math.atan2(ty - sy, tx - sx), dead: false,
+    kind,
+    hp: k.hp,
+    radius: k.radius,
+    speed: monsterSpeed(g, kind),
+    sx,
+    sy,
+    tx,
+    ty,
+    ux: (tx - sx) / len,
+    uy: (ty - sy) / len,
+    len,
+    s: 0,
+    knock: 0,
+    hurt: 0,
+    age: 0,
+    weave: 0,
+    side: rng() < 0.5 ? -1 : 1,
+    turnIn: RULES.darterTurnMin,
+    x: sx,
+    y: sy,
+    angle: Math.atan2(ty - sy, tx - sx),
+    dead: false,
   };
   g.monsters.push(m);
   return m;
@@ -470,8 +584,14 @@ function rollKind(g: Game, rng: () => number): MonsterKind {
   if (fresh) {
     return fresh;
   }
-  const tough = g.level >= RULES.toughFrom ? Math.min(RULES.toughMax, RULES.toughShare + RULES.toughPerLevel * (g.level - RULES.toughFrom)) : 0;
-  const darter = g.level >= RULES.darterFrom ? Math.min(RULES.darterMax, RULES.darterShare + RULES.darterPerLevel * (g.level - RULES.darterFrom)) : 0;
+  const tough =
+    g.level >= RULES.toughFrom
+      ? Math.min(RULES.toughMax, RULES.toughShare + RULES.toughPerLevel * (g.level - RULES.toughFrom))
+      : 0;
+  const darter =
+    g.level >= RULES.darterFrom
+      ? Math.min(RULES.darterMax, RULES.darterShare + RULES.darterPerLevel * (g.level - RULES.darterFrom))
+      : 0;
   const roll = rng();
   return roll < tough ? 'tough' : roll < tough + darter ? 'darter' : 'walker';
 }
@@ -492,7 +612,8 @@ function spawnTick(g: Game, dt: number, rng: () => number) {
   if (g.spawnIn > 0 || g.left <= 0 || g.monsters.length >= maxAlive(g.level)) {
     return;
   }
-  const pack = g.level >= RULES.packFrom && rng() < RULES.packChance ? Math.min(g.left, packSize(g.level)) : 1;
+  const pack =
+    g.level >= RULES.packFrom && rng() < RULES.packChance ? Math.min(g.left, packSize(g.level)) : 1;
   let near: number | undefined;
   for (let i = 0; i < pack; i++) {
     near = spawnOne(g, rng, near);

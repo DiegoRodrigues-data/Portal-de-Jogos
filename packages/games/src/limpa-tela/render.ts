@@ -1,6 +1,19 @@
 // Desenho do Limpa-Tela: véu translúcido, bolhas, estrela, a cadeia que o cursor vai
 // disparar (anéis e o tamanho, para dar para escolher), estouros e o cursor do jogador.
-import { BANNER_FONT, COLORS, drawBackdrop, drawBanner, drawHudAt, drawPlayerHalo, HUD_FONT, outlined, PLAYER, playerStroke, Star, text } from '../shared/draw';
+import {
+  BANNER_FONT,
+  COLORS,
+  drawBackdrop,
+  drawBanner,
+  drawHudAt,
+  drawPlayerHalo,
+  HUD_FONT,
+  outlined,
+  PLAYER,
+  playerStroke,
+  Star,
+  text,
+} from '../shared/draw';
 import type { ArenaLayout } from '../shared/layout';
 import type { CommonText } from '../shared/text';
 import { Bubble, bubbleAt, chainFrom, Game, RULES, STAR } from './engine';
@@ -73,7 +86,13 @@ function drawBursts(ctx: CanvasRenderingContext2D, g: Game) {
     for (let i = 0; i < 6; i++) {
       const a = (i * Math.PI) / 3 + b.r;
       ctx.beginPath();
-      ctx.arc(b.x + Math.cos(a) * spread * 1.25, b.y + Math.sin(a) * spread * 1.25, 3 * life + 1, 0, Math.PI * 2);
+      ctx.arc(
+        b.x + Math.cos(a) * spread * 1.25,
+        b.y + Math.sin(a) * spread * 1.25,
+        3 * life + 1,
+        0,
+        Math.PI * 2,
+      );
       ctx.fill();
     }
   }
@@ -99,7 +118,15 @@ function drawAim(ctx: CanvasRenderingContext2D, g: Game, target: Bubble) {
   }
   if (chain.length > 1) {
     const big = chain.length >= RULES.comboAt;
-    text(ctx, `×${chain.length}`, g.cx + 22, g.cy - 34, big ? COMBO : COLORS.hud, big ? BANNER_FONT : HUD_FONT, 'left');
+    text(
+      ctx,
+      `×${chain.length}`,
+      g.cx + 22,
+      g.cy - 34,
+      big ? COMBO : COLORS.hud,
+      big ? BANNER_FONT : HUD_FONT,
+      'left',
+    );
   }
 }
 
@@ -115,7 +142,12 @@ function drawCursor(ctx: CanvasRenderingContext2D, g: Game) {
   ctx.beginPath();
   ctx.arc(g.cx, g.cy, 13, 0, Math.PI * 2);
   playerStroke(ctx, 2.5, null);
-  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+  for (const [dx, dy] of [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ]) {
     ctx.beginPath();
     ctx.moveTo(g.cx + dx * 13, g.cy + dy * 13);
     ctx.lineTo(g.cx + dx * 21, g.cy + dy * 21);
@@ -131,7 +163,16 @@ function drawCursor(ctx: CanvasRenderingContext2D, g: Game) {
 export function draw(
   ctx: CanvasRenderingContext2D,
   g: Game,
-  o: { stars: Star[]; best: number; width: number; height: number; layout: ArenaLayout; herX: number; t: LimpaTelaText; common: CommonText },
+  o: {
+    stars: Star[];
+    best: number;
+    width: number;
+    height: number;
+    layout: ArenaLayout;
+    herX: number;
+    t: LimpaTelaText;
+    common: CommonText;
+  },
 ) {
   const { t, common, layout, width, height, herX } = o;
   drawBackdrop(ctx, width, height, o.stars);
@@ -164,7 +205,15 @@ export function draw(
   }
   if (g.levelFlash > 0) {
     ctx.globalAlpha = Math.min(1, g.levelFlash / 0.5);
-    text(ctx, t.hud.more, layout.arena.x + layout.free.x + layout.free.width / 2, height * 0.46, COMBO, BANNER_FONT, 'center');
+    text(
+      ctx,
+      t.hud.more,
+      layout.arena.x + layout.free.x + layout.free.width / 2,
+      height * 0.46,
+      COMBO,
+      BANNER_FONT,
+      'center',
+    );
     ctx.globalAlpha = 1;
   }
   drawHudAt(ctx, layout.hud.x, layout.hud.y, layout.hud.align, [

@@ -2,11 +2,45 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 
+import { ageTuning } from '../shared/age';
 import { arenaLayout, herBody } from '../shared/layout';
 import { mulberry32 } from '../shared/random';
-import { addMonster, boxDistance, comboMult, createGame, currentPulseRadius, exposure, firePulse, Game, Input, maxAlive, Monster, monsterSpeed, MonsterKind, nearestThreat, newKindAt, pulseRadius, resizeGame, RULES, spawnEvery, spawnGap, speedAt, startMatch, step, steerTo, togglePause, unit, waveCount } from './engine';
+import {
+  addMonster,
+  boxDistance,
+  comboMult,
+  createGame,
+  currentPulseRadius,
+  exposure,
+  firePulse,
+  Game,
+  Input,
+  maxAlive,
+  Monster,
+  monsterSpeed,
+  MonsterKind,
+  nearestThreat,
+  newKindAt,
+  pulseRadius,
+  resizeGame,
+  RULES,
+  spawnEvery,
+  spawnGap,
+  speedAt,
+  startMatch,
+  step,
+  steerTo,
+  togglePause,
+  unit,
+  waveCount,
+} from './engine';
 
-type Screen = { name: string; width: number; height: number; her: { x: number; y: number; width: number; height: number } };
+type Screen = {
+  name: string;
+  width: number;
+  height: number;
+  her: { x: number; y: number; width: number; height: number };
+};
 const SIZE = { width: 360, height: 525 };
 const SCREENS: Screen[] = [
   { name: '1920×1050, ela à direita', width: 1920, height: 1050, her: { x: 1540, y: 525, ...SIZE } },
@@ -68,7 +102,10 @@ describe('Guardiã: orbe', () => {
     g.x = g.width / 2;
     run(g, 0.2);
     assert.ok(Math.abs(g.vx) > 0, 'ainda desliza depois de soltar');
-    assert.ok(Math.abs(Math.abs(g.vx) - v0 * Math.exp(-RULES.orbDrag * 0.2)) < v0 * 0.05, 'decai pelo arrasto');
+    assert.ok(
+      Math.abs(Math.abs(g.vx) - v0 * Math.exp(-RULES.orbDrag * 0.2)) < v0 * 0.05,
+      'decai pelo arrasto',
+    );
     run(g, 6 / RULES.orbDrag);
     assert.ok(Math.abs(g.vx) < terminal * 0.01, 'para em pouco tempo');
   });
@@ -97,9 +134,16 @@ describe('Guardiã: orbe', () => {
       for (let i = 0; i < 400; i++) {
         const input: Input = { up: rng() < 0.5, down: rng() < 0.5, left: rng() < 0.5, right: rng() < 0.5 };
         run(g, 0.1, input);
-        assert.ok(g.x >= r && g.x <= g.width - r && g.y >= r && g.y <= g.height - r, `${s.name}: fora da tela`);
+        assert.ok(
+          g.x >= r && g.x <= g.width - r && g.y >= r && g.y <= g.height - r,
+          `${s.name}: fora da tela`,
+        );
         assert.ok(boxDistance(g.x, g.y, g.her) > 0, `${s.name}: dentro dela`);
-        assert.ok(Math.max(g.her.x - g.x, g.x - g.her.x - g.her.width, g.her.y - g.y, g.y - g.her.y - g.her.height) >= r - 0.01, `${s.name}: entrou nela`);
+        assert.ok(
+          Math.max(g.her.x - g.x, g.x - g.her.x - g.her.width, g.her.y - g.y, g.y - g.her.y - g.her.height) >=
+            r - 0.01,
+          `${s.name}: entrou nela`,
+        );
       }
     }
   });
@@ -219,7 +263,10 @@ describe('Guardiã: monstrinhos', () => {
       return seen;
     };
     for (let level = 1; level < RULES.toughFrom; level++) {
-      assert.ok(kindsAt(level).every((k) => k === 'walker'), `nível ${level}`);
+      assert.ok(
+        kindsAt(level).every((k) => k === 'walker'),
+        `nível ${level}`,
+      );
     }
     const three = kindsAt(RULES.toughFrom);
     assert.equal(three[0], 'tough');
@@ -261,7 +308,10 @@ describe('Guardiã: monstrinhos', () => {
           total++;
           const onEdge = Math.min(m.sx, m.sy, g.width - m.sx, g.height - m.sy) <= m.radius + 2 + 1;
           assert.ok(onEdge, `${s.name}: nasceu fora da borda (${m.sx}, ${m.sy})`);
-          assert.ok(m.sx >= m.radius && m.sy >= m.radius && m.sx <= g.width - m.radius && m.sy <= g.height - m.radius, `${s.name}: fora da tela`);
+          assert.ok(
+            m.sx >= m.radius && m.sy >= m.radius && m.sx <= g.width - m.radius && m.sy <= g.height - m.radius,
+            `${s.name}: fora da tela`,
+          );
           assert.ok(boxDistance(m.sx, m.sy, g.her) >= need - 1, `${s.name}: nasceu perto demais dela`);
           assert.ok(boxDistance(m.sx, m.sy, g.hud) > m.radius, `${s.name}: nasceu sob o placar`);
         }
@@ -287,8 +337,17 @@ describe('Guardiã: monstrinhos', () => {
         step(g, IDLE, DT, rng);
         for (const m of g.monsters) {
           walked++;
-          assert.ok(boxDistance(m.x, m.y, g.hud) >= m.radius, `${s.name}: ${m.kind} em (${m.x.toFixed(0)}, ${m.y.toFixed(0)}) sob o placar`);
-          assert.ok(m.x >= m.radius - 0.01 && m.y >= m.radius - 0.01 && m.x <= g.width - m.radius + 0.01 && m.y <= g.height - m.radius + 0.01, `${s.name}: saiu da tela`);
+          assert.ok(
+            boxDistance(m.x, m.y, g.hud) >= m.radius,
+            `${s.name}: ${m.kind} em (${m.x.toFixed(0)}, ${m.y.toFixed(0)}) sob o placar`,
+          );
+          assert.ok(
+            m.x >= m.radius - 0.01 &&
+              m.y >= m.radius - 0.01 &&
+              m.x <= g.width - m.radius + 0.01 &&
+              m.y <= g.height - m.radius + 0.01,
+            `${s.name}: saiu da tela`,
+          );
         }
       }
       assert.ok(walked > 1000, s.name);
@@ -331,9 +390,14 @@ describe('Guardiã: monstrinhos', () => {
     const corner = newGame(SCREENS[0]);
     const middle = newGame(ANYWHERE[3]);
     assert.ok(exposure(corner) < RULES.exposedFrom, `canto: ${exposure(corner)}`);
-    assert.ok(exposure(middle) > RULES.exposedFrom + (1 - RULES.exposedFrom) / 2, `meio: ${exposure(middle)}`);
+    assert.ok(
+      exposure(middle) > RULES.exposedFrom + (1 - RULES.exposedFrom) / 2,
+      `meio: ${exposure(middle)}`,
+    );
     assert.equal(spawnGap(corner), spawnEvery(1));
-    assert.ok(spawnGap(middle) > spawnEvery(1) && spawnGap(middle) <= spawnEvery(1) * (1 + RULES.exposedSpawn));
+    assert.ok(
+      spawnGap(middle) > spawnEvery(1) && spawnGap(middle) <= spawnEvery(1) * (1 + RULES.exposedSpawn),
+    );
     assert.equal(monsterSpeed(corner, 'walker'), speedAt(1) * unit(corner));
     assert.ok(monsterSpeed(middle, 'walker') < speedAt(1) * unit(middle));
   });
@@ -691,9 +755,14 @@ describe('Guardiã: jogabilidade', () => {
       }
       const pad = r + 24;
       const b = g.her;
-      const corners = ([[b.x - pad, b.y - pad], [b.x + b.width + pad, b.y - pad], [b.x - pad, b.y + b.height + pad], [b.x + b.width + pad, b.y + b.height + pad]] as [number, number][]).filter(
-        ([x, y]) => x >= r && y >= r && x <= g.width - r && y <= g.height - r,
-      );
+      const corners = (
+        [
+          [b.x - pad, b.y - pad],
+          [b.x + b.width + pad, b.y - pad],
+          [b.x - pad, b.y + b.height + pad],
+          [b.x + b.width + pad, b.y + b.height + pad],
+        ] as [number, number][]
+      ).filter(([x, y]) => x >= r && y >= r && x <= g.width - r && y <= g.height - r);
       let best: [number, number] = [tx, ty];
       let bestD = Infinity;
       const near = ([x, y]: [number, number]) => Math.hypot(x - g.x, y - g.y) < 30;
@@ -747,12 +816,18 @@ describe('Guardiã: jogabilidade', () => {
         const hx = g.her.x + g.her.width / 2;
         const hy = g.her.y + g.her.height / 2;
         const toCenter = Math.atan2(g.height / 2 - hy, g.width / 2 - hx);
-        const [tx, ty] = route(hx + Math.cos(toCenter) * (g.her.width / 2 + 60), hy + Math.sin(toCenter) * (g.her.height / 2 + 60));
+        const [tx, ty] = route(
+          hx + Math.cos(toCenter) * (g.her.width / 2 + 60),
+          hy + Math.sin(toCenter) * (g.her.height / 2 + 60),
+        );
         return steer(tx, ty);
       }
       // intercepta: mira um pouco à frente, no caminho dele
       const lead = Math.min(0.5, Math.hypot(target.x - g.x, target.y - g.y) / 900);
-      const [tx, ty] = route(target.x + target.ux * target.speed * lead, target.y + target.uy * target.speed * lead);
+      const [tx, ty] = route(
+        target.x + target.ux * target.speed * lead,
+        target.y + target.uy * target.speed * lead,
+      );
       return steer(tx, ty);
     };
     function steer(tx: number, ty: number): Input {
@@ -788,7 +863,10 @@ describe('Guardiã: jogabilidade', () => {
     for (const s of ANYWHERE) {
       const g = play(s, 3, 2, 0.35, false);
       assert.ok(g.level >= 2, `${s.name}: não passou do nível 1`);
-      assert.ok(g.integrity >= RULES.integrity - 1, `${s.name}: perdeu ${RULES.integrity - g.integrity} no primeiro nível`);
+      assert.ok(
+        g.integrity >= RULES.integrity - 1,
+        `${s.name}: perdeu ${RULES.integrity - g.integrity} no primeiro nível`,
+      );
     }
   });
 
@@ -817,7 +895,10 @@ describe('Guardiã: jogabilidade', () => {
         }
         assert.ok(best >= goal, `${s.name}: chegou só ao nível ${best}, precisava de ${goal}`);
         const slow = play(s, 3, 2, 0.35, false);
-        assert.ok(slow.level >= 2 && slow.integrity >= RULES.integrity - 1, `${s.name}: o piloto lento sofreu no nível 1`);
+        assert.ok(
+          slow.level >= 2 && slow.integrity >= RULES.integrity - 1,
+          `${s.name}: o piloto lento sofreu no nível 1`,
+        );
       }
     });
 
@@ -834,7 +915,10 @@ describe('Guardiã: jogabilidade', () => {
         for (let t = 0; t < 3; t += DT) {
           step(g, steerTo(g, tx, ty), DT);
         }
-        assert.ok(Math.hypot(g.x - tx, g.y - ty) < 30, `${s.name}: orbe em (${g.x.toFixed(0)}, ${g.y.toFixed(0)}), alvo (${tx}, ${ty})`);
+        assert.ok(
+          Math.hypot(g.x - tx, g.y - ty) < 30,
+          `${s.name}: orbe em (${g.x.toFixed(0)}, ${g.y.toFixed(0)}), alvo (${tx}, ${ty})`,
+        );
       }
     });
   });
@@ -845,5 +929,39 @@ describe('Guardiã: jogabilidade', () => {
       assert.equal(g.phase, 'over', `${s.name}: sobreviveu até o nível ${g.level}`);
       assert.ok(g.level > RULES.darterFrom, `${s.name}: caiu cedo demais, no nível ${g.level}`);
     }
+  });
+});
+
+describe('Guardiã pela idade', () => {
+  const at = (age?: number) => {
+    const s = SCREENS[0];
+    const l = arenaLayout(s.width, s.height, s.her, Infinity);
+    const g = createGame(l.arena.width, l.arena.height, herBody(l.her), l.hudBox, ageTuning(age));
+    startMatch(g);
+    return g;
+  };
+
+  it('aos 6 anos (e mais ainda aos 4) os monstrinhos andam mais devagar e nascem mais espaçados; sem idade ou com 7+, como sempre', () => {
+    const base = at();
+    assert.deepEqual(base.tuning, ageTuning(undefined));
+    for (const age of [7, 9]) {
+      assert.equal(monsterSpeed(at(age), 'walker'), monsterSpeed(base, 'walker'));
+      assert.equal(spawnGap(at(age)), spawnGap(base));
+    }
+    const six = at(6);
+    const four = at(4);
+    assert.deepEqual(six.tuning, ageTuning(6), 'a partida nova guarda o ajuste');
+    for (const kind of ['walker', 'tough', 'darter'] as MonsterKind[]) {
+      assert.ok(monsterSpeed(six, kind) < monsterSpeed(base, kind), `${kind} aos 6`);
+      assert.ok(
+        monsterSpeed(four, kind) < monsterSpeed(six, kind) &&
+          monsterSpeed(four, kind) <= monsterSpeed(base, kind) * 0.7,
+        `${kind} aos 4`,
+      );
+    }
+    assert.ok(spawnGap(six) > spawnGap(base) && spawnGap(four) > spawnGap(six));
+    // o monstrinho criado já sai com a velocidade da idade
+    const m = addMonster(four, 'walker', 0, 0, 500, 500, mulberry32(1));
+    assert.equal(m.speed, monsterSpeed(four, 'walker'));
   });
 });

@@ -22,7 +22,8 @@ export type SigaText = {
 export const TEXT: Localized<SigaText> = {
   'pt-BR': {
     name: 'Siga o Mestre',
-    goal: (name, lives) => `Olhe ${name}: cada gesto acende um botão. Depois, aperte os botões na mesma ordem. A cada rodada vem mais um. Você tem ${lives} chances.`,
+    goal: (name, lives) =>
+      `Olhe ${name}: cada gesto acende um botão. Depois, aperte os botões na mesma ordem. A cada rodada vem mais um. Você tem ${lives} chances.`,
     keys: { pads: 'setas / WASD ou clique  repetir' },
     touch: 'Toque nos botões coloridos.',
     noRecord: 'Ainda sem recorde.',
@@ -36,7 +37,8 @@ export const TEXT: Localized<SigaText> = {
   },
   en: {
     name: 'Follow the Leader',
-    goal: (name, lives) => `Watch ${name}: each gesture lights up a button. Then press the buttons in the same order. Every round adds one more. You have ${lives} chances.`,
+    goal: (name, lives) =>
+      `Watch ${name}: each gesture lights up a button. Then press the buttons in the same order. Every round adds one more. You have ${lives} chances.`,
     keys: { pads: 'arrows / WASD or click  repeat' },
     touch: 'Tap the colored buttons.',
     noRecord: 'No record yet.',
@@ -50,7 +52,8 @@ export const TEXT: Localized<SigaText> = {
   },
   es: {
     name: 'Sigue a la Líder',
-    goal: (name, lives) => `Mira a ${name}: cada gesto enciende un botón. Luego pulsa los botones en el mismo orden. Cada ronda trae uno más. Tienes ${lives} oportunidades.`,
+    goal: (name, lives) =>
+      `Mira a ${name}: cada gesto enciende un botón. Luego pulsa los botones en el mismo orden. Cada ronda trae uno más. Tienes ${lives} oportunidades.`,
     keys: { pads: 'flechas / WASD o clic  repetir' },
     touch: 'Toca los botones de colores.',
     noRecord: 'Todavía sin récord.',

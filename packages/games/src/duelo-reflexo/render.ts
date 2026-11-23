@@ -1,6 +1,16 @@
 // Desenho do Duelo de Reflexo: véu translúcido, placar de duelos, o estado, a barra e o
 // gatilho (o jogador). No sinal, a tela inteira muda de cor e o JÁ! ocupa o espaço livre.
-import { COLORS, drawBackdrop, drawHudAt, drawPlayerHalo, HudLine, PLAYER, playerStroke, Star, text } from '../shared/draw';
+import {
+  COLORS,
+  drawBackdrop,
+  drawHudAt,
+  drawPlayerHalo,
+  HudLine,
+  PLAYER,
+  playerStroke,
+  Star,
+  text,
+} from '../shared/draw';
 import type { ArenaLayout, Box } from '../shared/layout';
 import type { CommonText } from '../shared/text';
 import { DuelLayout, duelLayoutOn, DuelResult, Game, RULES } from './engine';
@@ -20,7 +30,17 @@ const PIP = 14;
 const toMs = (seconds: number) => Math.round(seconds * 1000);
 
 /** Texto centrado no ponto, do maior tamanho que caiba em `maxWidth` sem passar de `maxPx`. */
-function fitted(ctx: CanvasRenderingContext2D, value: string, cx: number, cy: number, maxWidth: number, maxPx: number, color: string, outline = COLORS.outline, weight = 800) {
+function fitted(
+  ctx: CanvasRenderingContext2D,
+  value: string,
+  cx: number,
+  cy: number,
+  maxWidth: number,
+  maxPx: number,
+  color: string,
+  outline = COLORS.outline,
+  weight = 800,
+) {
   ctx.font = `${weight} 100px ${FONT}`;
   const px = Math.min(maxPx, (100 * maxWidth) / Math.max(1, ctx.measureText(value).width));
   ctx.font = `${weight} ${px}px ${FONT}`;
@@ -73,7 +93,14 @@ function drawClockBar(ctx: CanvasRenderingContext2D, g: Game, b: Box) {
 }
 
 /** Uma linha do resultado: nome e tempo em cima, a barra do tempo embaixo. */
-function drawTimeRow(ctx: CanvasRenderingContext2D, b: Box, label: string, value: string, seconds: number | null, color: string) {
+function drawTimeRow(
+  ctx: CanvasRenderingContext2D,
+  b: Box,
+  label: string,
+  value: string,
+  seconds: number | null,
+  color: string,
+) {
   const font = `700 ${Math.round(Math.min(22, b.height * 0.42))}px ${FONT}`;
   text(ctx, label, b.x, b.y, color, font, 'left');
   text(ctx, value, b.x + b.width, b.y, color, font, 'right');
@@ -100,7 +127,15 @@ function drawResult(ctx: CanvasRenderingContext2D, r: DuelResult, d: DuelLayout,
   const cy = d.state.y + d.state.height / 2;
   fitted(ctx, t.outcome[r.outcome](name), cx, cy, d.state.width, d.state.height * 0.34, won ? WON : LOST);
   if (won) {
-    fitted(ctx, `+${r.points}`, cx, cy + d.state.height * 0.3, d.state.width, d.state.height * 0.14, COLORS.hud);
+    fitted(
+      ctx,
+      `+${r.points}`,
+      cx,
+      cy + d.state.height * 0.3,
+      d.state.width,
+      d.state.height * 0.14,
+      COLORS.hud,
+    );
   }
   const row = d.bar.height / 2;
   drawTimeRow(ctx, { ...d.bar, height: row }, t.you, yourTime(r, t), r.you, won ? WON : LOST);
@@ -127,7 +162,17 @@ function drawTrigger(ctx: CanvasRenderingContext2D, g: Game, b: Box, t: DueloTex
 export function draw(
   ctx: CanvasRenderingContext2D,
   g: Game,
-  o: { stars: Star[]; bestDuels: number; bestMs: number | null; width: number; height: number; layout: ArenaLayout; name: string; t: DueloText; common: CommonText },
+  o: {
+    stars: Star[];
+    bestDuels: number;
+    bestMs: number | null;
+    width: number;
+    height: number;
+    layout: ArenaLayout;
+    name: string;
+    t: DueloText;
+    common: CommonText;
+  },
 ) {
   const { t, common, layout, width, height, name } = o;
   drawBackdrop(ctx, width, height, o.stars);
@@ -145,7 +190,17 @@ export function draw(
   if (signal) {
     const top = d.score.y;
     const bottom = d.state.y + d.state.height;
-    fitted(ctx, t.signal, d.state.x + d.state.width / 2, (top + bottom) / 2, d.state.width, bottom - top, SIGNAL_INK, 'rgba(255, 255, 255, 0.9)', 900);
+    fitted(
+      ctx,
+      t.signal,
+      d.state.x + d.state.width / 2,
+      (top + bottom) / 2,
+      d.state.width,
+      bottom - top,
+      SIGNAL_INK,
+      'rgba(255, 255, 255, 0.9)',
+      900,
+    );
     drawClockBar(ctx, g, d.bar);
   } else {
     drawScore(ctx, g, d.score, t.you, name, ink);
@@ -155,7 +210,17 @@ export function draw(
       fitted(ctx, t.wait, cx, cy, d.state.width * 0.7, d.state.height * 0.26, WAIT);
       if (g.bluffTtl > 0) {
         ctx.globalAlpha = Math.min(1, g.bluffTtl / (RULES.bluffShow * 0.5));
-        fitted(ctx, t.bluff, cx, cy + d.state.height * 0.28, d.state.width * 0.3, 24, BLUFF, COLORS.outline, 600);
+        fitted(
+          ctx,
+          t.bluff,
+          cx,
+          cy + d.state.height * 0.28,
+          d.state.width * 0.3,
+          24,
+          BLUFF,
+          COLORS.outline,
+          600,
+        );
         ctx.globalAlpha = 1;
       }
       drawWaitBar(ctx, g, d.bar);
@@ -165,7 +230,9 @@ export function draw(
   }
   drawTrigger(ctx, g, d.trigger, t, ink);
   ctx.restore();
-  const reaction = [o.bestMs, g.bestReaction === null ? null : toMs(g.bestReaction)].filter((v): v is number => v !== null);
+  const reaction = [o.bestMs, g.bestReaction === null ? null : toMs(g.bestReaction)].filter(
+    (v): v is number => v !== null,
+  );
   const lines: HudLine[] = [
     [`${t.hud.duels}  ${g.won}`, ink],
     [`${common.hud.lives}  ${'♥'.repeat(Math.max(0, g.lives))}`, ink],

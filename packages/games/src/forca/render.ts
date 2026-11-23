@@ -1,7 +1,17 @@
 // Desenho da Forca dos Balões: véu translúcido, o buquê de balões preso na Lumi, a palavra e
 // o teclado no espaço livre. As letras já usadas ficam apagadas; a tecla sob o mouse tem
 // o visual de jogador.
-import { COLORS, drawBackdrop, drawHudAt, drawPlayerHalo, outlined, PLAYER, playerStroke, Star, text } from '../shared/draw';
+import {
+  COLORS,
+  drawBackdrop,
+  drawHudAt,
+  drawPlayerHalo,
+  outlined,
+  PLAYER,
+  playerStroke,
+  Star,
+  text,
+} from '../shared/draw';
 import type { ArenaLayout, Box } from '../shared/layout';
 import type { CommonText } from '../shared/text';
 import { Category, Game, isRevealed, RULES, Scene, wordCells } from './engine';
@@ -38,7 +48,8 @@ function drawBalloon(ctx: CanvasRenderingContext2D, x: number, y: number, r: num
 }
 
 function drawBouquet(ctx: CanvasRenderingContext2D, g: Game, s: Scene) {
-  const inflate = g.stage === 'guess' && g.phase !== 'start' ? Math.min(1, g.wordTime / RULES.inflateTime) : 1;
+  const inflate =
+    g.stage === 'guess' && g.phase !== 'start' ? Math.min(1, g.wordTime / RULES.inflateTime) : 1;
   // os barbantes passam por baixo dos balões e somem atrás dela
   s.balloons.forEach((b, i) => {
     if (i >= g.balloons) {
@@ -95,7 +106,12 @@ function drawWord(ctx: CanvasRenderingContext2D, g: Game, s: Scene) {
   });
 }
 
-function drawKey(ctx: CanvasRenderingContext2D, b: Box, label: string, o: { tried: boolean | undefined; flash: string | null; hover: boolean; font: string }) {
+function drawKey(
+  ctx: CanvasRenderingContext2D,
+  b: Box,
+  label: string,
+  o: { tried: boolean | undefined; flash: string | null; hover: boolean; font: string },
+) {
   const dimmed = o.tried !== undefined && !o.flash;
   const hover = o.hover && o.tried === undefined;
   if (hover) {
@@ -159,10 +175,27 @@ export function draw(
   if (g.phase === 'playing' || g.phase === 'paused') {
     const font = `700 ${Math.round((s.keys[0]?.height ?? 40) * 0.42)}px ${MONO}`;
     for (const k of s.keys) {
-      const flash = g.flash?.letter === k.letter ? (g.flash.kind === 'right' ? GOOD : g.flash.kind === 'wrong' ? BAD : REPEAT) : null;
-      drawKey(ctx, k, k.letter, { tried: g.tried.get(k.letter), flash, hover: g.phase === 'playing' && o.hover === k.letter, font });
+      const flash =
+        g.flash?.letter === k.letter
+          ? g.flash.kind === 'right'
+            ? GOOD
+            : g.flash.kind === 'wrong'
+              ? BAD
+              : REPEAT
+          : null;
+      drawKey(ctx, k, k.letter, {
+        tried: g.tried.get(k.letter),
+        flash,
+        hover: g.phase === 'playing' && o.hover === k.letter,
+        font,
+      });
     }
-    drawKey(ctx, s.pause, t.pauseButton, { tried: undefined, flash: null, hover: g.phase === 'playing' && o.hoverPause, font: `600 14px ${MONO}` });
+    drawKey(ctx, s.pause, t.pauseButton, {
+      tried: undefined,
+      flash: null,
+      hover: g.phase === 'playing' && o.hoverPause,
+      font: `600 14px ${MONO}`,
+    });
   }
   ctx.restore();
   drawHudAt(ctx, layout.hud.x, layout.hud.y, layout.hud.align, [

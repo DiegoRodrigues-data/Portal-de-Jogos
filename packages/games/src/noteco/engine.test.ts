@@ -21,14 +21,25 @@ import {
   step,
   togglePause,
   totalTime,
+  touchControls,
   zonesFor,
 } from './engine';
 
 // as telas do roteiro: ela num canto de baixo, à direita ou à esquerda
 type Screen = { name: string; width: number; height: number; character: Box };
 const SCREENS: Screen[] = [
-  { name: '1920×1050, ela à direita', width: 1920, height: 1050, character: { x: 1540, y: 525, width: 360, height: 525 } },
-  { name: '1920×1050, ela à esquerda', width: 1920, height: 1050, character: { x: 20, y: 525, width: 360, height: 525 } },
+  {
+    name: '1920×1050, ela à direita',
+    width: 1920,
+    height: 1050,
+    character: { x: 1540, y: 525, width: 360, height: 525 },
+  },
+  {
+    name: '1920×1050, ela à esquerda',
+    width: 1920,
+    height: 1050,
+    character: { x: 20, y: 525, width: 360, height: 525 },
+  },
   { name: '1440×900', width: 1440, height: 900, character: { x: 1060, y: 375, width: 360, height: 525 } },
 ];
 const MAIN = SCREENS[0];
@@ -123,7 +134,10 @@ describe('NotEco', () => {
     assert.notDeepEqual(generateCourse(1235, zones).points, a.points);
     assert.equal(a.points.length, RULES.points);
     assert.equal(a.obstacles.filter((o) => o.moving).length, RULES.movingObstacles);
-    assert.ok(a.obstacles.filter((o) => !o.moving).length >= RULES.staticObstacles - 2, 'poucos obstáculos estáticos');
+    assert.ok(
+      a.obstacles.filter((o) => !o.moving).length >= RULES.staticObstacles - 2,
+      'poucos obstáculos estáticos',
+    );
     assert.ok(a.obstacles.length <= RULES.maxObstacles);
   });
 
@@ -132,7 +146,13 @@ describe('NotEco', () => {
     const before = g.points.map((p) => ({ x: p.x / W, y: p.y / H }));
     // redimensionar reconverte sem gerar de novo
     const k = 0.75;
-    resizeGame(g, W * k, H * k, { x: g.her.x * k, y: g.her.y * k, width: g.her.width * k, height: g.her.height * k }, g.hud);
+    resizeGame(
+      g,
+      W * k,
+      H * k,
+      { x: g.her.x * k, y: g.her.y * k, width: g.her.width * k, height: g.her.height * k },
+      g.hud,
+    );
     g.points.forEach((p, i) => {
       assert.ok(Math.abs(p.x / (W * k) - before[i].x) < 1e-9 && Math.abs(p.y / (H * k) - before[i].y) < 1e-9);
     });
@@ -146,14 +166,22 @@ describe('NotEco', () => {
         const c = g.course;
         for (let i = 0; i < c.points.length; i++) {
           const p = c.points[i];
-          assert.ok(p.x >= RULES.margin && p.x <= 1 - RULES.margin && p.y >= RULES.margin && p.y <= 1 - RULES.margin);
+          assert.ok(
+            p.x >= RULES.margin && p.x <= 1 - RULES.margin && p.y >= RULES.margin && p.y <= 1 - RULES.margin,
+          );
           if (i > 0) {
-            assert.ok(Math.hypot(p.x - c.points[i - 1].x, p.y - c.points[i - 1].y) >= RULES.minStep, `${screen.name} ${seed}: pontos colados`);
+            assert.ok(
+              Math.hypot(p.x - c.points[i - 1].x, p.y - c.points[i - 1].y) >= RULES.minStep,
+              `${screen.name} ${seed}: pontos colados`,
+            );
           }
         }
         for (const o of g.obstacles) {
           for (const p of g.points) {
-            assert.ok(Math.hypot(o.px - p.x, o.py - p.y) > o.radius + captureRadius(g), `${screen.name} ${seed}: obstáculo sobre um ponto`);
+            assert.ok(
+              Math.hypot(o.px - p.x, o.py - p.y) > o.radius + captureRadius(g),
+              `${screen.name} ${seed}: obstáculo sobre um ponto`,
+            );
           }
         }
       }
@@ -173,7 +201,10 @@ describe('NotEco', () => {
           assert.ok(boxDistance(p, hud) * g.unit > captureRadius(g), `${tag}: ponto sob o placar`);
         }
         for (const o of g.course.obstacles) {
-          assert.ok(boxDistance(o, her) > o.r && boxDistance(o, hud) > o.r, `${tag}: obstáculo nasceu escondido`);
+          assert.ok(
+            boxDistance(o, her) > o.r && boxDistance(o, hud) > o.r,
+            `${tag}: obstáculo nasceu escondido`,
+          );
         }
         for (let k = 1; k < g.course.points.length; k++) {
           const d = segmentBoxDistance(g.course.points[k - 1], g.course.points[k], her) * g.unit;
@@ -183,7 +214,10 @@ describe('NotEco', () => {
     }
     // a largada (A) também: o foguete começa visível
     const g = race(3, SCREENS[1]);
-    assert.ok(boxDistance({ x: g.ship.x, y: g.ship.y }, { x: g.her.x, y: g.her.y, w: g.her.width, h: g.her.height }) > RULES.shipRadius);
+    assert.ok(
+      boxDistance({ x: g.ship.x, y: g.ship.y }, { x: g.her.x, y: g.her.y, w: g.her.width, h: g.her.height }) >
+        RULES.shipRadius,
+    );
   });
 
   it('ela é uma parede: o foguete ricocheteia e nunca entra na caixa dela', () => {
@@ -200,7 +234,11 @@ describe('NotEco', () => {
       g.ship.vy = 0;
       for (let i = 0; i < 60; i++) {
         step(g, IDLE, DT);
-        const inside = g.ship.x > her.x && g.ship.x < her.x + her.width && g.ship.y > her.y && g.ship.y < her.y + her.height;
+        const inside =
+          g.ship.x > her.x &&
+          g.ship.x < her.x + her.width &&
+          g.ship.y > her.y &&
+          g.ship.y < her.y + her.height;
         assert.ok(!inside, `${screen.name}: entrou atrás dela`);
       }
       assert.ok(fromRight ? g.ship.vx < 0 : g.ship.vx > 0, `${screen.name}: não ricocheteou (${g.ship.vx})`);
@@ -211,7 +249,10 @@ describe('NotEco', () => {
       g.ship.vx = 0;
       g.ship.vy = 300;
       run(g, 0.5);
-      assert.ok(g.ship.y <= her.y - RULES.shipRadius + 1e-6 && g.ship.vy <= 0, `${screen.name}: atravessou por cima`);
+      assert.ok(
+        g.ship.y <= her.y - RULES.shipRadius + 1e-6 && g.ship.vy <= 0,
+        `${screen.name}: atravessou por cima`,
+      );
     }
   });
 
@@ -287,7 +328,10 @@ describe('NotEco', () => {
     const o = { ...moving[0], moving: false, vx: 0, vy: 0, px: g.ship.x + 5, py: g.ship.y, radius: 20 };
     g.obstacles = [o];
     step(g, IDLE, DT);
-    assert.deepEqual(g.events.map((e) => e.kind), ['crash']);
+    assert.deepEqual(
+      g.events.map((e) => e.kind),
+      ['crash'],
+    );
     g.events = [];
     assert.deepEqual([g.ship.x, g.ship.y, g.ship.vx, g.ship.vy], [g.points[1].x, g.points[1].y, 0, 0]);
     assert.equal(g.collisions, 1);
@@ -358,7 +402,10 @@ describe('NotEco', () => {
         const c = g.course;
         for (const o of c.obstacles.filter((x) => !x.moving)) {
           for (let k = 1; k < c.points.length; k++) {
-            assert.ok(segmentDistance(o, c.points[k - 1], c.points[k]) >= o.r + RULES.corridor, `${screen.name} ${seed}: trecho bloqueado`);
+            assert.ok(
+              segmentDistance(o, c.points[k - 1], c.points[k]) >= o.r + RULES.corridor,
+              `${screen.name} ${seed}: trecho bloqueado`,
+            );
           }
         }
         run(g, 240, pilot);
@@ -383,30 +430,27 @@ describe('NotEco', () => {
 });
 
 describe('NotEco nas telas do portal', () => {
-  /** Os cantos de baixo com os botões de toque, como o index.tsx calcula (em pixels da arena). */
-  function touchZones(width: number, height: number, scale: number, arenaX: number): Box[] {
-    const size = Math.max(56, Math.min(76, Math.min(width, height) * scale * 0.17));
-    const w = (14 + size * 2 + 12) / scale;
-    const h = (14 + size) / scale;
-    return [
-      { x: -arenaX, y: height - h, width: w, height: h },
-      { x: width - arenaX - w, y: height - h, width: w, height: h },
-    ];
-  }
-
   it('em toda tela deitada, com e sem os botões de toque, o piloto chega ao fim e nenhuma letra nasce sob os botões', async () => {
     const { LANDSCAPE_SCREENS, hostLayout } = await import('../shared/screens');
-    const sizes: Record<string, [number, number]> = { desktop: [1920, 1050], notebook: [1366, 768], tablet: [1024, 768], celular: [844, 390] };
+    const sizes: Record<string, [number, number]> = {
+      desktop: [1920, 1050],
+      notebook: [1366, 768],
+      tablet: [1024, 768],
+      celular: [844, 390],
+    };
     for (const s of LANDSCAPE_SCREENS) {
       const l = arenaLayout(s.width, s.height, s.her);
       const scale = hostLayout(...sizes[s.name]).scale;
-      for (const controls of [[], touchZones(s.width, s.height, scale, l.arena.x)]) {
+      for (const controls of [[], touchControls(s.width, s.height, scale, l.arena.x)]) {
         for (let seed = 1; seed <= 6; seed++) {
           const g = createGame(l.arena.width, l.arena.height, l.her, l.hudBox, controls);
           startMatch(g, seed * 104729);
           for (const p of g.points) {
             for (const c of controls) {
-              assert.ok(boxDistance({ x: p.x / g.width, y: p.y / g.height }, normalizeBox(c, g.width, g.height)) > 0, `${s.name} ${seed}: letra sob os botões de toque`);
+              assert.ok(
+                boxDistance({ x: p.x / g.width, y: p.y / g.height }, normalizeBox(c, g.width, g.height)) > 0,
+                `${s.name} ${seed}: letra sob os botões de toque`,
+              );
             }
           }
           run(g, RULES.countdown + 0.05);

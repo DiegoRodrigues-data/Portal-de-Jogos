@@ -117,7 +117,19 @@ export function stripKeys(value: string): string {
 }
 
 function forTouch(t: CommonText): CommonText {
-  return { ...t, start: stripKeys(t.start), startEnter: stripKeys(t.startEnter), again: stripKeys(t.again), replay: stripKeys(t.replay), soundOn: stripKeys(t.soundOn), soundOff: stripKeys(t.soundOff), exit: stripKeys(t.exit), pausedHint: t.touchHint };
+  return {
+    ...t,
+    start: stripKeys(t.start),
+    startEnter: stripKeys(t.startEnter),
+    again: stripKeys(t.again),
+    replay: stripKeys(t.replay),
+    soundOn: stripKeys(t.soundOn),
+    soundOff: stripKeys(t.soundOff),
+    exit: stripKeys(t.exit),
+    pausedHint: t.touchHint,
+  };
 }
 
-export const COMMON: Localized<CommonText> = isTouch() ? { 'pt-BR': forTouch(TABLE['pt-BR']), en: forTouch(TABLE.en), es: forTouch(TABLE.es) } : TABLE;
+export const COMMON: Localized<CommonText> = isTouch()
+  ? { 'pt-BR': forTouch(TABLE['pt-BR']), en: forTouch(TABLE.en), es: forTouch(TABLE.es) }
+  : TABLE;

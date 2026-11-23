@@ -1,4 +1,4 @@
-// Turma: média por habilidade e a matriz criança × habilidade (toque para o relatório).
+// Turma: mapa por conteúdo (ClassMap), média por habilidade e a matriz criança × habilidade.
 import { SKILL_INFO, SKILLS, type GroupReportDto } from '@portal/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -7,6 +7,7 @@ import { Heatmap, SkillBars } from '../../components/charts';
 import { ErrorBox, PageHeader, Section, Segmented, SkillChip, Spinner } from '../../components/ui';
 import { get } from '../../lib/api';
 import { fmtMinutes } from '../../lib/format';
+import { ClassMap } from './ClassMap';
 import { PERIODS } from './Overview';
 import { TriangleAlert, Users } from 'lucide-react';
 
@@ -29,6 +30,8 @@ export function GroupPage() {
         sub={`${d.group.children} crianças · código para entrar: ${d.group.code}`}
         actions={<Segmented label="Período" value={days} options={PERIODS} onChange={setDays} />}
       />
+      <ClassMap groupId={id} org={org} />
+      <h2 className="mt-2 font-display text-xl">Habilidades de jogo</h2>
       <div className="grid gap-5 lg:grid-cols-5">
         <Section className="lg:col-span-2" title="Média da turma">
           <SkillBars profile={SKILLS.map((s) => ({ skill: s, score: d.averages[s] ?? null }))} seriesLabel="Média" />

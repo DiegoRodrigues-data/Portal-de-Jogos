@@ -8,6 +8,7 @@
 // anterior, e por isso vale escolher: há bolhas de sobra e um intervalo depois de cada
 // estouro. Estourar no vazio só dá um intervalo menor. A cada `starEvery` segundos entra
 // uma estrela, que estoura tudo perto dela, de qualquer cor.
+import { type AgeTuning, NO_TUNING } from '../shared/age';
 import type { Box } from '../shared/layout';
 
 export type Phase = 'start' | 'playing' | 'paused' | 'over';
@@ -147,6 +148,8 @@ export type Game = {
   starIn: number;
   bursts: Burst[];
   popups: Popup[];
+  /** Ajuste pela idade de quem joga (shared/age): para os menores, as bolhas sobem mais devagar e a mira é mais folgada. */
+  tuning: AgeTuning;
   events: EngineEvent[];
 };
 
@@ -174,7 +177,8 @@ function touches(box: Box, x: number, y: number, r: number): boolean {
   return x + r > box.x && x - r < box.x + box.width && y + r > box.y && y - r < box.y + box.height;
 }
 
-const distance = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+const distance = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+  Math.hypot(a.x - b.x, a.y - b.y);
 
 /** O meio do lado livre dela, onde o cursor começa. */
 function freeCenterX(g: Game): number {
@@ -182,7 +186,13 @@ function freeCenterX(g: Game): number {
   return herRight ? g.her.x / 2 : (g.her.x + g.her.width + g.width) / 2;
 }
 
-export function createGame(width: number, height: number, her: Box, hud: Box): Game {
+export function createGame(
+  width: number,
+  height: number,
+  her: Box,
+  hud: Box,
+  tuning: AgeTuning = NO_TUNING,
+): Game {
   const g: Game = {
     phase: 'start',
     width,
@@ -205,6 +215,7 @@ export function createGame(width: number, height: number, her: Box, hud: Box): G
     starIn: RULES.starEvery,
     bursts: [],
     popups: [],
+    tuning,
     events: [],
   };
   g.cx = freeCenterX(g);
@@ -264,13 +275,30 @@ export function setCursor(g: Game, x: number, y: number) {
 
 /** Uma bolha no ponto dado, sem movimento salvo o que for pedido. */
 export function addBubble(g: Game, x: number, y: number, color: number, o: Partial<Bubble> = {}): Bubble {
-  const b: Bubble = { x, y, r: color === STAR ? RULES.starSize : RULES.minRadius, color, rise: 0, sway: 0, phase: 0, age: 1, chain: null, popIn: 0, side: 0, ...o };
+  const b: Bubble = {
+    x,
+    y,
+    r: color === STAR ? RULES.starSize : RULES.minRadius,
+    color,
+    rise: 0,
+    sway: 0,
+    phase: 0,
+    age: 1,
+    chain: null,
+    popIn: 0,
+    side: 0,
+    ...o,
+  };
   g.bubbles.push(b);
   return b;
 }
 
+/** Folga da mira a mais para os menores: alvos maiores sem mudar o tamanho das bolhas. */
+export const extraSlack = (tuning: AgeTuning) => (tuning.size - 1) * RULES.maxRadius;
+
 /** A bolha mais próxima sob o ponto que ainda não está numa cadeia (`slack`: folga da mira em volta dela). */
 export function bubbleAt(g: Game, x: number, y: number, slack: number = RULES.aimSlack): Bubble | null {
+  slack += extraSlack(g.tuning);
   let best: Bubble | null = null;
   let bestD = Infinity;
   for (const b of g.bubbles) {
@@ -289,7 +317,9 @@ function neighbours(g: Game, b: Bubble): Bubble[] {
     if (o === b || o.chain) {
       return false;
     }
-    return b.color === STAR ? distance(b, o) <= RULES.starRadius : o.color === b.color && distance(b, o) <= RULES.chainRadius;
+    return b.color === STAR
+      ? distance(b, o) <= RULES.starRadius
+      : o.color === b.color && distance(b, o) <= RULES.chainRadius;
   });
 }
 
@@ -423,13 +453,24 @@ function runChains(g: Game, dt: number) {
 /** Quantas bolhas comuns a tela comporta agora: cresce com o tempo e o nível, até o teto. */
 export function targetCount(g: Game): number {
   const free = (g.width * g.height - g.her.width * g.her.height) / 1e6;
-  const density = RULES.densityStart + (RULES.densityEnd - RULES.densityStart) * Math.min(1, g.time / RULES.duration);
-  return Math.min(RULES.maxBubbles, Math.max(RULES.minBubbles, Math.round(density * free)) + RULES.perLevel * (g.level - 1));
+  const density =
+    RULES.densityStart + (RULES.densityEnd - RULES.densityStart) * Math.min(1, g.time / RULES.duration);
+  return Math.min(
+    RULES.maxBubbles,
+    Math.max(RULES.minBubbles, Math.round(density * free)) + RULES.perLevel * (g.level - 1),
+  );
 }
 
 /** Dá para nascer aqui? Dentro da tela, longe dela, fora do placar e sem cair em cima de outra. */
 function freeSpot(g: Game, x: number, y: number, r: number, group: Bubble[]): boolean {
-  if (x < r || x > g.width - r || y < r || y > g.height - r || touches(g.her, x, y, r + RULES.herGap) || touches(g.hud, x, y, r)) {
+  if (
+    x < r ||
+    x > g.width - r ||
+    y < r ||
+    y > g.height - r ||
+    touches(g.her, x, y, r + RULES.herGap) ||
+    touches(g.hud, x, y, r)
+  ) {
     return false;
   }
   return [...g.bubbles, ...group].every((o) => distance(o, { x, y }) >= (o.r + r) * 0.9);
@@ -468,7 +509,7 @@ function spawnCluster(g: Game, size: number, rng: () => number) {
   }
   const shared = {
     color: Math.floor(rng() * RULES.colors),
-    rise: RULES.minRise + rng() * (RULES.maxRise - RULES.minRise),
+    rise: (RULES.minRise + rng() * (RULES.maxRise - RULES.minRise)) * g.tuning.pace,
     sway: RULES.sway,
     phase: rng() * Math.PI * 2,
     age: 0,
@@ -495,7 +536,12 @@ function spawnCluster(g: Game, size: number, rng: () => number) {
 function spawnStar(g: Game, rng: () => number) {
   const spot = baseSpot(g, RULES.starSize, rng);
   if (spot) {
-    addBubble(g, spot.x, spot.y, STAR, { rise: RULES.starRise, sway: RULES.sway, phase: rng() * Math.PI * 2, age: 0 });
+    addBubble(g, spot.x, spot.y, STAR, {
+      rise: RULES.starRise * g.tuning.pace,
+      sway: RULES.sway,
+      phase: rng() * Math.PI * 2,
+      age: 0,
+    });
     g.events.push({ kind: 'star' });
   }
 }

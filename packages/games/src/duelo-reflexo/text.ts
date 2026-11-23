@@ -41,7 +41,8 @@ export type DueloText = {
 export const TEXT: Localized<DueloText> = {
   'pt-BR': {
     name: 'Duelo de Reflexo',
-    goal: (name, lives) => `Espere o JÁ! e aperte bem rápido, antes de ${name}. Se apertar antes do JÁ!, perde. Você tem ${lives} vidas.`,
+    goal: (name, lives) =>
+      `Espere o JÁ! e aperte bem rápido, antes de ${name}. Se apertar antes do JÁ!, perde. Você tem ${lives} vidas.`,
     keys: { react: 'espaço ou clique  reagir' },
     touch: 'Toque em qualquer lugar da tela.',
     noRecord: 'Ainda sem recorde.',
@@ -74,7 +75,8 @@ export const TEXT: Localized<DueloText> = {
   },
   en: {
     name: 'Reflex Duel',
-    goal: (name, lives) => `Wait for GO! and press fast, before ${name}. If you press before GO!, you lose. You have ${lives} lives.`,
+    goal: (name, lives) =>
+      `Wait for GO! and press fast, before ${name}. If you press before GO!, you lose. You have ${lives} lives.`,
     keys: { react: 'space or click  react' },
     touch: 'Tap anywhere on the screen.',
     noRecord: 'No record yet.',
@@ -107,7 +109,8 @@ export const TEXT: Localized<DueloText> = {
   },
   es: {
     name: 'Duelo de Reflejos',
-    goal: (name, lives) => `Espera el ¡YA! y pulsa rápido, antes que ${name}. Si pulsas antes del ¡YA!, pierdes. Tienes ${lives} vidas.`,
+    goal: (name, lives) =>
+      `Espera el ¡YA! y pulsa rápido, antes que ${name}. Si pulsas antes del ¡YA!, pierdes. Tienes ${lives} vidas.`,
     keys: { react: 'espacio o clic  reaccionar' },
     touch: 'Toca en cualquier lugar de la pantalla.',
     noRecord: 'Todavía sin récord.',

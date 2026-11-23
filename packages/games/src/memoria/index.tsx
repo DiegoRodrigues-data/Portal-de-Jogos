@@ -14,9 +14,25 @@ import { arenaLayout } from '../shared/layout';
 import { loadResults, recordResult, Results, useFrameLoop, useGameKeys } from '../shared/loop';
 import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
 import { formatTime } from '../shared/random';
+import { ageTuning } from '../shared/age';
 import { COMMON } from '../shared/text';
 import type { MiniGame, MiniGameProps } from '../types';
-import { bestCardArea, cardAt, createGame, EngineEvent, FACES, flip, Game, moveCursor, Phase, resizeGame, RULES, startMatch, step, togglePause } from './engine';
+import {
+  bestCardArea,
+  cardAt,
+  createGame,
+  EngineEvent,
+  FACES,
+  flip,
+  Game,
+  moveCursor,
+  Phase,
+  resizeGame,
+  RULES,
+  startMatch,
+  step,
+  togglePause,
+} from './engine';
 import { draw, Face } from './render';
 import { TEXT } from './text';
 
@@ -24,11 +40,31 @@ const RESULTS_KEY = 'memoria:tempo';
 const MODE = 'memory';
 const NO_HELD = {};
 const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { flip: 'passo', pair: 'coleta', miss: 'trava' };
-const MOVES: Record<string, [number, number]> = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
+const MOVES: Record<string, [number, number]> = {
+  ArrowUp: [0, -1],
+  KeyW: [0, -1],
+  ArrowDown: [0, 1],
+  KeyS: [0, 1],
+  ArrowLeft: [-1, 0],
+  KeyA: [-1, 0],
+  ArrowRight: [1, 0],
+  KeyD: [1, 0],
+};
 
 type Result = { time: number; moves: number; misses: number; score: number; record: boolean };
 
-function Memoria({ width, height, character, characterName, onEvent, onPhase, onLook, onExit, portrait }: MiniGameProps) {
+function Memoria({
+  width,
+  height,
+  character,
+  characterName,
+  onEvent,
+  onPhase,
+  onLook,
+  onExit,
+  portrait,
+  age,
+}: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
@@ -37,7 +73,7 @@ function Memoria({ width, height, character, characterName, onEvent, onPhase, on
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const game = useRef<Game | null>(null);
   const area = bestCardArea(layout.arena.width, height, layout.her, layout.free);
-  game.current ??= createGame(area);
+  game.current ??= createGame(area, ageTuning(age));
   const stars = useRef(makeStars(140));
   const input = useRef({});
   const results = useRef<Results>(loadResults(RESULTS_KEY));
@@ -75,10 +111,11 @@ function Memoria({ width, height, character, characterName, onEvent, onPhase, on
 
   const start = useCallback(() => {
     const g = game.current!;
+    g.tuning = ageTuning(age); // os menores veem o par errado por mais tempo
     startMatch(g);
     setPhase(g.phase);
     onEvent('start', { mode: MODE, score: 0 });
-  }, [onEvent]);
+  }, [onEvent, age]);
 
   useGameKeys(
     NO_HELD,
@@ -89,7 +126,10 @@ function Memoria({ width, height, character, characterName, onEvent, onPhase, on
         onExit();
       } else if (code === 'KeyP') {
         togglePause(g);
-      } else if ((code === 'KeyR' && g.phase === 'over') || (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))) {
+      } else if (
+        (code === 'KeyR' && g.phase === 'over') ||
+        (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))
+      ) {
         start();
       } else if (MOVES[code]) {
         moveCursor(g, MOVES[code][0], MOVES[code][1]);
@@ -121,7 +161,11 @@ function Memoria({ width, height, character, characterName, onEvent, onPhase, on
         const { results: next, record } = recordResult(RESULTS_KEY, g.time, true);
         results.current = next;
         setResult({ time: g.time, moves: g.moves, misses: g.misses, score: g.score, record });
-        audio.onEvent(record ? 'record' : 'win', { ...info, result: formatTime(g.time), metrics: { moves: g.moves, misses: g.misses, level: g.level } });
+        audio.onEvent(record ? 'record' : 'win', {
+          ...info,
+          result: formatTime(g.time),
+          metrics: { moves: g.moves, misses: g.misses, level: g.level },
+        });
         break;
       }
     }
@@ -142,7 +186,16 @@ function Memoria({ width, height, character, characterName, onEvent, onPhase, on
     if (ctx) {
       const dpr = canvas.current!.width / width;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      draw(ctx, g, { stars: stars.current, best: results.current.best, width, height, layout, faces: faces.current, t, common });
+      draw(ctx, g, {
+        stars: stars.current,
+        best: results.current.best,
+        width,
+        height,
+        layout,
+        faces: faces.current,
+        t,
+        common,
+      });
     }
     if (g.phase === 'playing') {
       onLook?.(layout.arena.x + g.area.x + g.area.width / 2, g.area.y + g.area.height / 2);
@@ -172,7 +225,14 @@ function Memoria({ width, height, character, characterName, onEvent, onPhase, on
             flip(game.current!, i);
           }
         }}
-        style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'pointer' : 'default' }}
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width,
+          height,
+          cursor: phase === 'playing' ? 'pointer' : 'default',
+        }}
       />
       {phase !== 'playing' && (
         <Panel width={width} herX={herX}>
@@ -189,7 +249,11 @@ function Memoria({ width, height, character, characterName, onEvent, onPhase, on
             <>
               <Text style={panel.title}>{common.paused}</Text>
               <Text style={panel.body}>{common.pausedHint}</Text>
-              <PanelButtons primary={common.resume} onPrimary={() => togglePause(game.current!)} onExit={onExit} />
+              <PanelButtons
+                primary={common.resume}
+                onPrimary={() => togglePause(game.current!)}
+                onExit={onExit}
+              />
             </>
           )}
           {phase === 'over' && (
@@ -197,7 +261,9 @@ function Memoria({ width, height, character, characterName, onEvent, onPhase, on
               <Text style={panel.title}>{t.over}</Text>
               <Text style={panel.score}>{formatTime(result.time)}</Text>
               <Text style={panel.body}>{t.stats(result.moves, result.misses, result.score)}</Text>
-              <Text style={panel.body}>{result.record ? common.newRecord : common.record(formatTime(best ?? result.time))}</Text>
+              <Text style={panel.body}>
+                {result.record ? common.newRecord : common.record(formatTime(best ?? result.time))}
+              </Text>
               {recent && <Text style={panel.hint}>{t.recent(recent)}</Text>}
               <PanelButtons primary={t.again} onPrimary={start} onExit={onExit} />
             </>

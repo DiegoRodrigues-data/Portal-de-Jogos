@@ -73,10 +73,10 @@ Os números do painel só valem o que a métrica de cada jogo vale; aqui ficam o
 - [ ] Comparar por nível onde o resultado depende dele: Labirinto (tempo por nível), Campo Minado (tamanho e tela), Pintura (área da tela) — usar `metrics.level`, `mode` e `moves/shortest`
 - [ ] Separar a distribuição por aparelho nos jogos em que a tela muda a dificuldade (Fliperama, Campo Minado)
 - [ ] Dificuldade adaptativa por idade (velocidades e tempos em `RULES` escalados para 4–6 anos)
-- [ ] Ajudante comum `touchZones()` em `shared/screens.ts` (áreas da barra e dos botões em pixels do jogo), no lugar das cópias em NotEco, Coleta, Pouso, Labirinto, Salto, Serpente e Campo Minado
-- [ ] Cruz direcional de 4 botões em `TouchControls` (Labirinto, Serpente, Pintura) e botão com estado liga/desliga (🚩 do Campo Minado)
-- [ ] Serpente em retrato (a comida às vezes nasce onde a cabeça não alcança com 18 colunas)
-- [ ] Palavras raras na Forca (lista no relatório do port) e listas por faixa etária
+- [x] Ajudante comum `touchZones()` em `shared/screens.ts` (áreas da barra e dos botões em pixels do jogo), no lugar das cópias em NotEco, Coleta, Pouso, Labirinto, Salto, Serpente e Campo Minado
+- [x] Cruz direcional de 4 botões em `TouchControls` (Labirinto, Serpente, Pintura) e botão com estado liga/desliga (🚩 do Campo Minado)
+- [x] Serpente em retrato (os becos sem saída entre o placar, o Guará e a borda viram parede; liberada em pé)
+- [x] Palavras raras na Forca (fora, em `RARE_WORDS`) e listas por faixa etária (7–8 curtas, 9–10 maiores)
 - [ ] Testes E2E (Playwright): entrada pela turma, partida, painel
 
 ## Fase 7 — Base pedagógica e infraestrutura de conteúdo ⬜

@@ -16,7 +16,14 @@ export type SaltoText = {
   again: string;
   phase: Record<Phase, string>;
   /** Placar e avisos desenhados no canvas (maiúsculas, menos o "raspou!"). */
-  hud: { distance: string; speed: string; obstacles: string; banner: string; nearMiss: string; notice: Record<Notice, string> };
+  hud: {
+    distance: string;
+    speed: string;
+    obstacles: string;
+    banner: string;
+    nearMiss: string;
+    notice: Record<Notice, string>;
+  };
 };
 
 export const TEXT: Localized<SaltoText> = {
@@ -24,7 +31,10 @@ export const TEXT: Localized<SaltoText> = {
     name: 'Salto Rítmico',
     goal: (name, perLevel) =>
       `O corredor não para! Os obstáculos saem de trás de ${name}. Pule os blocos e os buracos (segure para pular mais alto) e abaixe sob as peças que voam. A cada ${perLevel} m, fica mais rápido.`,
-    keys: { jump: 'W / ↑ / espaço  pular (segure: mais alto)', crouch: 'S / ↓  agachar (no ar: desce rápido)' },
+    keys: {
+      jump: 'W / ↑ / espaço  pular (segure: mais alto)',
+      crouch: 'S / ↓  agachar (no ar: desce rápido)',
+    },
     noRecord: 'Ainda sem recorde.',
     reason: { block: 'Bateu num obstáculo', air: 'Bateu num obstáculo aéreo', pit: 'Caiu num buraco' },
     over: 'Fim de corrida',
@@ -68,7 +78,10 @@ export const TEXT: Localized<SaltoText> = {
     name: 'Salto Rítmico',
     goal: (name, perLevel) =>
       `¡El corredor no se detiene! Los obstáculos salen de detrás de ${name}. Salta los bloques y los hoyos (mantén para saltar más alto) y agáchate bajo las piezas que vuelan. Cada ${perLevel} m, va más rápido.`,
-    keys: { jump: 'W / ↑ / espacio  saltar (mantén: más alto)', crouch: 'S / ↓  agacharse (en el aire: baja rápido)' },
+    keys: {
+      jump: 'W / ↑ / espacio  saltar (mantén: más alto)',
+      crouch: 'S / ↓  agacharse (en el aire: baja rápido)',
+    },
     noRecord: 'Todavía sin récord.',
     reason: { block: 'Chocó con un obstáculo', air: 'Chocó con un obstáculo aéreo', pit: 'Cayó en un hoyo' },
     over: 'Fin de la carrera',

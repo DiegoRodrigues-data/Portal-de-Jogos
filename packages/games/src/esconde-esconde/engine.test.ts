@@ -5,6 +5,7 @@ import { describe, it } from 'vitest';
 import { arenaLayout, Box } from '../shared/layout';
 import { mulberry32 } from '../shared/random';
 import { PORTAL_SCREENS } from '../shared/screens';
+import { ageTuning } from '../shared/age';
 import {
   centerOf,
   createGame,
@@ -41,7 +42,8 @@ const EXTRA = [
 const NO_KEYS: Input = { up: false, down: false, left: false, right: false };
 const DT = 1 / 60;
 const BURNING = HINTS.length - 1;
-const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+const overlaps = (a: Box, b: Box) =>
+  a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 
 function newGame(screen = SCREENS[0], seed = 1): Game {
   const l = arenaLayout(screen.width, screen.height, screen.her);
@@ -97,13 +99,20 @@ function pilot(g: Game, rounds: number, rng: () => number, reaction = 0.2) {
       } else {
         const near = alive
           .map((i) => centerOf(g.hideouts[i]))
-          .sort((a, b) => Math.hypot(a.x - g.lamp.x, a.y - g.lamp.y) - Math.hypot(b.x - g.lamp.x, b.y - g.lamp.y));
+          .sort(
+            (a, b) => Math.hypot(a.x - g.lamp.x, a.y - g.lamp.y) - Math.hypot(b.x - g.lamp.x, b.y - g.lamp.y),
+          );
         aim = near[0] ?? null;
       }
     }
     const reach = RULES.lampSpeed * g.diag * DT;
     const input: Input = aim
-      ? { left: aim.x < g.lamp.x - reach, right: aim.x > g.lamp.x + reach, up: aim.y < g.lamp.y - reach, down: aim.y > g.lamp.y + reach }
+      ? {
+          left: aim.x < g.lamp.x - reach,
+          right: aim.x > g.lamp.x + reach,
+          up: aim.y < g.lamp.y - reach,
+          down: aim.y > g.lamp.y + reach,
+        }
       : NO_KEYS;
     step(g, input, DT, rng);
     g.events.length = 0;
@@ -117,7 +126,10 @@ describe('Esconde-Esconde', () => {
         const g = newGame(s, seed);
         const rng = mulberry32(seed + 100);
         for (let r = 0; r < 20; r++) {
-          assert.ok(Number.isInteger(g.target) && g.target >= 0 && g.target < g.hideouts.length, `alvo ${g.target} de ${g.hideouts.length}`);
+          assert.ok(
+            Number.isInteger(g.target) && g.target >= 0 && g.target < g.hideouts.length,
+            `alvo ${g.target} de ${g.hideouts.length}`,
+          );
           toSeekQuiet(g, rng);
           aimAt(g, g.target);
           openHere(g, rng);
@@ -164,7 +176,10 @@ describe('Esconde-Esconde', () => {
           const hs = scatter(l.arena.width, l.arena.height, l.hudBox, count, mulberry32(seed));
           assert.equal(hs.length, count, `${s.width}x${s.height}: vieram ${hs.length} de ${count}`);
           for (const [i, h] of hs.entries()) {
-            assert.ok(h.x >= 0 && h.y >= 0 && h.x + h.width <= l.arena.width && h.y + h.height <= l.arena.height, 'fora da tela');
+            assert.ok(
+              h.x >= 0 && h.y >= 0 && h.x + h.width <= l.arena.width && h.y + h.height <= l.arena.height,
+              'fora da tela',
+            );
             assert.ok(!overlaps(h, l.hudBox), 'sob o placar');
             for (const o of hs.slice(i + 1)) {
               assert.ok(!overlaps(h, o), 'sobrepostos');
@@ -214,9 +229,15 @@ describe('Esconde-Esconde', () => {
           // em coordenadas da janela, como vai para onPlaceHer
           const x = at.x + l.arena.x;
           const y = at.y + l.arena.y;
-          assert.ok(x >= 0 && y >= 0 && x + s.her.width <= s.width && y + s.her.height <= s.height, `fora: ${x},${y}`);
+          assert.ok(
+            x >= 0 && y >= 0 && x + s.her.width <= s.width && y + s.her.height <= s.height,
+            `fora: ${x},${y}`,
+          );
           const c = centerOf(g.hideouts[i]);
-          assert.ok(c.x >= at.x && c.x <= at.x + s.her.width && c.y >= at.y && c.y <= at.y + s.her.height, 'longe do esconderijo');
+          assert.ok(
+            c.x >= at.x && c.x <= at.x + s.her.width && c.y >= at.y && c.y <= at.y + s.her.height,
+            'longe do esconderijo',
+          );
         }
       }
     }
@@ -545,7 +566,11 @@ describe('Esconde-Esconde', () => {
     assert.equal(g.lamp.x, l.arena.width / 2);
     startMatch(g, mulberry32(2));
     assert.deepEqual(g.her, l.her);
-    assert.ok(g.hideouts.every((h) => h.x + h.width <= l.arena.width && h.y + h.height <= l.arena.height && !overlaps(h, l.hudBox)));
+    assert.ok(
+      g.hideouts.every(
+        (h) => h.x + h.width <= l.arena.width && h.y + h.height <= l.arena.height && !overlaps(h, l.hudBox),
+      ),
+    );
   });
 
   it('a janela muda no meio da partida: espalha de novo, com o relógio e o alvo válidos', () => {
@@ -593,7 +618,10 @@ describe('Esconde-Esconde', () => {
       for (let seed = 1; seed <= 8; seed++) {
         const g = newGame(s, seed);
         pilot(g, full + 2, mulberry32(seed * 7));
-        assert.ok(g.rounds >= full + 2, `${s.width}x${s.height} semente ${seed}: parou em ${g.rounds} (fase ${g.phase})`);
+        assert.ok(
+          g.rounds >= full + 2,
+          `${s.width}x${s.height} semente ${seed}: parou em ${g.rounds} (fase ${g.phase})`,
+        );
         assert.equal(g.misses, 0, 'a pista não engana: quem a segue não abre o errado');
         assert.ok(g.score > 0);
       }
@@ -659,7 +687,10 @@ describe('Esconde-Esconde nas telas do portal', () => {
         const hs = scatter(l.arena.width, l.arena.height, l.hudBox, RULES.maxHideouts, mulberry32(seed));
         assert.equal(hs.length, RULES.maxHideouts, `${s.name}: faltou esconderijo`);
         for (const h of hs) {
-          assert.ok(h.x >= 0 && h.y >= 0 && h.x + h.width <= l.arena.width && h.y + h.height <= l.arena.height, `${s.name}: fora da tela`);
+          assert.ok(
+            h.x >= 0 && h.y >= 0 && h.x + h.width <= l.arena.width && h.y + h.height <= l.arena.height,
+            `${s.name}: fora da tela`,
+          );
           assert.ok(!overlaps(h, l.hudBox), `${s.name}: sob o placar`);
           assert.ok(h.width >= 50, `${s.name}: esconderijo pequeno (${h.width})`);
         }
@@ -673,7 +704,13 @@ describe('Esconde-Esconde nas telas do portal', () => {
       g.hideouts = scatter(g.width, g.height, g.hudBox, RULES.maxHideouts, mulberry32(4));
       g.hideouts.forEach((_, i) => {
         const at = spotFor(g, i);
-        assert.ok(at.x >= 0 && at.y >= 0 && at.x + g.her.width <= g.width + 1e-6 && at.y + g.her.height <= g.height + 1e-6, `${s.name}: ela fora da tela`);
+        assert.ok(
+          at.x >= 0 &&
+            at.y >= 0 &&
+            at.x + g.her.width <= g.width + 1e-6 &&
+            at.y + g.her.height <= g.height + 1e-6,
+          `${s.name}: ela fora da tela`,
+        );
       });
     }
   });
@@ -701,5 +738,22 @@ describe('Esconde-Esconde nas telas do portal', () => {
       assert.equal(g.stage, 'found', s.name);
       assert.equal(g.misses, 0);
     }
+  });
+});
+
+describe('Esconde-Esconde pela idade', () => {
+  it('aos 4 anos cada rodada tem mais tempo; sem idade, como sempre', () => {
+    const s = SCREENS[0];
+    const l = arenaLayout(s.width, s.height, s.her);
+    const adult = createGame(l.arena.width, l.arena.height, l.her, l.hudBox);
+    const kid = createGame(l.arena.width, l.arena.height, l.her, l.hudBox, ageTuning(4));
+    startMatch(adult, mulberry32(2));
+    startMatch(kid, mulberry32(2));
+    assert.deepEqual(kid.tuning, ageTuning(4), 'a partida nova guarda o ajuste');
+    assert.equal(adult.roundTime, RULES.startTime);
+    assert.equal(kid.roundTime, timeAt(1, ageTuning(4)));
+    assert.ok(kid.roundTime >= RULES.startTime * 1.4);
+    assert.ok(timeAt(50, ageTuning(4)) > RULES.minTime, 'o piso também cresce');
+    assert.equal(timeAt(3, ageTuning(7)), timeAt(3));
   });
 });

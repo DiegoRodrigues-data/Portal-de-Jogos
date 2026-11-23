@@ -5,7 +5,19 @@
 // douradas com setas, a nave ciano de shared/draw, um brilho dourado nas paredes ao
 // pegar bônus e o aviso "VELOCIDADE +", centrado no corredor.
 import type { ArenaLayout } from '../shared/layout';
-import { BANNER_FONT, COLORS, drawBackdrop, drawHudAt, drawShip, drawSparks, HUD_FONT, HudLine, outlined, Star, text } from '../shared/draw';
+import {
+  BANNER_FONT,
+  COLORS,
+  drawBackdrop,
+  drawHudAt,
+  drawShip,
+  drawSparks,
+  HUD_FONT,
+  HudLine,
+  outlined,
+  Star,
+  text,
+} from '../shared/draw';
 import type { CommonText } from '../shared/text';
 import { Bonus, Game, meters, Row, RULES, Spark } from './engine';
 import type { DesvioText } from './text';
@@ -73,7 +85,13 @@ function drawWalls(ctx: CanvasRenderingContext2D, g: Game) {
 }
 
 /** `t`/`common`: textos no idioma em uso (text.ts, shared/text.ts). */
-export type DrawOptions = { stars: Star[]; best: number | null; layout: ArenaLayout; t: DesvioText; common: CommonText };
+export type DrawOptions = {
+  stars: Star[];
+  best: number | null;
+  layout: ArenaLayout;
+  t: DesvioText;
+  common: CommonText;
+};
 
 /** Desenha o quadro inteiro. O contexto já vem escalado para a densidade da tela. */
 export function draw(ctx: CanvasRenderingContext2D, g: Game, width: number, height: number, o: DrawOptions) {

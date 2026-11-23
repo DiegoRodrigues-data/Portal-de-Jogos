@@ -17,6 +17,7 @@ import { loadResults, recordResult, Results, useFrameLoop, useGameKeys } from '.
 import { HostScaleContext, Keys, Panel, panel, PanelButtons } from '../shared/Panel';
 import { formatTime, newSeed } from '../shared/random';
 import { COMMON } from '../shared/text';
+import { setTouchToggle } from '../host/TouchControls';
 import type { MiniGame, MiniGameProps } from '../types';
 import {
   cellAt,
@@ -53,22 +54,72 @@ const FLAG_MODE_KEY = 'KeyB';
 /** Recorde e últimos tempos por tamanho. */
 const resultsKey = (size: SizeId) => `campo-minado:${size}`;
 
-const HELD: Record<string, keyof Input> = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
-const MOVES: Record<string, [number, number]> = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
-const SIZE_KEYS: Record<string, SizeId> = { Digit1: 'pequeno', Numpad1: 'pequeno', Digit2: 'medio', Numpad2: 'medio', Digit3: 'grande', Numpad3: 'grande' };
+const HELD: Record<string, keyof Input> = {
+  ArrowUp: 'up',
+  KeyW: 'up',
+  ArrowDown: 'down',
+  KeyS: 'down',
+  ArrowLeft: 'left',
+  KeyA: 'left',
+  ArrowRight: 'right',
+  KeyD: 'right',
+};
+const MOVES: Record<string, [number, number]> = {
+  ArrowUp: [0, -1],
+  KeyW: [0, -1],
+  ArrowDown: [0, 1],
+  KeyS: [0, 1],
+  ArrowLeft: [-1, 0],
+  KeyA: [-1, 0],
+  ArrowRight: [1, 0],
+  KeyD: [1, 0],
+};
+const SIZE_KEYS: Record<string, SizeId> = {
+  Digit1: 'pequeno',
+  Numpad1: 'pequeno',
+  Digit2: 'medio',
+  Numpad2: 'medio',
+  Digit3: 'grande',
+  Numpad3: 'grande',
+};
 const NO_INPUT: Input = { up: false, down: false, left: false, right: false };
-const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { start: 'largada', open: 'passo', bigOpen: 'coleta', hugeOpen: 'combo', flag: 'quique', unflag: 'passo', blocked: 'trava', boom: 'explosao' };
+const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = {
+  start: 'largada',
+  open: 'passo',
+  bigOpen: 'coleta',
+  hugeOpen: 'combo',
+  flag: 'quique',
+  unflag: 'passo',
+  blocked: 'trava',
+  boom: 'explosao',
+};
 
 type Result = { time: number; opened: number; total: number; record: boolean };
 
-function SizeChooser({ chosen, onChoose, info, results, t }: { chosen: SizeId; onChoose: (size: SizeId) => void; info: Record<SizeId, { cells: number; mines: number }>; results: Record<SizeId, Results>; t: CampoText }) {
+function SizeChooser({
+  chosen,
+  onChoose,
+  info,
+  results,
+  t,
+}: {
+  chosen: SizeId;
+  onChoose: (size: SizeId) => void;
+  info: Record<SizeId, { cells: number; mines: number }>;
+  results: Record<SizeId, Results>;
+  t: CampoText;
+}) {
   const touch = isTouch();
   return (
     <View style={styles.sizes}>
       {SIZES.map((size, i) => {
         const best = results[size].best;
         return (
-          <Pressable key={size} style={[styles.size, size === chosen && styles.chosen]} onPress={() => onChoose(size)}>
+          <Pressable
+            key={size}
+            style={[styles.size, size === chosen && styles.chosen]}
+            onPress={() => onChoose(size)}
+          >
             {/* sem o número da tecla no toque */}
             <Text style={styles.sizeName}>{touch ? t.sizes[size] : `${i + 1}  ${t.sizes[size]}`}</Text>
             <Text style={styles.sizeLine}>
@@ -82,7 +133,16 @@ function SizeChooser({ chosen, onChoose, info, results, t }: { chosen: SizeId; o
   );
 }
 
-function CampoMinado({ width, height, character, characterName, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
+function CampoMinado({
+  width,
+  height,
+  character,
+  characterName,
+  onEvent,
+  onPhase,
+  onLook,
+  onExit,
+}: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
@@ -92,13 +152,18 @@ function CampoMinado({ width, height, character, characterName, onEvent, onPhase
   const touch = isTouch();
   const scale = useContext(HostScaleContext);
   // a grade não passa por baixo do placar nem dos botões do portal
-  const holes = useMemo(() => [layout.hudBox, ...portalHoles(width, height, layout.arena.x, scale, touch)], [layout, width, height, scale, touch]);
+  const holes = useMemo(
+    () => [layout.hudBox, ...portalHoles(width, height, layout.arena.x, scale, touch)],
+    [layout, width, height, scale, touch],
+  );
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const game = useRef<Game | null>(null);
   game.current ??= createGame(layout.arena.width, layout.arena.height, body, holes);
   // o que o toque (ou o clique) faz: abrir ou pôr bandeira; e o dedo que está segurando uma casa
   const flagMode = useRef(false);
-  const press = useRef<{ id: number; cell: number; x: number; y: number; at: number; done: boolean } | null>(null);
+  const press = useRef<{ id: number; cell: number; x: number; y: number; at: number; done: boolean } | null>(
+    null,
+  );
   const input = useRef<Input>({ ...NO_INPUT });
   const stars = useRef(makeStars(140));
   const results = useRef({} as Record<SizeId, Results>);
@@ -128,6 +193,8 @@ function CampoMinado({ width, height, character, characterName, onEvent, onPhase
   }, [width, height, layout, body, holes]);
 
   useEffect(() => onPhase?.(phase), [phase, onPhase]);
+  // o botão 🚩 aceso mostra o modo bandeira; apaga ao sair do jogo
+  useEffect(() => () => setTouchToggle(FLAG_MODE_KEY, false), []);
 
   const begin = useCallback(
     (seed: number, size: SizeId) => {
@@ -135,6 +202,7 @@ function CampoMinado({ width, height, character, characterName, onEvent, onPhase
       startMatch(g, seed, size);
       input.current = { ...NO_INPUT };
       flagMode.current = false;
+      setTouchToggle(FLAG_MODE_KEY, false);
       press.current = null;
       setChosen(size);
       setPhase(g.phase);
@@ -174,6 +242,7 @@ function CampoMinado({ width, height, character, characterName, onEvent, onPhase
         toggleFlag(g, cursorCell(g));
       } else if (code === FLAG_MODE_KEY && g.phase === 'playing') {
         flagMode.current = !flagMode.current;
+        setTouchToggle(FLAG_MODE_KEY, flagMode.current);
       }
     },
     () => {
@@ -183,7 +252,8 @@ function CampoMinado({ width, height, character, characterName, onEvent, onPhase
     },
   );
 
-  const report = (event: GameEvent, value?: string) => audio.onEvent(event, { mode: game.current!.size, score: game.current!.opened, result: value });
+  const report = (event: GameEvent, value?: string) =>
+    audio.onEvent(event, { mode: game.current!.size, score: game.current!.opened, result: value });
   // no fim: nível = tamanho (1 a 3), casas abertas, total seguro, bandeiras e segundos
   const finalInfo = (value: string) => {
     const g = game.current!;
@@ -191,7 +261,14 @@ function CampoMinado({ width, height, character, characterName, onEvent, onPhase
       mode: g.size,
       score: g.opened,
       result: value,
-      metrics: { level: SIZES.indexOf(g.size) + 1, opened: g.opened, safeCells: g.cells - g.mines, mines: g.mines, flags: g.flags, seconds: Math.round(g.time) },
+      metrics: {
+        level: SIZES.indexOf(g.size) + 1,
+        opened: g.opened,
+        safeCells: g.cells - g.mines,
+        mines: g.mines,
+        flags: g.flags,
+        seconds: Math.round(g.time),
+      },
     };
   };
   const handle = (e: EngineEvent) => {
@@ -253,7 +330,17 @@ function CampoMinado({ width, height, character, characterName, onEvent, onPhase
       const dpr = canvas.current!.width / width;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const held = p && !p.done ? { cell: p.cell, t: (performance.now() - p.at) / LONG_PRESS_MS } : null;
-      draw(ctx, g, { stars: stars.current, best: results.current[g.size].best, width, height, layout, t, common, tapMode: touch || flagMode.current ? (flagMode.current ? 'flag' : 'open') : null, press: held });
+      draw(ctx, g, {
+        stars: stars.current,
+        best: results.current[g.size].best,
+        width,
+        height,
+        layout,
+        t,
+        common,
+        tapMode: touch || flagMode.current ? (flagMode.current ? 'flag' : 'open') : null,
+        press: held,
+      });
     }
     // ela acompanha o cursor com o olhar
     if (g.phase === 'playing') {
@@ -332,7 +419,16 @@ function CampoMinado({ width, height, character, characterName, onEvent, onPhase
           }
         }}
         onPointerCancel={() => (press.current = null)}
-        style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'pointer' : 'default', touchAction: 'none', WebkitTouchCallout: 'none' }}
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width,
+          height,
+          cursor: phase === 'playing' ? 'pointer' : 'default',
+          touchAction: 'none',
+          WebkitTouchCallout: 'none',
+        }}
       />
       {showPanel && (
         <Panel width={width} herX={herX}>
@@ -341,8 +437,25 @@ function CampoMinado({ width, height, character, characterName, onEvent, onPhase
               <Text style={panel.title}>{t.name}</Text>
               <Text style={panel.body}>{t.goal(characterName)}</Text>
               <SizeChooser chosen={chosen} onChoose={choose} info={info} results={results.current} t={t} />
-              {touch ? <Text style={panel.hint}>{t.touchHelp}</Text> : <Keys lines={[t.keys.size, t.keys.move, t.keys.open, t.keys.flag, t.keys.chord, common.keys.pause]} />}
-              <Text style={panel.hint}>{results.current[chosen].best !== null ? common.record(formatTime(results.current[chosen].best!)) : t.noRecord}</Text>
+              {touch ? (
+                <Text style={panel.hint}>{t.touchHelp}</Text>
+              ) : (
+                <Keys
+                  lines={[
+                    t.keys.size,
+                    t.keys.move,
+                    t.keys.open,
+                    t.keys.flag,
+                    t.keys.chord,
+                    common.keys.pause,
+                  ]}
+                />
+              )}
+              <Text style={panel.hint}>
+                {results.current[chosen].best !== null
+                  ? common.record(formatTime(results.current[chosen].best!))
+                  : t.noRecord}
+              </Text>
               <PanelButtons primary={common.startEnter} onPrimary={newField} onExit={onExit} />
             </>
           )}
@@ -350,7 +463,11 @@ function CampoMinado({ width, height, character, characterName, onEvent, onPhase
             <>
               <Text style={panel.title}>{common.paused}</Text>
               <Text style={panel.body}>{common.pausedHint}</Text>
-              <PanelButtons primary={common.resume} onPrimary={() => togglePause(game.current!)} onExit={onExit} />
+              <PanelButtons
+                primary={common.resume}
+                onPrimary={() => togglePause(game.current!)}
+                onExit={onExit}
+              />
             </>
           )}
           {phase === 'over' && (
@@ -359,10 +476,23 @@ function CampoMinado({ width, height, character, characterName, onEvent, onPhase
               <Text style={panel.mode}>{t.sizes[played]}</Text>
               <Text style={panel.score}>{formatTime(result.time)}</Text>
               <Text style={panel.body}>{t.stats(result.opened, result.total)}</Text>
-              {game.current.won && <Text style={panel.body}>{result.record ? common.newRecord : common.record(formatTime(results.current[played].best ?? result.time))}</Text>}
-              {recent.length > 1 && <Text style={panel.hint}>{common.recent(recent.map(formatTime).join(' · '))}</Text>}
+              {game.current.won && (
+                <Text style={panel.body}>
+                  {result.record
+                    ? common.newRecord
+                    : common.record(formatTime(results.current[played].best ?? result.time))}
+                </Text>
+              )}
+              {recent.length > 1 && (
+                <Text style={panel.hint}>{common.recent(recent.map(formatTime).join(' · '))}</Text>
+              )}
               <SizeChooser chosen={chosen} onChoose={choose} info={info} results={results.current} t={t} />
-              <PanelButtons primary={t.newField} onPrimary={newField} onExit={onExit} more={[{ label: common.replay, onPress: repeat }]} />
+              <PanelButtons
+                primary={t.newField}
+                onPrimary={newField}
+                onExit={onExit}
+                more={[{ label: common.replay, onPress: repeat }]}
+              />
             </>
           )}
         </Panel>
@@ -397,6 +527,7 @@ export const campoMinado: MiniGame = {
   name: mapLocalized(TEXT, (t) => t.name),
   Component: CampoMinado,
   // toca direto nas casas; o botão 🚩 (por cima dela) troca o toque entre abrir e bandeira
-  touch: { right: [{ code: FLAG_MODE_KEY, label: '🚩', color: 'rgba(240, 62, 62, 0.65)' }] },
+  // liga/desliga o modo bandeira: aceso enquanto está ligado
+  touch: { right: [{ code: FLAG_MODE_KEY, label: '🚩', color: 'rgba(240, 62, 62, 0.65)', toggle: true }] },
   orientation: 'any',
 };

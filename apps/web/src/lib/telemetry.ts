@@ -4,6 +4,7 @@
 import type { SessionInput } from '@portal/shared';
 import { api } from './api';
 import { useKid } from './kid';
+import { dayKey, noteSession } from './trail';
 
 const QUEUE = 'guara:fila';
 const MAX = 300;
@@ -26,9 +27,17 @@ function write(items: Item[]) {
   }
 }
 
-/** Últimas partidas neste aparelho (para "jogue de novo" e recordes da criança). */
+/** Últimas partidas neste aparelho (para "jogue de novo", recordes, missão do dia e aviso de pausa). */
 const HISTORY = 'guara:historico';
-export function recentGames(): { gameId: string; at: string; score: number }[] {
+export type HistoryEntry = {
+  gameId: string;
+  at: string;
+  score: number;
+  /** Tempo jogado (ms) e quem jogou (id da criança ou "visitante"); faltam nas partidas antigas. */
+  ms?: number;
+  p?: string;
+};
+export function recentGames(): HistoryEntry[] {
   try {
     return JSON.parse(localStorage.getItem(HISTORY) ?? '[]');
   } catch {
@@ -36,16 +45,33 @@ export function recentGames(): { gameId: string; at: string; score: number }[] {
   }
 }
 
+/** Tempo jogado hoje (ms) por um jogador neste aparelho. */
+export function playedMsToday(player: string): number {
+  const today = dayKey();
+  return recentGames()
+    .filter((h) => h.p === player && dayKey(new Date(h.at)) === today)
+    .reduce((sum, h) => sum + (h.ms ?? 0), 0);
+}
+
 export function recordSession(s: SessionInput) {
   const { current, guestAge } = useKid.getState();
   if (!current && !guestAge) return;
+  const player = current?.kid.id ?? 'visitante';
   write([...read(), { s, kidToken: current?.token ?? null, guestAge: current ? null : guestAge }]);
   try {
-    const h = [{ gameId: s.gameId, at: s.startedAt, score: s.score }, ...recentGames()].slice(0, 30);
+    const entry: HistoryEntry = {
+      gameId: s.gameId,
+      at: s.startedAt,
+      score: s.score,
+      ms: s.durationMs,
+      p: player,
+    };
+    const h = [entry, ...recentGames()].slice(0, 100);
     localStorage.setItem(HISTORY, JSON.stringify(h));
   } catch {
     // sem histórico
   }
+  noteSession(player, s);
   void flush();
 }
 
@@ -59,13 +85,23 @@ export async function flush() {
     let items = read();
     while (items.length > 0) {
       const head = items[0]!;
-      const batch = items.filter((i) => i.kidToken === head.kidToken && i.guestAge === head.guestAge).slice(0, 50);
+      const batch = items
+        .filter((i) => i.kidToken === head.kidToken && i.guestAge === head.guestAge)
+        .slice(0, 50);
       const ids = new Set(batch.map((b) => b.s.id));
       try {
         if (head.kidToken) {
-          await api('/telemetry/sessions', { method: 'POST', body: { sessions: batch.map((b) => b.s) }, token: head.kidToken });
+          await api('/telemetry/sessions', {
+            method: 'POST',
+            body: { sessions: batch.map((b) => b.s) },
+            token: head.kidToken,
+          });
         } else {
-          await api('/telemetry/guest', { method: 'POST', body: { ageYears: head.guestAge, sessions: batch.map((b) => b.s) }, token: null });
+          await api('/telemetry/guest', {
+            method: 'POST',
+            body: { ageYears: head.guestAge, sessions: batch.map((b) => b.s) },
+            token: null,
+          });
         }
       } catch (e) {
         const status = (e as { status?: number }).status ?? 0;

@@ -18,7 +18,8 @@ import type { Ctx } from '../context';
 import { hashPassword } from '../lib/crypto';
 import { createChild, createGroup } from '../modules/orgs/service';
 import type { Db } from './client';
-import { guardianLinks, memberships, orgs, sessions, users } from './schema';
+import { updateMastery } from '../modules/learning/service';
+import { assignments, guardianLinks, itemAttempts, memberships, notes, orgs, sessions, users } from './schema';
 
 /** Garante a conta de administração da plataforma (senha só na variável de ambiente). */
 export async function ensureAdmin(db: Db, cfg: Config) {
@@ -114,6 +115,7 @@ function simulate(rng: () => number, childId: string, orgId: string, birthMonth:
   ) as Record<SkillId, number>;
   const growth = rng() < 0.4 ? 0.15 + rng() * 0.15 : 0;
   const rows: (typeof sessions.$inferInsert)[] = [];
+  const items: (typeof itemAttempts.$inferInsert)[] = [];
   const activeChance = 0.25 + rng() * 0.45;
   for (let d = 59; d >= 0; d--) {
     if (rng() > activeChance) continue;
@@ -159,8 +161,30 @@ function simulate(rng: () => number, childId: string, orgId: string, birthMonth:
       const startedAt = day - Math.floor(rng() * 6 * 3600_000) - 2 * 3600_000;
       const score = game.primary === 'score' ? (value ?? 0) : Math.round(p * 1000);
       const ageMonths = age * 12 + 6;
+      const id = randomUUID();
+      // jogo de conteúdo: respostas item a item (acertam mais com o tempo, às vezes com dica)
+      if (game.objectives?.length) {
+        const k = 5 + Math.floor(rng() * 4);
+        for (let j = 0; j < k; j++) {
+          const correct = rng() < Math.min(0.95, p + 0.12);
+          items.push({
+            sessionId: id,
+            childId,
+            orgId,
+            gameId: game.id,
+            objective: game.objectives[Math.floor(rng() * game.objectives.length)]!,
+            item: `${game.id}:${Math.floor(rng() * 25)}`,
+            correct,
+            tries: correct ? 1 : 2,
+            ms: Math.round(2500 + rng() * 6000),
+            hints: rng() < 0.12 ? 1 : 0,
+            error: correct ? null : rng() < 0.5 ? DEMO_ERRORS[Math.floor(rng() * DEMO_ERRORS.length)]! : null,
+            at: new Date(startedAt + j * 20_000),
+          });
+        }
+      }
       rows.push({
-        id: randomUUID(),
+        id,
         childId,
         orgId,
         gameId: game.id,
@@ -181,11 +205,15 @@ function simulate(rng: () => number, childId: string, orgId: string, birthMonth:
           { gameId: game.id, result: result as 'win', durationMs, score, value, events },
           age,
         ),
+        reflection: game.objectives?.length ? 1 + Math.floor(rng() * 3) : null,
       });
     }
   }
-  return rows;
+  return { rows, items };
 }
+
+/** Erros típicos que aparecem nas respostas simuladas. */
+const DEMO_ERRORS = ['vizinho', 'contou-a-mais', 'contou-a-menos', 'ordem-trocada', 'silaba-parecida', 'direcao', 'padrao-incompleto'];
 
 /** Banco sem escolas: cria uma escola e uma família de demonstração, com partidas simuladas. */
 export async function seedDemo(ctx: Ctx, log: (m: string) => void) {
@@ -220,9 +248,13 @@ export async function seedDemo(ctx: Ctx, log: (m: string) => void) {
     { userId: educ!.id, orgId: school!.id, role: 'educador' },
   ]);
   const rows: (typeof sessions.$inferInsert)[] = [];
+  const answers: (typeof itemAttempts.$inferInsert)[] = [];
   const linked: string[] = [];
+  const kids: string[] = [];
+  let firstGroup: string | null = null;
   for (const [groupName, names] of Object.entries(KIDS)) {
     const g = await createGroup(ctx.db, school!.id, groupName);
+    firstGroup ??= g.id;
     for (const [i, name] of names.entries()) {
       const birthMonth = `${BIRTH_YEAR[groupName]! - (i % 3 === 0 ? 1 : 0)}-${String(1 + ((i * 5) % 12)).padStart(2, '0')}`;
       const c = await createChild(ctx, school!.id, {
@@ -231,7 +263,10 @@ export async function seedDemo(ctx: Ctx, log: (m: string) => void) {
         groupId: g.id,
         avatar: AVATARS[(i * 7 + groupName.length) % AVATARS.length]!,
       });
-      rows.push(...simulate(rng, c.id, school!.id, birthMonth, now));
+      const sim = simulate(rng, c.id, school!.id, birthMonth, now);
+      rows.push(...sim.rows);
+      answers.push(...sim.items);
+      kids.push(c.id);
       if (name === 'Alice' || name === 'Gael') linked.push(c.id);
     }
   }
@@ -247,10 +282,24 @@ export async function seedDemo(ctx: Ctx, log: (m: string) => void) {
     groupId: home.id,
     avatar: '🦄',
   });
-  rows.push(...simulate(rng, sofia.id, family!.id, '2019-04', now));
+  const simSofia = simulate(rng, sofia.id, family!.id, '2019-04', now);
+  rows.push(...simSofia.rows);
+  answers.push(...simSofia.items);
+  kids.push(sofia.id);
   for (const childId of linked) await ctx.db.insert(guardianLinks).values({ userId: fam!.id, childId });
   for (let i = 0; i < rows.length; i += 500) await ctx.db.insert(sessions).values(rows.slice(i, i + 500));
+  for (let i = 0; i < answers.length; i += 500) await ctx.db.insert(itemAttempts).values(answers.slice(i, i + 500));
+  // domínio por objetivo a partir das respostas simuladas
+  for (const childId of kids) {
+    const objs = [...new Set(answers.filter((a) => a.childId === childId).map((a) => a.objective))];
+    if (objs.length) await updateMastery(ctx, childId, objs);
+  }
+  // uma tarefa e uma anotação de exemplo
+  if (firstGroup) {
+    await ctx.db.insert(assignments).values({ orgId: school!.id, groupId: firstGroup, title: 'Contar objetos até 10', objectives: ['mat-contar-10'], games: [], createdBy: educ!.id, createdAt: new Date(now - 3 * 86_400_000) });
+  }
+  if (kids[0]) await ctx.db.insert(notes).values({ childId: kids[0], userId: educ!.id, authorName: 'Paula (educadora)', text: 'Conta nos dedos e gosta de ajudar os colegas.', createdAt: new Date(now - 2 * 86_400_000) });
   log(
-    `Demonstração criada: ${rows.length} partidas simuladas. Entre com ${DEMO_GESTOR.email} / ${DEMO_GESTOR.password}`,
+    `Demonstração criada: ${rows.length} partidas e ${answers.length} respostas simuladas. Entre com ${DEMO_GESTOR.email} / ${DEMO_GESTOR.password}`,
   );
 }

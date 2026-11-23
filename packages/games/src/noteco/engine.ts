@@ -32,6 +32,7 @@
 // - Se a janela muda no meio da corrida, o percurso é só reconvertido (não é gerado
 //   de novo).
 import { formatTime, mulberry32 } from '../shared/random';
+import { touchButtonSize, touchZones } from '../shared/screens';
 
 export type Phase = 'start' | 'countdown' | 'playing' | 'paused' | 'over';
 
@@ -61,9 +62,24 @@ export type Ship = {
 export type Obstacle = NObstacle & { px: number; py: number; radius: number; spin: number };
 /** Ponto em pixels da arena. */
 export type Checkpoint = { x: number; y: number };
-export type Spark = { x: number; y: number; vx: number; vy: number; ttl: number; life: number; color: 'point' | 'crash' };
+export type Spark = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  ttl: number;
+  life: number;
+  color: 'point' | 'crash';
+};
 /** Texto que sobe e some (parcial de cada trecho, +3 s). */
-export type Popup = { x: number; y: number; text: string; ttl: number; life: number; color: 'point' | 'crash' };
+export type Popup = {
+  x: number;
+  y: number;
+  text: string;
+  ttl: number;
+  life: number;
+  color: 'point' | 'crash';
+};
 
 export type Input = { left: boolean; right: boolean; thrust: boolean; brake: boolean };
 
@@ -228,7 +244,26 @@ export function segmentBoxDistance(a: NPoint, b: NPoint, box: NBox): number {
 
 /** Retângulo em pixels → normalizado, com `pad` px de folga em volta. */
 export function normalizeBox(b: Box, width: number, height: number, pad = 0): NBox {
-  return { x: (b.x - pad) / width, y: (b.y - pad) / height, w: (b.width + 2 * pad) / width, h: (b.height + 2 * pad) / height };
+  return {
+    x: (b.x - pad) / width,
+    y: (b.y - pad) / height,
+    w: (b.width + 2 * pad) / width,
+    h: (b.height + 2 * pad) / height,
+  };
+}
+
+/**
+ * Onde ficam os botões de toque (dois em cada canto de baixo), em pixels da arena que
+ * começa em `arenaX`, para o percurso não pôr letras embaixo deles: do tamanho exato do
+ * botão nessa tela, sem folga.
+ */
+export function touchControls(width: number, height: number, scale: number, arenaX: number): Box[] {
+  const z = touchZones(width, height, scale, {
+    size: touchButtonSize(width * scale, height * scale),
+    clear: 0,
+    at: { x: arenaX, y: 0 },
+  });
+  return [z.left!, z.right!];
 }
 
 /** Áreas proibidas de uma arena: `avoid` (ela com folga, o placar e os botões de toque) e `walls` (ela, que o corredor não cruza). */
@@ -236,7 +271,10 @@ export type Zones = { avoid: NBox[]; walls: NBox[] };
 
 export function zonesFor(width: number, height: number, her: Box, hud: Box, controls: Box[] = []): Zones {
   const herBox = normalizeBox(her, width, height, RULES.herPad);
-  return { avoid: [herBox, normalizeBox(hud, width, height), ...controls.map((c) => normalizeBox(c, width, height))], walls: [herBox] };
+  return {
+    avoid: [herBox, normalizeBox(hud, width, height), ...controls.map((c) => normalizeBox(c, width, height))],
+    walls: [herBox],
+  };
 }
 
 // Sequência de pontos: consecutivos a `minStep`, todos a `minApart` uns dos outros,
@@ -374,7 +412,14 @@ export function createGame(width: number, height: number, her: Box, hud: Box, co
 }
 
 /** A arena mudou de tamanho (ou ela de lugar): o percurso é reconvertido e o foguete vai junto, na mesma proporção. */
-export function resizeGame(g: Game, width: number, height: number, her: Box, hud: Box, controls: Box[] = g.controls) {
+export function resizeGame(
+  g: Game,
+  width: number,
+  height: number,
+  her: Box,
+  hud: Box,
+  controls: Box[] = g.controls,
+) {
   const sx = g.width > 0 ? width / g.width : 1;
   const sy = g.height > 0 ? height / g.height : 1;
   g.ship.x = Math.min(Math.max(g.ship.x * sx, RULES.shipRadius), width - RULES.shipRadius);
@@ -442,7 +487,15 @@ export function nextPoint(g: Game): Checkpoint | null {
   return g.reached < g.points.length ? g.points[g.reached] : null;
 }
 
-function burst(g: Game, x: number, y: number, count: number, speed: number, color: Spark['color'], rng: () => number) {
+function burst(
+  g: Game,
+  x: number,
+  y: number,
+  count: number,
+  speed: number,
+  color: Spark['color'],
+  rng: () => number,
+) {
   for (let i = 0; i < count && g.sparks.length < RULES.maxSparks; i++) {
     const a = rng() * TAU;
     const v = speed * (0.3 + 0.7 * rng());

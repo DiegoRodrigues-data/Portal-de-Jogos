@@ -1,10 +1,32 @@
 // Botões de toque dos jogos de teclado: cada botão aperta uma tecla (KeyboardEvent
 // sintético na janela), e o jogo, que já escuta o teclado (useGameKeys), não precisa
 // saber de toque. `hold` segura a tecla enquanto o dedo estiver no botão.
-import { ArrowDownToLine, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsDown, ChevronUp, Crosshair, Flag, RotateCw, Scissors, Sparkles, type LucideIcon } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import {
+  ArrowDownToLine,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsDown,
+  ChevronUp,
+  Crosshair,
+  Flag,
+  RotateCw,
+  Scissors,
+  Sparkles,
+  type LucideIcon,
+} from 'lucide-react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react';
 
-import type { TouchButton, TouchLayout } from '../types';
+import { type Arrow, dpadArrow, dpadButtonSize, PORTAL_CONTROLS } from '../shared/screens';
+import type { TouchButton, TouchDpad, TouchLayout } from '../types';
 
 /** Os rótulos dos botões (símbolos curtos definidos pelos jogos) viram ícones lucide. */
 const GLYPHS: Record<string, LucideIcon> = {
@@ -26,8 +48,33 @@ export function pressKey(code: string, type: 'keydown' | 'keyup') {
   window.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true, cancelable: true }));
 }
 
+// Estado dos botões liga/desliga: o jogo diz se está ligado, o botão só mostra.
+const toggles = new Map<string, boolean>();
+const listeners = new Set<() => void>();
+
+/** O jogo avisa se o botão liga/desliga da tecla `code` está ligado (o botão fica aceso). */
+export function setTouchToggle(code: string, on: boolean) {
+  if ((toggles.get(code) ?? false) !== on) {
+    toggles.set(code, on);
+    listeners.forEach((l) => l());
+  }
+}
+
+function subscribeToggles(l: () => void) {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+}
+
+function useToggle(code: string, enabled: boolean): boolean {
+  const on = useSyncExternalStore(subscribeToggles, () => toggles.get(code) ?? false);
+  return enabled && on;
+}
+
 function Button({ b, size }: { b: TouchButton; size: number }) {
   const held = useRef(false);
+  const on = useToggle(b.code, !!b.toggle);
   const Icon = GLYPHS[b.label];
   const release = () => {
     if (held.current) {
@@ -41,6 +88,7 @@ function Button({ b, size }: { b: TouchButton; size: number }) {
     <button
       type="button"
       aria-label={b.label}
+      aria-pressed={b.toggle ? on : undefined}
       onPointerDown={(e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -61,9 +109,13 @@ function Button({ b, size }: { b: TouchButton; size: number }) {
         width: size,
         height: size,
         borderRadius: size / 2,
-        border: `2px solid ${b.color ? 'rgba(255,255,255,0.55)' : 'rgba(255, 204, 0, 0.75)'}`,
-        background: b.color ?? 'rgba(18, 26, 58, 0.62)',
+        // ligado: aceso (cor cheia, borda branca grossa e brilho); desligado: apagado
+        border: on
+          ? '4px solid #fff'
+          : `2px solid ${b.color ? 'rgba(255,255,255,0.55)' : 'rgba(255, 204, 0, 0.75)'}`,
+        background: b.toggle && !on ? 'rgba(18, 26, 58, 0.62)' : (b.color ?? 'rgba(18, 26, 58, 0.62)'),
         color: b.color ? '#fff' : '#ffcc00',
+        opacity: b.toggle && !on ? 0.85 : 1,
         fontSize: size * 0.42,
         fontWeight: 800,
         lineHeight: 1,
@@ -71,7 +123,10 @@ function Button({ b, size }: { b: TouchButton; size: number }) {
         alignItems: 'center',
         justifyContent: 'center',
         backdropFilter: 'blur(4px)',
-        boxShadow: '0 4px 0 rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.12)',
+        boxShadow: on
+          ? '0 0 18px 4px rgba(255,255,255,0.55), 0 4px 0 rgba(0,0,0,0.35)'
+          : '0 4px 0 rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.12)',
+        transform: on ? 'scale(1.06)' : undefined,
         touchAction: 'none',
         userSelect: 'none',
         WebkitUserSelect: 'none',
@@ -85,29 +140,164 @@ function Button({ b, size }: { b: TouchButton; size: number }) {
   );
 }
 
-/** Dois grupos de botões nos cantos de baixo (polegares). `size` em pixels da tela. */
-export function TouchControls({ layout, size = 68 }: { layout: TouchLayout; size?: number }) {
-  const group = (buttons: TouchButton[] | undefined, side: 'left' | 'right') =>
-    buttons && buttons.length > 0 ? (
+const ARROWS: { code: Arrow; Icon: LucideIcon; col: number; row: number }[] = [
+  { code: 'ArrowUp', Icon: ChevronUp, col: 2, row: 1 },
+  { code: 'ArrowLeft', Icon: ChevronLeft, col: 1, row: 2 },
+  { code: 'ArrowRight', Icon: ChevronRight, col: 3, row: 2 },
+  { code: 'ArrowDown', Icon: ChevronDown, col: 2, row: 3 },
+];
+
+/**
+ * Cruz direcional: uma área só, e a seta sai da direção do dedo em relação ao centro,
+ * então dá para deslizar de um braço ao outro sem levantar o dedo.
+ */
+function Dpad({ dpad, size }: { dpad: TouchDpad; size: number }) {
+  const hold = dpad.hold ?? true;
+  const cell = dpadButtonSize(size);
+  const gap = PORTAL_CONTROLS.dpadGap;
+  const side = 3 * cell + 2 * gap;
+  const current = useRef<Arrow | null>(null);
+  const pressed = useRef(false);
+  const [lit, setLit] = useState<Arrow | null>(null);
+  const go = (next: Arrow | null) => {
+    const prev = current.current;
+    if (next === prev) {
+      return;
+    }
+    if (prev && hold) {
+      pressKey(prev, 'keyup');
+    }
+    current.current = next;
+    setLit(next);
+    if (next) {
+      pressKey(next, 'keydown');
+      if (!hold) {
+        pressKey(next, 'keyup');
+      }
+    }
+  };
+  const track = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    go(
+      dpadArrow(
+        e.clientX - (r.left + r.width / 2),
+        e.clientY - (r.top + r.height / 2),
+        (cell / 2) * (r.width / side),
+      ),
+    );
+  };
+  const release = () => {
+    pressed.current = false;
+    go(null);
+  };
+  // soltar a seta se a cruz sumir com o dedo em cima
+  useEffect(() => release, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div
+      role="group"
+      aria-label="setas"
+      onPointerDown={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        pressed.current = true;
+        track(e);
+      }}
+      onPointerMove={(e) => {
+        if (pressed.current) {
+          track(e);
+        }
+      }}
+      onPointerUp={release}
+      onPointerCancel={release}
+      onLostPointerCapture={release}
+      onContextMenu={(e) => e.preventDefault()}
+      style={{
+        width: side,
+        height: side,
+        display: 'grid',
+        gridTemplateColumns: `repeat(3, ${cell}px)`,
+        gridTemplateRows: `repeat(3, ${cell}px)`,
+        gap,
+        touchAction: 'none',
+        userSelect: 'none',
+        WebkitUserSelect: 'none',
+        WebkitTouchCallout: 'none',
+        pointerEvents: 'auto',
+        cursor: 'pointer',
+      }}
+    >
+      {ARROWS.map(({ code, Icon, col, row }) => (
+        <div
+          key={code}
+          style={{
+            gridColumn: col,
+            gridRow: row,
+            borderRadius: cell * 0.28,
+            border: `2px solid ${lit === code ? '#fff' : 'rgba(255, 204, 0, 0.75)'}`,
+            background: lit === code ? 'rgba(255, 204, 0, 0.55)' : 'rgba(18, 26, 58, 0.62)',
+            color: lit === code ? '#fff' : '#ffcc00',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            backdropFilter: 'blur(4px)',
+            boxShadow: '0 4px 0 rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.12)',
+            pointerEvents: 'none',
+          }}
+        >
+          <Icon size={cell * 0.6} strokeWidth={2.8} />
+        </div>
+      ))}
       <div
         style={{
-          position: 'absolute',
-          bottom: 'max(14px, env(safe-area-inset-bottom))',
-          [side]: 'max(14px, env(safe-area-inset-' + side + '))',
-          display: 'flex',
-          gap: 12,
-          flexWrap: 'wrap',
-          maxWidth: size * 2 + 12,
-          justifyContent: side === 'left' ? 'flex-start' : 'flex-end',
+          gridColumn: 2,
+          gridRow: 2,
+          borderRadius: '50%',
+          margin: cell * 0.28,
+          background: 'rgba(18, 26, 58, 0.45)',
           pointerEvents: 'none',
-          zIndex: 20,
         }}
-      >
-        {buttons.map((b) => (
-          <Button key={b.code + b.label} b={b} size={size} />
-        ))}
-      </div>
-    ) : null;
+      />
+    </div>
+  );
+}
+
+/**
+ * Dois grupos de botões nos cantos de baixo (polegares), ou a cruz direcional num deles.
+ * `size` em pixels da tela (`touchButtonSize` de shared/screens: as medidas que os jogos
+ * usam para não pôr nada embaixo dos botões).
+ */
+export function TouchControls({ layout, size = 68 }: { layout: TouchLayout; size?: number }) {
+  const { edge, gap } = PORTAL_CONTROLS;
+  const dpadSide = layout.dpad ? (layout.dpad.side ?? 'left') : null;
+  const corner = (side: 'left' | 'right', children: ReactNode, maxWidth?: number) => (
+    <div
+      style={{
+        position: 'absolute',
+        bottom: `max(${edge}px, env(safe-area-inset-bottom))`,
+        [side]: `max(${edge}px, env(safe-area-inset-${side}))`,
+        display: 'flex',
+        gap,
+        flexWrap: 'wrap',
+        maxWidth,
+        justifyContent: side === 'left' ? 'flex-start' : 'flex-end',
+        pointerEvents: 'none',
+        zIndex: 20,
+      }}
+    >
+      {children}
+    </div>
+  );
+  const group = (buttons: TouchButton[] | undefined, side: 'left' | 'right') =>
+    dpadSide === side
+      ? corner(side, <Dpad dpad={layout.dpad!} size={size} />)
+      : buttons && buttons.length > 0
+        ? corner(
+            side,
+            buttons.map((b) => <Button key={b.code + b.label} b={b} size={size} />),
+            size * 2 + gap,
+          )
+        : null;
   return (
     <>
       {group(layout.left, 'left')}

@@ -48,13 +48,14 @@ export function OptionFace({ o, size }: { o: Option; size: number }) {
     return <VisualView v={o.visual} h={size * 0.82} />;
   }
   const parts: ReactNode[] = [];
-  if (o.color && !o.emoji && !o.text) {
+  if (o.color && !o.emoji) {
+    // bolinha de cor; com texto, o nome vai embaixo
     parts.push(
       <span
         key="c"
         style={{
-          width: size * 0.6,
-          height: size * 0.6,
+          width: size * (o.text ? 0.42 : 0.6),
+          height: size * (o.text ? 0.42 : 0.6),
           borderRadius: '50%',
           background: o.color,
           display: 'block',
@@ -74,7 +75,7 @@ export function OptionFace({ o, size }: { o: Option; size: number }) {
     const len = [...o.text].length;
     const fs = Math.max(
       16,
-      Math.min(o.emoji ? size * 0.2 : size * 0.5, (size * 1.9) / Math.max(1, len * 0.62)),
+      Math.min(o.emoji || o.color ? size * 0.2 : size * 0.5, (size * 1.9) / Math.max(1, len * 0.62)),
     );
     parts.push(
       <span
@@ -84,7 +85,7 @@ export function OptionFace({ o, size }: { o: Option; size: number }) {
           fontWeight: 800,
           fontSize: fs,
           lineHeight: 1.1,
-          color: o.color && (o.emoji || o.text) ? o.color : T.ink,
+          color: o.color && o.emoji ? o.color : T.ink,
           textAlign: 'center',
         }}
       >

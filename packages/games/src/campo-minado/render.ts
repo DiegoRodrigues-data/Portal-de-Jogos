@@ -197,7 +197,13 @@ export function draw(
   if (g.phase === 'playing' && o.press && o.press.t > 0.15 && g.exists[o.press.cell]) {
     const b = cellBox(g, o.press.cell);
     ctx.beginPath();
-    ctx.arc(b.x + s / 2, b.y + s / 2, s * 0.42, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, o.press.t));
+    ctx.arc(
+      b.x + s / 2,
+      b.y + s / 2,
+      s * 0.42,
+      -Math.PI / 2,
+      -Math.PI / 2 + Math.PI * 2 * Math.min(1, o.press.t),
+    );
     ctx.strokeStyle = FLAG_COLOR;
     ctx.lineWidth = Math.max(3, s * 0.08);
     ctx.lineCap = 'round';
@@ -209,7 +215,16 @@ export function draw(
     [`${common.hud.time}  ${formatTime(g.time)}`],
     [`${t.hud.mines}  ${minesLeft(g)}`],
     [t.sizes[g.size], COLORS.dim],
-    ...(o.best !== null ? ([[`${common.hud.best}  ${formatTime(o.best)}`, COLORS.dim]] as [string, string][]) : []),
-    ...(o.tapMode ? ([[o.tapMode === 'flag' ? t.hud.tapFlag : t.hud.tapOpen, o.tapMode === 'flag' ? FLAG_COLOR : COLORS.hud]] as [string, string][]) : []),
+    ...(o.best !== null
+      ? ([[`${common.hud.best}  ${formatTime(o.best)}`, COLORS.dim]] as [string, string][])
+      : []),
+    ...(o.tapMode
+      ? ([
+          [
+            o.tapMode === 'flag' ? t.hud.tapFlag : t.hud.tapOpen,
+            o.tapMode === 'flag' ? FLAG_COLOR : COLORS.hud,
+          ],
+        ] as [string, string][])
+      : []),
   ]);
 }

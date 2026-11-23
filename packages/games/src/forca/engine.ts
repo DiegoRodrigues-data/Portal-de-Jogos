@@ -150,7 +150,12 @@ export function plainLetters(word: string): string[] {
 export const minLengthAt = (level: number) => RULES.minLength[Math.min(level, RULES.minLength.length) - 1];
 
 export function wordPoints(level: number, balloons: number, clean: boolean): number {
-  return RULES.pointsPerWord + (level - 1) * RULES.pointsPerLevel + balloons * RULES.pointsPerBalloon + (clean ? RULES.cleanBonus : 0);
+  return (
+    RULES.pointsPerWord +
+    (level - 1) * RULES.pointsPerLevel +
+    balloons * RULES.pointsPerBalloon +
+    (clean ? RULES.cleanBonus : 0)
+  );
 }
 
 function drawWord(g: Game, rng: () => number) {
@@ -178,7 +183,12 @@ export function startMatch(g: Game, words: WordEntry[], rng: () => number = Math
   // a mesma lista segue de onde parou: perder não traz as mesmas palavras de volta
   const same = g.pool === words;
   const previous = g.entry;
-  Object.assign(g, createGame(), { phase: 'playing', pool: words, unused: same ? g.unused : [...words], entry: same ? previous : null });
+  Object.assign(g, createGame(), {
+    phase: 'playing',
+    pool: words,
+    unused: same ? g.unused : [...words],
+    entry: same ? previous : null,
+  });
   drawWord(g, rng);
   g.events.push({ kind: 'start' });
 }
@@ -321,7 +331,14 @@ export function sceneLayout(l: Pick<ArenaLayout, 'arena' | 'her' | 'herRight' | 
   const roomAbove = (body.y - margin - gap - bob * 2) / (BOUQUET_H + KNOT);
   const beside = tall || roomAbove < RULES.minBalloonR;
   const r = tall
-    ? Math.max(0, Math.min(RULES.balloonR, (free.width - gap * 2) / BOUQUET_W, (height - margin - bob * 2) / (BOUQUET_H + KNOT)))
+    ? Math.max(
+        0,
+        Math.min(
+          RULES.balloonR,
+          (free.width - gap * 2) / BOUQUET_W,
+          (height - margin - bob * 2) / (BOUQUET_H + KNOT),
+        ),
+      )
     : beside
       ? Math.min(RULES.balloonR, (free.width * 0.35) / BOUQUET_W)
       : Math.min(RULES.balloonR, roomAbove);
@@ -332,7 +349,9 @@ export function sceneLayout(l: Pick<ArenaLayout, 'arena' | 'her' | 'herRight' | 
       ? free.x + free.width - gap - w / 2
       : free.x + gap + w / 2
     : clamp(her.x + her.width / 2, margin + w / 2, width - margin - w / 2);
-  const top = beside ? clamp(her.y + her.height * 0.12, margin + bob, height - margin - bob - h) : body.y - gap - bob - h;
+  const top = beside
+    ? clamp(her.y + her.height * 0.12, margin + bob, height - margin - bob - h)
+    : body.y - gap - bob - h;
   const cy = top + (BOUQUET_H * r) / 2;
   const balloons = BOUQUET.map(([dx, dy]) => ({ x: cx + dx * r, y: cy + dy * r, r }));
 
@@ -379,10 +398,18 @@ export function sceneLayout(l: Pick<ArenaLayout, 'arena' | 'her' | 'herRight' | 
   const roomForKeys = bottom - keysTop - RULES.pauseHeight - RULES.keyGap;
   const keySize = (rows: string[]) => {
     const cols = Math.max(...rows.map((row) => row.length));
-    return Math.max(0, Math.min(RULES.keyMax, (columnW - (cols - 1) * RULES.keyGap) / cols, roomForKeys / rows.length - RULES.keyGap));
+    return Math.max(
+      0,
+      Math.min(
+        RULES.keyMax,
+        (columnW - (cols - 1) * RULES.keyGap) / cols,
+        roomForKeys / rows.length - RULES.keyGap,
+      ),
+    );
   };
   // numa coluna estreita, o QWERTY fica miúdo: a grade alfabética tem teclas maiores
-  const rows = keySize(KEY_ROWS) < RULES.keyMin && keySize(ABC_ROWS) > keySize(KEY_ROWS) ? ABC_ROWS : KEY_ROWS;
+  const rows =
+    keySize(KEY_ROWS) < RULES.keyMin && keySize(ABC_ROWS) > keySize(KEY_ROWS) ? ABC_ROWS : KEY_ROWS;
   const key = keySize(rows);
   const keysCx = colX + columnW / 2;
   const keys: KeyBox[] = rows.flatMap((row, ri) => {
@@ -413,10 +440,12 @@ export function sceneLayout(l: Pick<ArenaLayout, 'arena' | 'her' | 'herRight' | 
   };
 }
 
-const inside = (b: Box, x: number, y: number) => x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height;
+const inside = (b: Box, x: number, y: number) =>
+  x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height;
 
 /** A letra do teclado da tela nesse ponto (coordenadas da arena). */
-export const keyAt = (s: Scene, x: number, y: number): string | null => s.keys.find((k) => inside(k, x, y))?.letter ?? null;
+export const keyAt = (s: Scene, x: number, y: number): string | null =>
+  s.keys.find((k) => inside(k, x, y))?.letter ?? null;
 
 export const onPause = (s: Scene, x: number, y: number) => inside(s.pause, x, y);
 
@@ -425,5 +454,10 @@ export function wordCells(s: Scene, count: number): Box[] {
   const cell = Math.min(RULES.cellMax, (s.wordRow.width - (count - 1) * RULES.cellGap) / Math.max(1, count));
   const total = count * cell + (count - 1) * RULES.cellGap;
   const x0 = s.wordRow.x + (s.wordRow.width - total) / 2;
-  return Array.from({ length: count }, (_, i) => ({ x: x0 + i * (cell + RULES.cellGap), y: s.wordRow.y, width: cell, height: s.wordRow.height }));
+  return Array.from({ length: count }, (_, i) => ({
+    x: x0 + i * (cell + RULES.cellGap),
+    y: s.wordRow.y,
+    width: cell,
+    height: s.wordRow.height,
+  }));
 }

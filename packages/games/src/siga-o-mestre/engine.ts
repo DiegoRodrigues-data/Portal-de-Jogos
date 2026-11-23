@@ -4,6 +4,7 @@
 // Regras: a sequência começa com `startLength` gestos e ganha um a cada rodada acertada
 // (a parte antiga não muda). Os gestos ficam mais rápidos com o nível. Errar ou deixar
 // o tempo acabar custa uma vida e ela repete a mesma sequência; sem vidas, fim de jogo.
+import { type AgeTuning, NO_TUNING } from '../shared/age';
 import type { Box } from '../shared/layout';
 
 export type Phase = 'start' | 'playing' | 'paused' | 'over';
@@ -56,19 +57,40 @@ export type Game = {
   rounds: number;
   score: number;
   time: number;
+  /** Ajuste pela idade de quem joga (shared/age): os menores veem cada gesto por mais tempo e têm mais tempo para responder. */
+  tuning: AgeTuning;
   events: EngineEvent[];
 };
 
-export function createGame(): Game {
-  return { phase: 'start', stage: 'lead', sequence: [], index: 0, timer: 0, lit: null, lives: RULES.lives, level: 1, rounds: 0, score: 0, time: 0, events: [] };
+export function createGame(tuning: AgeTuning = NO_TUNING): Game {
+  return {
+    phase: 'start',
+    stage: 'lead',
+    sequence: [],
+    index: 0,
+    timer: 0,
+    lit: null,
+    lives: RULES.lives,
+    level: 1,
+    rounds: 0,
+    score: 0,
+    time: 0,
+    tuning,
+    events: [],
+  };
 }
 
-export const stepTimeAt = (level: number) => Math.max(RULES.minStepTime, RULES.stepTime - (level - 1) * RULES.stepShrink);
+/** Tempo de cada gesto na tela no nível; `tuning.time` o alonga para os menores. */
+export const stepTimeAt = (level: number, tuning: AgeTuning = NO_TUNING) =>
+  Math.max(RULES.minStepTime, RULES.stepTime - (level - 1) * RULES.stepShrink) * tuning.time;
+
+/** Segundos para cada tecla. */
+export const inputTimeFor = (tuning: AgeTuning = NO_TUNING) => RULES.inputTime * tuning.time;
 
 const randomPad = (rng: () => number): Pad => PADS[Math.floor(rng() * PADS.length) % PADS.length];
 
 export function startMatch(g: Game, rng: () => number = Math.random) {
-  Object.assign(g, createGame(), { phase: 'playing', stage: 'lead', timer: RULES.lead });
+  Object.assign(g, createGame(g.tuning), { phase: 'playing', stage: 'lead', timer: RULES.lead });
   for (let i = 0; i < RULES.startLength; i++) {
     g.sequence.push(randomPad(rng));
   }
@@ -85,7 +107,7 @@ export function togglePause(g: Game) {
 
 function showStep(g: Game) {
   const pad = g.sequence[g.index];
-  const dur = stepTimeAt(g.level);
+  const dur = stepTimeAt(g.level, g.tuning);
   g.lit = { pad, ttl: dur * RULES.litRatio, wrong: false };
   g.timer = dur;
   g.events.push({ kind: 'show', pad });
@@ -118,7 +140,7 @@ export function press(g: Game, pad: Pad, rng: () => number = Math.random) {
   g.lit = { pad, ttl: 0.22, wrong: false };
   g.score += RULES.pointsPerStep;
   g.index += 1;
-  g.timer = RULES.inputTime;
+  g.timer = inputTimeFor(g.tuning);
   g.events.push({ kind: 'press', pad });
   if (g.index >= g.sequence.length) {
     g.rounds += 1;
@@ -167,7 +189,7 @@ export function step(g: Game, dt: number) {
         g.stage = 'input';
         g.index = 0;
         g.lit = null;
-        g.timer = RULES.inputTime;
+        g.timer = inputTimeFor(g.tuning);
       }
       break;
     case 'input':
@@ -182,7 +204,12 @@ export function padBoxes(free: { x: number; width: number }, height: number): Re
   const gap = size * 0.14;
   const cx = free.x + free.width / 2;
   const cy = height * 0.54;
-  const box = (dx: number, dy: number): Box => ({ x: cx + dx * (size + gap) - size / 2, y: cy + dy * (size + gap) - size / 2, width: size, height: size });
+  const box = (dx: number, dy: number): Box => ({
+    x: cx + dx * (size + gap) - size / 2,
+    y: cy + dy * (size + gap) - size / 2,
+    width: size,
+    height: size,
+  });
   return { up: box(0, -1), right: box(1, 0), down: box(0, 1), left: box(-1, 0) };
 }
 
@@ -193,7 +220,12 @@ const BELOW_PADS = 64;
  * Faixa horizontal dos botões: o lado livre dela nas telas deitadas; nas telas em pé (ela
  * embaixo, à direita) a largura toda, se a cruz e o progresso couberem acima dela.
  */
-export function padSpan(width: number, height: number, her: Box, free: { x: number; width: number }): { x: number; width: number } {
+export function padSpan(
+  width: number,
+  height: number,
+  her: Box,
+  free: { x: number; width: number },
+): { x: number; width: number } {
   if (height <= width) {
     return free;
   }

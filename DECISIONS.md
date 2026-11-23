@@ -47,3 +47,43 @@ A leitura em voz alta usava a voz do sistema (Web Speech), que muda de aparelho 
 Guará. A pedido do dono do produto, ela fica desligada em toda a plataforma até a voz oficial ser definida: uma chave
 só (`VOICE_ENABLED` em `packages/shared/src/constants.ts`) faz `speakText` (site) e `speak` (jogos) não falarem e
 esconde os botões 🔊. Os efeitos sonoros e a música dos jogos continuam.
+
+## Jogos de conteúdo: dados + gerador sobre moldes comuns (23/11/2026)
+
+Os jogos de conteúdo (Fases 7 a 10) não são jogos de canvas como os de arcade: cada um é uma definição
+(`LearnGameDef`) com um **gerador de itens** sobre **13 moldes** em DOM (`packages/games/src/learn`). Assim 135 jogos
+custam pouco, todos seguem os mesmos princípios pedagógicos (no motor, não em cada jogo) e todo item é conferido
+automaticamente (`checkGame`). Figuras são emoji e visuais em SVG (relógio, fração, reta, moedas, mapa do Brasil em
+ladrilhos), sem imagens para baixar; a ilustração de cada jogo segue o estilo aprovado (gerada à parte).
+
+- **Motor** (`engine.ts`): nível que se ajusta (3 acertos de primeira sobem, 2 erros descem, alvo ~80 %), revisão
+  espaçada Leitner (errado volta 3 itens depois e em 10 min; certo em 1, 3, 7 e 21 dias), intercalação (1 em 4 itens
+  de nível já vencido), dicas em degraus (apontar, tirar opções, mostrar) sem punição, duas tentativas e depois a
+  resposta com explicação. Nível e revisão ficam no aparelho, por jogador.
+- **Pontuação da partida** (métrica principal no catálogo): 65 % acertos de primeira sem dica + 35 % nível alcançado,
+  com o mesmo "bom" em todas as idades (o jogo já se ajusta à criança).
+- **Voz**: jogos que só funcionam ouvindo têm `needsVoice` e ficam fora da vitrine enquanto `VOICE_ENABLED = false`.
+
+## Domínio por objetivo, e não nota (23/11/2026)
+
+Para os pais e a escola, "nota 72 em matemática" diz pouco. Cada resposta vai para `item_attempts` com o objetivo
+(ligado à BNCC) e o erro típico, e o domínio de cada objetivo vira um de **4 degraus** (`learn/mastery.ts`):
+"já sabe" exige ≥ 6 respostas, ≥ 80 % de acerto sem dica nas 12 últimas, acertos sem dica em **2 dias diferentes** e
+as 3 últimas certas (lembrou, não só acabou de ver); "quase" ≥ 60 %; quem sabia e ficou 45 dias sem praticar aparece
+como "relembrar". A nota 0–100 por habilidade continua, mas como "habilidades de jogo" e atrás de "ver todos os dados".
+
+- **Partida ao acaso** (mediana < 0,7 s e < 50 % de acerto): fica registrada, mas fora da nota e do domínio.
+- **Retenção**: respostas item a item por 12 meses (tarefa diária apaga); o domínio resumido e as conquistas ficam.
+  A exportação da criança inclui tudo (LGPD).
+- **Professor corrige**: "combina / sabe menos / sabe mais" fica em `mastery_feedback`; serve para calibrar a regra
+  com dados de sala (ainda não altera o degrau).
+- **Recortes da distribuição real**: Labirinto por nível, Campo Minado por tamanho e aparelho, Pintura e Fliperama por
+  aparelho (`SEGMENTED`), usados quando o recorte tem 20+ partidas.
+
+## Painéis: frase antes de número (23/11/2026)
+
+Toda tela abre com uma frase gerada (`childSentence`, `orgLearning.sentence`): "A Ana já sabe contar objetos até 10 e
+está aprendendo a somar até 20". Depois o detalhe por área (degraus com ícone + rótulo, nunca só cor) e, por último,
+"ver todos os dados". Cada informação termina numa ação (atividade de 5 minutos sem tela, jogos do conteúdo, grupo de
+reforço, tarefa). Não há ranking entre crianças. O resumo semanal por e-mail tem o consentimento gravado
+(`users.weekly_email`), mas o envio depende de configurar um servidor de e-mail (pendente).

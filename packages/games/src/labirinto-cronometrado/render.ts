@@ -4,11 +4,23 @@
 // mesma cor da nave dos outros jogos) com a célula dele destacada e um rastro de
 // pontinhos; a chave dourada; a porta da saída vermelha com cadeado enquanto fechada,
 // verde e aberta depois da chave.
-import { COLORS, drawBackdrop, drawHudAt, drawPlayerHalo, HUD_FONT, HudLine, outlined, PLAYER, playerStroke, Star, text } from '../shared/draw';
+import {
+  COLORS,
+  drawBackdrop,
+  drawHudAt,
+  drawPlayerHalo,
+  HUD_FONT,
+  HudLine,
+  outlined,
+  PLAYER,
+  playerStroke,
+  Star,
+  text,
+} from '../shared/draw';
 import type { ArenaLayout } from '../shared/layout';
 import { formatTime } from '../shared/random';
 import type { CommonText } from '../shared/text';
-import { canMove, Dir, DX, DY, Game, idx, playerPoint, RULES } from './engine';
+import { canMove, Dir, DX, DY, Game, idx, playerPoint, RULES, timeLimitFor } from './engine';
 import type { LabirintoText } from './text';
 
 const WALL = 'rgba(201, 194, 255, 0.8)';
@@ -230,8 +242,9 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, o: DrawOptions) {
   ctx.restore();
 
   const lines: HudLine[] = [[`${o.common.hud.time} ${formatTime(g.time)}`]];
-  if (RULES.timeLimit > 0) {
-    lines.push([`${o.t.hud.left} ${formatTime(Math.max(0, RULES.timeLimit - g.time))}`, LOCKED]);
+  const limit = timeLimitFor(g.tuning);
+  if (limit > 0) {
+    lines.push([`${o.t.hud.left} ${formatTime(Math.max(0, limit - g.time))}`, LOCKED]);
   }
   lines.push(g.hasKey ? [o.t.hud.keyTaken, KEY] : [o.t.hud.keyMissing, COLORS.dim]);
   lines.push([`${o.common.hud.level} ${o.level} · ${o.t.hud.rows(g.rows)}`, WALL]);

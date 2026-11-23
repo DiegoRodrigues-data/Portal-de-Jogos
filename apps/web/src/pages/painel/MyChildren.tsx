@@ -6,6 +6,7 @@ import { ErrorBox, PageHeader, Spinner } from '../../components/ui';
 import { get } from '../../lib/api';
 import { fmtDate } from '../../lib/format';
 import { HeartHandshake } from 'lucide-react';
+import { FamilyWeeks } from './SchoolLearning';
 
 export function MyChildren() {
   const q = useQuery({ queryKey: ['me-children'], queryFn: () => get<ChildDto[]>('/me/children') });
@@ -27,6 +28,9 @@ export function MyChildren() {
             </span>
           </Link>
         ))}
+      </div>
+      <div className="mt-5 flex flex-col gap-5">
+        <FamilyWeeks />
       </div>
     </div>
   );

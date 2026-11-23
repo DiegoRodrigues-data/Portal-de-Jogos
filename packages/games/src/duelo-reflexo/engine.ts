@@ -6,6 +6,7 @@
 // partir do segundo duelo ela às vezes blefa durante a espera. Apertar antes do sinal
 // (na espera ou no blefe) é queimar a largada e perde o duelo. Cada duelo perdido custa
 // uma vida; sem vidas, fim de jogo, depois de mostrar os tempos do último duelo.
+import { type AgeTuning, NO_TUNING } from '../shared/age';
 import type { Box } from '../shared/layout';
 
 export type Phase = 'start' | 'playing' | 'paused' | 'over';
@@ -107,10 +108,16 @@ export type Game = {
   reactions: number[];
   /** Tempo total de jogo: anima a barra da espera sem dizer nada sobre o sinal. */
   time: number;
+  /**
+   * Ajuste pela idade de quem joga (shared/age): para os menores ela reage mais devagar
+   * (mais tempo para ganhar dela) e o resultado fica mais tempo na tela. O tempo medido
+   * da criança não muda.
+   */
+  tuning: AgeTuning;
   events: EngineEvent[];
 };
 
-export function createGame(): Game {
+export function createGame(tuning: AgeTuning = NO_TUNING): Game {
   return {
     phase: 'start',
     stage: 'wait',
@@ -130,20 +137,30 @@ export function createGame(): Game {
     bestReaction: null,
     reactions: [],
     time: 0,
+    tuning,
     events: [],
   };
 }
 
-/** Reação dela sem a variação: cai a cada duelo e para no piso. */
-export const herBaseAt = (duel: number) => Math.max(RULES.herFloor, RULES.herStart - (duel - 1) * RULES.herDrop);
+/**
+ * Reação dela sem a variação: cai a cada duelo e para no piso. `tuning.time` a alonga
+ * para os menores (aos 4 anos ela começa em ~950 ms e o piso fica em ~350 ms).
+ */
+export const herBaseAt = (duel: number, tuning: AgeTuning = NO_TUNING) =>
+  Math.max(RULES.herFloor, RULES.herStart - (duel - 1) * RULES.herDrop) * tuning.time;
 
 /** Reação dela num duelo. A variação só soma, então nunca passa do piso. */
-export const herReactionAt = (duel: number, rng: () => number = Math.random) => herBaseAt(duel) + rng() * RULES.herJitter;
+export const herReactionAt = (duel: number, rng: () => number = Math.random, tuning: AgeTuning = NO_TUNING) =>
+  herBaseAt(duel, tuning) + rng() * RULES.herJitter;
 
-export const bluffChanceAt = (duel: number) => (duel < RULES.bluffFromDuel ? 0 : Math.min(RULES.bluffMaxChance, RULES.bluffChance + (duel - RULES.bluffFromDuel) * RULES.bluffGrow));
+export const bluffChanceAt = (duel: number) =>
+  duel < RULES.bluffFromDuel
+    ? 0
+    : Math.min(RULES.bluffMaxChance, RULES.bluffChance + (duel - RULES.bluffFromDuel) * RULES.bluffGrow);
 
 /** Pontos de um duelo ganho: quanto mais curto o tempo, maior o bônus. */
-export const pointsFor = (reaction: number) => RULES.pointsPerWin + Math.round(Math.max(0, RULES.bonusFrom - reaction) * RULES.bonusPerSecond);
+export const pointsFor = (reaction: number) =>
+  RULES.pointsPerWin + Math.round(Math.max(0, RULES.bonusFrom - reaction) * RULES.bonusPerSecond);
 
 /** Sorteia os blefes de uma espera, um em cada fatia da janela permitida. */
 export function planBluffs(duel: number, wait: number, rng: () => number): Game['bluffs'] {
@@ -151,7 +168,8 @@ export function planBluffs(duel: number, wait: number, rng: () => number): Game[
   if (chance <= 0 || rng() >= chance) {
     return [];
   }
-  const count = RULES.maxBluffs > 1 && wait >= RULES.twoBluffsWait && rng() < chance / 2 ? RULES.maxBluffs : 1;
+  const count =
+    RULES.maxBluffs > 1 && wait >= RULES.twoBluffsWait && rng() < chance / 2 ? RULES.maxBluffs : 1;
   const span = wait - RULES.bluffGap - RULES.bluffMinAt;
   const slice = span / count;
   return Array.from({ length: count }, (_, i) => ({
@@ -169,12 +187,12 @@ function arm(g: Game, rng: () => number) {
   g.waited = 0;
   g.clock = 0;
   g.bluffTtl = 0;
-  g.her = herReactionAt(g.duel, rng);
+  g.her = herReactionAt(g.duel, rng, g.tuning);
   g.bluffs = planBluffs(g.duel, wait, rng);
 }
 
 export function startMatch(g: Game, rng: () => number = Math.random) {
-  Object.assign(g, createGame(), { phase: 'playing' });
+  Object.assign(g, createGame(g.tuning), { phase: 'playing' });
   arm(g, rng);
   g.events.push({ kind: 'start' });
 }
@@ -200,7 +218,8 @@ function measured(g: Game, reaction: number) {
 }
 
 /** Reação média da partida (s), ou null se nada foi medido. */
-export const averageReaction = (g: Game) => (g.reactions.length > 0 ? g.reactions.reduce((a, r) => a + r, 0) / g.reactions.length : null);
+export const averageReaction = (g: Game) =>
+  g.reactions.length > 0 ? g.reactions.reduce((a, r) => a + r, 0) / g.reactions.length : null;
 
 function settle(g: Game, outcome: Outcome, you: number | null, earlyBy: number | null) {
   const won = outcome === 'won';
@@ -208,7 +227,7 @@ function settle(g: Game, outcome: Outcome, you: number | null, earlyBy: number |
   g.last = { outcome, you, her: g.her, earlyBy, points };
   g.history.push(won ? 'won' : 'lost');
   g.stage = 'result';
-  g.timer = won ? RULES.afterWin : RULES.afterLoss;
+  g.timer = (won ? RULES.afterWin : RULES.afterLoss) * g.tuning.time;
   g.bluffTtl = 0;
   g.bluffs = [];
   if (won && you !== null) {
@@ -328,7 +347,12 @@ export function duelLayout(free: { x: number; width: number }, height: number, h
   const x = free.x + (free.width - width) / 2;
   const top = hud.y + hud.height + 8;
   const room = Math.max(0, height - top - BOTTOM);
-  const row = (share: number, before: number): Box => ({ x, y: top + room * before, width, height: room * share });
+  const row = (share: number, before: number): Box => ({
+    x,
+    y: top + room * before,
+    width,
+    height: room * share,
+  });
   return { score: row(0.16, 0), state: row(0.46, 0.16), bar: row(0.2, 0.62), trigger: row(0.18, 0.82) };
 }
 
@@ -336,6 +360,14 @@ export function duelLayout(free: { x: number; width: number }, height: number, h
  * A coluna na tela do portal: nas telas deitadas, no espaço livre ao lado dela; nas em pé
  * (ela embaixo, à direita), na largura toda, acima dela.
  */
-export function duelLayoutOn(width: number, height: number, her: Box, free: { x: number; width: number }, hud: Box): DuelLayout {
-  return height > width && her.y > hud.y + hud.height ? duelLayout({ x: 0, width }, her.y, hud) : duelLayout(free, height, hud);
+export function duelLayoutOn(
+  width: number,
+  height: number,
+  her: Box,
+  free: { x: number; width: number },
+  hud: Box,
+): DuelLayout {
+  return height > width && her.y > hud.y + hud.height
+    ? duelLayout({ x: 0, width }, her.y, hud)
+    : duelLayout(free, height, hud);
 }

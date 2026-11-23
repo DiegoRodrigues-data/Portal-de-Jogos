@@ -7,7 +7,13 @@ function setup() {
   let t = 0;
   const out: SessionInput[] = [];
   let n = 0;
-  const r = new SessionRecorder({ gameId: 'memoria', onSession: (s) => out.push(s), now: () => t, wall: () => Date.UTC(2026, 10, 23) + t, uuid: () => `00000000-0000-4000-8000-00000000000${n++}` });
+  const r = new SessionRecorder({
+    gameId: 'memoria',
+    onSession: (s) => out.push(s),
+    now: () => t,
+    wall: () => Date.UTC(2026, 10, 23) + t,
+    uuid: () => `00000000-0000-4000-8000-00000000000${n++}`,
+  });
   return { r, out, tick: (ms: number) => (t += ms) };
 }
 const info = { mode: 'm', score: 0 };

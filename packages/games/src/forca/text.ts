@@ -29,7 +29,8 @@ export type ForcaText = {
 export const TEXT: Localized<ForcaText> = {
   'pt-BR': {
     names: { 'pt-BR': 'Forca dos Balões', en: 'Forca em Inglês', es: 'Forca em Espanhol' },
-    goal: (name, balloons) => `Descubra a palavra, uma letra de cada vez. ${name} segura ${balloons} balões: cada letra errada estoura um. Sem balões, a partida acaba. Acerte uma palavra atrás da outra! Não precisa de acento: o A vale para Á, Ã e Â.`,
+    goal: (name, balloons) =>
+      `Descubra a palavra, uma letra de cada vez. ${name} segura ${balloons} balões: cada letra errada estoura um. Sem balões, a partida acaba. Acerte uma palavra atrás da outra! Não precisa de acento: o A vale para Á, Ã e Â.`,
     wordsIn: {
       'pt-BR': '',
       en: 'As palavras são em inglês. A dica mostra se é animal, comida, lugar…',
@@ -54,7 +55,8 @@ export const TEXT: Localized<ForcaText> = {
   },
   en: {
     names: { 'pt-BR': 'Balloon Hangman', en: 'Hangman in English', es: 'Hangman in Spanish' },
-    goal: (name, balloons) => `Find the word, one letter at a time. ${name} is holding ${balloons} balloons: each wrong letter pops one. With no balloons left, the match ends. Get one word after another! No accents needed: A also counts for Á, Ã and Â.`,
+    goal: (name, balloons) =>
+      `Find the word, one letter at a time. ${name} is holding ${balloons} balloons: each wrong letter pops one. With no balloons left, the match ends. Get one word after another! No accents needed: A also counts for Á, Ã and Â.`,
     wordsIn: {
       'pt-BR': 'The words are in Portuguese. The hint tells you if it is an animal, a food, a place…',
       en: '',
@@ -79,7 +81,8 @@ export const TEXT: Localized<ForcaText> = {
   },
   es: {
     names: { 'pt-BR': 'Ahorcado de globos', en: 'Ahorcado en inglés', es: 'Ahorcado en español' },
-    goal: (name, balloons) => `Descubre la palabra, una letra a la vez. ${name} sostiene ${balloons} globos: cada letra equivocada revienta uno. Sin globos, la partida termina. ¡Acierta una palabra tras otra! No hace falta acento: la A vale por Á, y la N por Ñ.`,
+    goal: (name, balloons) =>
+      `Descubre la palabra, una letra a la vez. ${name} sostiene ${balloons} globos: cada letra equivocada revienta uno. Sin globos, la partida termina. ¡Acierta una palabra tras otra! No hace falta acento: la A vale por Á, y la N por Ñ.`,
     wordsIn: {
       'pt-BR': 'Las palabras están en portugués. La pista dice si es un animal, una comida, un lugar…',
       en: 'Las palabras están en inglés. La pista dice si es un animal, una comida, un lugar…',

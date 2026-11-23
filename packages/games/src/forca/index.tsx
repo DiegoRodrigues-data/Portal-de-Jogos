@@ -17,13 +17,34 @@ import { loadBest, saveBest, useFrameLoop, useGameKeys } from '../shared/loop';
 import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
 import { COMMON, stripKeys } from '../shared/text';
 import type { MiniGame, MiniGameProps } from '../types';
-import { createGame, EngineEvent, Game, guess, keyAt, letterFromKey, onPause, Phase, RULES, sceneLayout, startMatch, step, togglePause } from './engine';
+import {
+  createGame,
+  EngineEvent,
+  Game,
+  guess,
+  keyAt,
+  letterFromKey,
+  onPause,
+  Phase,
+  RULES,
+  sceneLayout,
+  startMatch,
+  step,
+  togglePause,
+} from './engine';
 import { draw } from './render';
 import { TEXT } from './text';
-import { CATEGORIES, WORDS } from './words';
+import { CATEGORIES, wordsFor } from './words';
 
 const MODE = 'hangman';
-const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { start: 'largada', right: 'coleta', wrong: 'estouro', repeat: 'trava', word: 'combo', over: 'perdeu' };
+const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = {
+  start: 'largada',
+  right: 'coleta',
+  wrong: 'estouro',
+  repeat: 'trava',
+  word: 'combo',
+  over: 'perdeu',
+};
 // Tab pausa na partida: como tecla "segurada", o navegador não troca o foco
 const HELD = { Tab: 'tab' } as const;
 type Held = { tab: boolean };
@@ -37,7 +58,20 @@ function makeForca(wordLang: Lang, bestKey: string): ComponentType<MiniGameProps
   };
 }
 
-function ForcaGame({ width, height, character, characterName, onEvent, onPhase, onLook, onExit, onGesture, wordLang, bestKey }: MiniGameProps & { wordLang: Lang; bestKey: string }) {
+function ForcaGame({
+  width,
+  height,
+  character,
+  characterName,
+  onEvent,
+  onPhase,
+  onLook,
+  onExit,
+  onGesture,
+  age,
+  wordLang,
+  bestKey,
+}: MiniGameProps & { wordLang: Lang; bestKey: string }) {
   const lang = useLang();
   const t = TEXT[lang];
   const touch = isTouch();
@@ -71,11 +105,12 @@ function ForcaGame({ width, height, character, characterName, onEvent, onPhase, 
 
   const start = useCallback(() => {
     const g = game.current!;
-    startMatch(g, WORDS[wordLang]);
+    // palavras da faixa etária de quem joga (7–8 anos: curtas; 9–10: maiores)
+    startMatch(g, wordsFor(wordLang, age));
     tally.current = { right: 0, wrong: 0, clean: 0 };
     setPhase(g.phase);
     onEvent('start', { mode: MODE, score: 0 });
-  }, [wordLang, onEvent]);
+  }, [wordLang, age, onEvent]);
 
   // useGameKeys só passa o código físico, que não dá a letra fora do QWERTY nem a tecla Ç
   // ou Ñ: este ouvinte, registrado antes do dele, guarda o caractere da mesma tecla
@@ -97,7 +132,10 @@ function ForcaGame({ width, height, character, characterName, onEvent, onPhase, 
         onExit();
       } else if (code === 'Tab' || (code === 'KeyP' && g.phase === 'paused')) {
         togglePause(g);
-      } else if ((code === 'KeyR' && g.phase === 'over') || (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))) {
+      } else if (
+        (code === 'KeyR' && g.phase === 'over') ||
+        (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))
+      ) {
         start();
       } else if (g.phase === 'playing' && typed.current) {
         guess(g, typed.current);
@@ -147,7 +185,16 @@ function ForcaGame({ width, height, character, characterName, onEvent, onPhase, 
         }
         setResult({ words: g.words, score: g.score, level: g.level, word: e.word, record });
         const { right, wrong, clean } = tally.current;
-        audio.onEvent(record ? 'record' : 'over', { ...info, metrics: { level: g.level, words: g.words, rightLetters: right, wrongLetters: wrong, cleanWords: clean } });
+        audio.onEvent(record ? 'record' : 'over', {
+          ...info,
+          metrics: {
+            level: g.level,
+            words: g.words,
+            rightLetters: right,
+            wrongLetters: wrong,
+            cleanWords: clean,
+          },
+        });
         break;
       }
     }
@@ -185,7 +232,9 @@ function ForcaGame({ width, height, character, characterName, onEvent, onPhase, 
     if (g.phase === 'playing') {
       // olha para o balão que acabou de estourar; senão, para a palavra
       const pop = g.pops[g.pops.length - 1];
-      const at = pop ? scene.balloons[pop.index] : { x: scene.wordRow.x + scene.wordRow.width / 2, y: scene.wordRow.y + scene.wordRow.height / 2 };
+      const at = pop
+        ? scene.balloons[pop.index]
+        : { x: scene.wordRow.x + scene.wordRow.width / 2, y: scene.wordRow.y + scene.wordRow.height / 2 };
       onLook?.(layout.arena.x + at.x, at.y);
     }
   });
@@ -219,7 +268,14 @@ function ForcaGame({ width, height, character, characterName, onEvent, onPhase, 
             guess(g, hit.letter);
           }
         }}
-        style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'pointer' : 'default' }}
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width,
+          height,
+          cursor: phase === 'playing' ? 'pointer' : 'default',
+        }}
       />
       {phase !== 'playing' && (
         <Panel width={width} herX={herX}>
@@ -229,7 +285,9 @@ function ForcaGame({ width, height, character, characterName, onEvent, onPhase, 
               <Text style={panel.body}>{t.goal(characterName, RULES.balloons)}</Text>
               {wordsIn !== '' && <Text style={panel.mode}>{wordsIn}</Text>}
               <Keys lines={[t.keys.letters, t.keys.pause, t.keys.note]} />
-              <Text style={panel.hint}>{best.current > 0 ? common.record(t.words(best.current)) : t.noRecord}</Text>
+              <Text style={panel.hint}>
+                {best.current > 0 ? common.record(t.words(best.current)) : t.noRecord}
+              </Text>
               <PanelButtons primary={common.startEnter} onPrimary={start} onExit={onExit} />
             </>
           )}
@@ -237,7 +295,11 @@ function ForcaGame({ width, height, character, characterName, onEvent, onPhase, 
             <>
               <Text style={panel.title}>{common.paused}</Text>
               <Text style={panel.body}>{touch ? common.pausedHint : t.pausedHint}</Text>
-              <PanelButtons primary={common.resume} onPrimary={() => togglePause(game.current!)} onExit={onExit} />
+              <PanelButtons
+                primary={common.resume}
+                onPrimary={() => togglePause(game.current!)}
+                onExit={onExit}
+              />
             </>
           )}
           {phase === 'over' && (
@@ -246,7 +308,9 @@ function ForcaGame({ width, height, character, characterName, onEvent, onPhase, 
               <Text style={panel.mode}>{t.wordWas(result.word)}</Text>
               <Text style={panel.score}>{t.words(result.words)}</Text>
               <Text style={panel.body}>{t.stats(result.score, result.level)}</Text>
-              <Text style={panel.body}>{result.record ? common.newRecord : common.record(t.words(best.current))}</Text>
+              <Text style={panel.body}>
+                {result.record ? common.newRecord : common.record(t.words(best.current))}
+              </Text>
               <PanelButtons primary={t.again} onPrimary={start} onExit={onExit} />
             </>
           )}
@@ -260,6 +324,21 @@ const names = (wordLang: Lang) => mapLocalized(TEXT, (t) => t.names[wordLang]);
 // sem botões de toque: as letras se tocam no teclado desenhado na tela (em pé, em ordem alfabética)
 const shared = { directsHer: true, orientation: 'any', pauseKey: 'Tab' } as const;
 
-export const forca: MiniGame = { id: 'forca', name: names('pt-BR'), Component: makeForca('pt-BR', 'forca:palavras'), ...shared };
-export const forcaIngles: MiniGame = { id: 'forca-ingles', name: names('en'), Component: makeForca('en', 'forca-ingles:palavras'), ...shared };
-export const forcaEspanhol: MiniGame = { id: 'forca-espanhol', name: names('es'), Component: makeForca('es', 'forca-espanhol:palavras'), ...shared };
+export const forca: MiniGame = {
+  id: 'forca',
+  name: names('pt-BR'),
+  Component: makeForca('pt-BR', 'forca:palavras'),
+  ...shared,
+};
+export const forcaIngles: MiniGame = {
+  id: 'forca-ingles',
+  name: names('en'),
+  Component: makeForca('en', 'forca-ingles:palavras'),
+  ...shared,
+};
+export const forcaEspanhol: MiniGame = {
+  id: 'forca-espanhol',
+  name: names('es'),
+  Component: makeForca('es', 'forca-espanhol:palavras'),
+  ...shared,
+};

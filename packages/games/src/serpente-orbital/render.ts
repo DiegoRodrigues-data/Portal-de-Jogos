@@ -1,7 +1,19 @@
 // Desenho da Serpente Orbital: véu translúcido, pontinhos da grade, áreas bloqueadas e
 // a serpente. A lógica anda de célula em célula e o desenho desliza entre elas: a cabeça
 // vai de body[1] até body[0], o rabo da célula deixada até o fim do corpo.
-import { BANNER_FONT, COLORS, drawBackdrop, drawBanner, drawHudAt, drawPlayerHalo, HudLine, HUD_FONT, PLAYER, playerStroke, text } from '../shared/draw';
+import {
+  BANNER_FONT,
+  COLORS,
+  drawBackdrop,
+  drawBanner,
+  drawHudAt,
+  drawPlayerHalo,
+  HudLine,
+  HUD_FONT,
+  PLAYER,
+  playerStroke,
+  text,
+} from '../shared/draw';
 import type { ArenaLayout } from '../shared/layout';
 import type { CommonText } from '../shared/text';
 import { cellX, cellY, DIRS, FREE, Game, idx, RULES } from './engine';
@@ -249,7 +261,15 @@ function drawPops(ctx: CanvasRenderingContext2D, g: Game) {
 export function draw(
   ctx: CanvasRenderingContext2D,
   g: Game,
-  o: { best: number; width: number; height: number; layout: ArenaLayout; t: SerpenteText; common: CommonText; herX: number },
+  o: {
+    best: number;
+    width: number;
+    height: number;
+    layout: ArenaLayout;
+    t: SerpenteText;
+    common: CommonText;
+    herX: number;
+  },
 ) {
   const { layout, width, height, t, common } = o;
   drawBackdrop(ctx, width, height, []);

@@ -14,7 +14,14 @@ const CARD_FRONT = '#f3efe6';
 const EDGE = 'rgba(232, 246, 255, 0.45)';
 const MATCHED = '#6ee7a8';
 
-function drawCard(ctx: CanvasRenderingContext2D, c: Card, b: Box, face: Face | undefined, selected: boolean, ox: number) {
+function drawCard(
+  ctx: CanvasRenderingContext2D,
+  c: Card,
+  b: Box,
+  face: Face | undefined,
+  selected: boolean,
+  ox: number,
+) {
   // a largura vai a zero no meio da virada; passa para a frente na metade
   const front = c.flip >= 0.5;
   const squeeze = Math.max(0.04, Math.abs(c.flip - 0.5) * 2);
@@ -30,7 +37,17 @@ function drawCard(ctx: CanvasRenderingContext2D, c: Card, b: Box, face: Face | u
   if (front && face?.image.complete && face.image.naturalWidth > 0) {
     const side = Math.min(w, b.height);
     const dh = Math.min(b.height, b.width);
-    ctx.drawImage(face.image, face.crop.x, face.crop.y, face.crop.width, face.crop.height, x + (w - side) / 2, b.y + (b.height - dh) / 2, side, dh);
+    ctx.drawImage(
+      face.image,
+      face.crop.x,
+      face.crop.y,
+      face.crop.width,
+      face.crop.height,
+      x + (w - side) / 2,
+      b.y + (b.height - dh) / 2,
+      side,
+      dh,
+    );
   } else if (!front) {
     ctx.fillStyle = 'rgba(125, 249, 255, 0.5)';
     ctx.font = `700 ${Math.round(b.height * 0.42)}px ui-monospace, Menlo, Consolas, monospace`;
@@ -49,17 +66,41 @@ function drawCard(ctx: CanvasRenderingContext2D, c: Card, b: Box, face: Face | u
 export function draw(
   ctx: CanvasRenderingContext2D,
   g: Game,
-  o: { stars: Star[]; best: number | null; width: number; height: number; layout: ArenaLayout; faces: Map<number, Face>; t: MemoriaText; common: CommonText },
+  o: {
+    stars: Star[];
+    best: number | null;
+    width: number;
+    height: number;
+    layout: ArenaLayout;
+    faces: Map<number, Face>;
+    t: MemoriaText;
+    common: CommonText;
+  },
 ) {
   const { t, common, layout, width, height } = o;
   drawBackdrop(ctx, width, height, o.stars);
   if (g.phase !== 'start') {
     g.cards.forEach((c, i) => {
-      drawCard(ctx, c, cardBox(g, i), o.faces.get(c.face), g.phase === 'playing' && i === g.cursor, layout.arena.x);
+      drawCard(
+        ctx,
+        c,
+        cardBox(g, i),
+        o.faces.get(c.face),
+        g.phase === 'playing' && i === g.cursor,
+        layout.arena.x,
+      );
     });
   }
   if (g.nextLevel > 0) {
-    text(ctx, t.next, layout.arena.x + layout.free.x + layout.free.width / 2, height * 0.46, MATCHED, BANNER_FONT, 'center');
+    text(
+      ctx,
+      t.next,
+      layout.arena.x + layout.free.x + layout.free.width / 2,
+      height * 0.46,
+      MATCHED,
+      BANNER_FONT,
+      'center',
+    );
   }
   const pairs = g.cards.filter((c) => c.state === 'matched').length / 2;
   drawHudAt(ctx, layout.hud.x, layout.hud.y, layout.hud.align, [
@@ -67,6 +108,8 @@ export function draw(
     [`${t.hud.pairs}  ${pairs}/${g.cards.length / 2}`],
     [`${t.hud.moves}  ${g.moves}`],
     [`${common.hud.level}  ${g.level}`],
-    ...(o.best !== null ? ([[`${common.hud.best}  ${formatTime(o.best)}`, COLORS.dim]] as [string, string][]) : []),
+    ...(o.best !== null
+      ? ([[`${common.hud.best}  ${formatTime(o.best)}`, COLORS.dim]] as [string, string][])
+      : []),
   ]);
 }

@@ -13,9 +13,22 @@ import { makeStars } from '../shared/draw';
 import { arenaLayout } from '../shared/layout';
 import { loadBest, loadResults, recordResult, saveBest, useFrameLoop, useGameKeys } from '../shared/loop';
 import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
+import { ageTuning } from '../shared/age';
 import { COMMON } from '../shared/text';
 import type { MiniGame, MiniGameProps } from '../types';
-import { averageReaction, createGame, duelLayoutOn, EngineEvent, Game, Phase, press, RULES, startMatch, step, togglePause } from './engine';
+import {
+  averageReaction,
+  createGame,
+  duelLayoutOn,
+  EngineEvent,
+  Game,
+  Phase,
+  press,
+  RULES,
+  startMatch,
+  step,
+  togglePause,
+} from './engine';
 import { draw } from './render';
 import { TEXT } from './text';
 
@@ -23,11 +36,34 @@ const DUELS_KEY = 'duelo-reflexo:duelos';
 const REACTION_KEY = 'duelo-reflexo:reacao';
 const MODE = 'duel';
 const NO_HELD = {};
-const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { bluff: 'passo', signal: 'largada', won: 'combo', lost: 'perdeu' };
+const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = {
+  bluff: 'passo',
+  signal: 'largada',
+  won: 'combo',
+  lost: 'perdeu',
+};
 
-type Result = { score: number; won: number; duels: number; reaction: number | null; duelsRecord: boolean; reactionRecord: boolean };
+type Result = {
+  score: number;
+  won: number;
+  duels: number;
+  reaction: number | null;
+  duelsRecord: boolean;
+  reactionRecord: boolean;
+};
 
-function DueloReflexo({ width, height, character, characterName, onEvent, onPhase, onLook, onExit, onGesture }: MiniGameProps) {
+function DueloReflexo({
+  width,
+  height,
+  character,
+  characterName,
+  onEvent,
+  onPhase,
+  onLook,
+  onExit,
+  onGesture,
+  age,
+}: MiniGameProps) {
   const lang = useLang();
   const touch = isTouch();
   // no toque, o gatilho diz "TOQUE" em vez de "ESPAÇO"
@@ -35,10 +71,13 @@ function DueloReflexo({ width, height, character, characterName, onEvent, onPhas
   const common = COMMON[lang];
   const herX = character.x + character.width / 2;
   const layout = useMemo(() => arenaLayout(width, height, character), [width, height, character]);
-  const column = useMemo(() => duelLayoutOn(layout.arena.width, height, layout.her, layout.free, layout.hudBox).state, [layout, height]);
+  const column = useMemo(
+    () => duelLayoutOn(layout.arena.width, height, layout.her, layout.free, layout.hudBox).state,
+    [layout, height],
+  );
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const game = useRef<Game | null>(null);
-  game.current ??= createGame();
+  game.current ??= createGame(ageTuning(age));
   const stars = useRef(makeStars(140));
   const input = useRef({});
   const bestDuels = useRef(loadBest(DUELS_KEY));
@@ -47,7 +86,14 @@ function DueloReflexo({ width, height, character, characterName, onEvent, onPhas
   const lastFrame = useRef(0);
   const [phase, setPhase] = useState<Phase>('start');
   const audio = useGameAudio('enigma', phase, onEvent, SOUNDS);
-  const [result, setResult] = useState<Result>({ score: 0, won: 0, duels: 0, reaction: null, duelsRecord: false, reactionRecord: false });
+  const [result, setResult] = useState<Result>({
+    score: 0,
+    won: 0,
+    duels: 0,
+    reaction: null,
+    duelsRecord: false,
+    reactionRecord: false,
+  });
 
   useEffect(() => {
     const c = canvas.current;
@@ -62,10 +108,11 @@ function DueloReflexo({ width, height, character, characterName, onEvent, onPhas
 
   const start = useCallback(() => {
     const g = game.current!;
+    g.tuning = ageTuning(age); // os menores têm mais tempo para ganhar dela (o tempo medido não muda)
     startMatch(g);
     setPhase(g.phase);
     onEvent('start', { mode: MODE, score: 0 });
-  }, [onEvent]);
+  }, [onEvent, age]);
 
   /** `at`: instante do aperto (timeStamp do evento, no relógio de performance.now). */
   const react = (at = performance.now()) => press(game.current!, (at - lastFrame.current) / 1000);
@@ -79,7 +126,10 @@ function DueloReflexo({ width, height, character, characterName, onEvent, onPhas
         onExit();
       } else if (code === 'KeyP') {
         togglePause(g);
-      } else if ((code === 'KeyR' && g.phase === 'over') || (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))) {
+      } else if (
+        (code === 'KeyR' && g.phase === 'over') ||
+        (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))
+      ) {
         start();
       } else if (code === 'Space') {
         react();
@@ -156,7 +206,17 @@ function DueloReflexo({ width, height, character, characterName, onEvent, onPhas
     if (ctx) {
       const dpr = canvas.current!.width / width;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      draw(ctx, g, { stars: stars.current, bestDuels: bestDuels.current, bestMs: bestMs.current, width, height, layout, name: characterName, t, common });
+      draw(ctx, g, {
+        stars: stars.current,
+        bestDuels: bestDuels.current,
+        bestMs: bestMs.current,
+        width,
+        height,
+        layout,
+        name: characterName,
+        t,
+        common,
+      });
     }
     // ela encara você: olha para o meio do espaço livre
     if (g.phase === 'playing') {
@@ -175,7 +235,15 @@ function DueloReflexo({ width, height, character, characterName, onEvent, onPhas
             react(e.timeStamp > 0 && e.timeStamp <= performance.now() ? e.timeStamp : performance.now());
           }
         }}
-        style={{ position: 'absolute', left: 0, top: 0, width, height, touchAction: 'none', cursor: phase === 'playing' ? 'pointer' : 'default' }}
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width,
+          height,
+          touchAction: 'none',
+          cursor: phase === 'playing' ? 'pointer' : 'default',
+        }}
       />
       {phase !== 'playing' && (
         <Panel width={width} herX={herX}>
@@ -183,10 +251,16 @@ function DueloReflexo({ width, height, character, characterName, onEvent, onPhas
             <>
               <Text style={panel.title}>{t.name}</Text>
               <Text style={panel.body}>{t.goal(characterName, RULES.lives)}</Text>
-              {touch ? <Text style={panel.hint}>{t.touch}</Text> : <Keys lines={[t.keys.react, common.keys.pause]} />}
+              {touch ? (
+                <Text style={panel.hint}>{t.touch}</Text>
+              ) : (
+                <Keys lines={[t.keys.react, common.keys.pause]} />
+              )}
               {bestDuels.current > 0 && <Text style={panel.hint}>{t.recordDuels(bestDuels.current)}</Text>}
               {bestMs.current !== null && <Text style={panel.hint}>{t.recordReaction(bestMs.current)}</Text>}
-              {bestDuels.current <= 0 && bestMs.current === null && <Text style={panel.hint}>{t.noRecord}</Text>}
+              {bestDuels.current <= 0 && bestMs.current === null && (
+                <Text style={panel.hint}>{t.noRecord}</Text>
+              )}
               <PanelButtons primary={common.startEnter} onPrimary={start} onExit={onExit} />
             </>
           )}
@@ -194,7 +268,11 @@ function DueloReflexo({ width, height, character, characterName, onEvent, onPhas
             <>
               <Text style={panel.title}>{common.paused}</Text>
               <Text style={panel.body}>{common.pausedHint}</Text>
-              <PanelButtons primary={common.resume} onPrimary={() => togglePause(game.current!)} onExit={onExit} />
+              <PanelButtons
+                primary={common.resume}
+                onPrimary={() => togglePause(game.current!)}
+                onExit={onExit}
+              />
             </>
           )}
           {phase === 'over' && (
@@ -203,9 +281,13 @@ function DueloReflexo({ width, height, character, characterName, onEvent, onPhas
               <Text style={panel.score}>{t.points(result.score)}</Text>
               <Text style={panel.body}>{t.stats(result.won, result.duels)}</Text>
               {result.reaction !== null && <Text style={panel.body}>{t.reaction(result.reaction)}</Text>}
-              <Text style={panel.body}>{result.duelsRecord ? t.newRecordDuels : t.recordDuels(bestDuels.current)}</Text>
+              <Text style={panel.body}>
+                {result.duelsRecord ? t.newRecordDuels : t.recordDuels(bestDuels.current)}
+              </Text>
               {result.reactionRecord && <Text style={panel.body}>{t.newRecordReaction}</Text>}
-              {!result.reactionRecord && bestMs.current !== null && <Text style={panel.body}>{t.recordReaction(bestMs.current)}</Text>}
+              {!result.reactionRecord && bestMs.current !== null && (
+                <Text style={panel.body}>{t.recordReaction(bestMs.current)}</Text>
+              )}
               <PanelButtons primary={t.again} onPrimary={start} onExit={onExit} />
             </>
           )}

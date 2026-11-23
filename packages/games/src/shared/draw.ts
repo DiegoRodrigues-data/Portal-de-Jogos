@@ -45,7 +45,15 @@ export function outlined(ctx: CanvasRenderingContext2D, color: string, width = 2
   ctx.stroke();
 }
 
-export function text(ctx: CanvasRenderingContext2D, value: string, x: number, y: number, color: string, font: string, align: CanvasTextAlign) {
+export function text(
+  ctx: CanvasRenderingContext2D,
+  value: string,
+  x: number,
+  y: number,
+  color: string,
+  font: string,
+  align: CanvasTextAlign,
+) {
   ctx.font = font;
   ctx.textAlign = align;
   ctx.textBaseline = 'top';
@@ -60,7 +68,13 @@ export function text(ctx: CanvasRenderingContext2D, value: string, x: number, y:
 export type HudLine = [string, string?];
 
 /** Placar: uma linha por item (texto e cor), a partir de (x, y). */
-export function drawHudAt(ctx: CanvasRenderingContext2D, x: number, y: number, align: CanvasTextAlign, lines: HudLine[]) {
+export function drawHudAt(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  align: CanvasTextAlign,
+  lines: HudLine[],
+) {
   for (const [value, color] of lines) {
     text(ctx, value, x, y, color ?? COLORS.hud, HUD_FONT, align);
     y += 24;
@@ -80,12 +94,28 @@ export function hudBox(width: number, herX: number, lines = 7) {
 }
 
 /** Faixa no meio do lado livre da tela, sumindo em `fade` s, para o nome do objetivo no começo. */
-export function drawBanner(ctx: CanvasRenderingContext2D, value: string, width: number, height: number, herX: number, time: number, fade = 2.5) {
+export function drawBanner(
+  ctx: CanvasRenderingContext2D,
+  value: string,
+  width: number,
+  height: number,
+  herX: number,
+  time: number,
+  fade = 2.5,
+) {
   if (time >= fade) {
     return;
   }
   ctx.globalAlpha = Math.min(1, (fade - time) / 0.6);
-  text(ctx, value, herX > width / 2 ? width * 0.3 : width * 0.7, height * 0.38, COLORS.ship, BANNER_FONT, 'center');
+  text(
+    ctx,
+    value,
+    herX > width / 2 ? width * 0.3 : width * 0.7,
+    height * 0.38,
+    COLORS.ship,
+    BANNER_FONT,
+    'center',
+  );
   ctx.globalAlpha = 1;
 }
 
@@ -115,7 +145,12 @@ export function drawPlayerHalo(ctx: CanvasRenderingContext2D, x: number, y: numb
  * Preenche e traça o caminho atual como jogador. `fill` null para traços sem área
  * (cano, pernas); `color` troca o ciano (ex.: vermelho quando ele morreu).
  */
-export function playerStroke(ctx: CanvasRenderingContext2D, width = 2.5, fill: string | null = PLAYER.fill, color = PLAYER.stroke) {
+export function playerStroke(
+  ctx: CanvasRenderingContext2D,
+  width = 2.5,
+  fill: string | null = PLAYER.fill,
+  color = PLAYER.stroke,
+) {
   if (fill) {
     ctx.fillStyle = fill;
     ctx.fill();
@@ -180,7 +215,11 @@ export function drawShip(ctx: CanvasRenderingContext2D, ship: ShipLike, time: nu
 export type SparkLike = { x: number; y: number; vx: number; vy: number; ttl: number; life: number };
 
 /** Fagulhas: risquinhos que somem com o tempo de vida. */
-export function drawSparks(ctx: CanvasRenderingContext2D, sparks: SparkLike[], color: (s: SparkLike) => string) {
+export function drawSparks(
+  ctx: CanvasRenderingContext2D,
+  sparks: SparkLike[],
+  color: (s: SparkLike) => string,
+) {
   for (const s of sparks) {
     ctx.globalAlpha = Math.max(0, s.ttl / s.life);
     ctx.beginPath();

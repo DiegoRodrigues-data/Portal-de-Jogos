@@ -1,7 +1,17 @@
 // Desenho da Pintura de Território: o véu é quase opaco e o que você abriu fica sem
 // nada, então é a figura escondida (o cenário colorido do portal, atrás do canvas
 // transparente) que aparece.
-import { BANNER_FONT, COLORS, drawBanner, drawHudAt, drawPlayerHalo, outlined, PLAYER, playerStroke, text } from '../shared/draw';
+import {
+  BANNER_FONT,
+  COLORS,
+  drawBanner,
+  drawHudAt,
+  drawPlayerHalo,
+  outlined,
+  PLAYER,
+  playerStroke,
+  text,
+} from '../shared/draw';
 import type { ArenaLayout } from '../shared/layout';
 import type { CommonText } from '../shared/text';
 import { Game, idx, OPEN, RULES, share, TRAIL, VEIL } from './engine';
@@ -16,7 +26,15 @@ const HUNTER = '#ff9f43';
 export function draw(
   ctx: CanvasRenderingContext2D,
   g: Game,
-  o: { best: number; width: number; height: number; layout: ArenaLayout; t: PinturaText; common: CommonText; herX: number },
+  o: {
+    best: number;
+    width: number;
+    height: number;
+    layout: ArenaLayout;
+    t: PinturaText;
+    common: CommonText;
+    herX: number;
+  },
 ) {
   const { layout, width, height, t, common } = o;
   const C = RULES.cell;
@@ -46,9 +64,11 @@ export function draw(
           continue;
         }
         if (cx > 0 && g.cells[idx(g, cx - 1, cy)] === OPEN) ctx.fillRect(cx * C - 1, cy * C, 2, C);
-        if (cx < g.cols - 1 && g.cells[idx(g, cx + 1, cy)] === OPEN) ctx.fillRect((cx + 1) * C - 1, cy * C, 2, C);
+        if (cx < g.cols - 1 && g.cells[idx(g, cx + 1, cy)] === OPEN)
+          ctx.fillRect((cx + 1) * C - 1, cy * C, 2, C);
         if (cy > 0 && g.cells[idx(g, cx, cy - 1)] === OPEN) ctx.fillRect(cx * C, cy * C - 1, C, 2);
-        if (cy < g.rows - 1 && g.cells[idx(g, cx, cy + 1)] === OPEN) ctx.fillRect(cx * C, (cy + 1) * C - 1, C, 2);
+        if (cy < g.rows - 1 && g.cells[idx(g, cx, cy + 1)] === OPEN)
+          ctx.fillRect(cx * C, (cy + 1) * C - 1, C, 2);
       }
     }
     // rastro
@@ -90,7 +110,15 @@ export function draw(
   }
   ctx.restore();
   if (g.reveal > 0) {
-    text(ctx, t.hud.revealed, o.herX > width / 2 ? width * 0.3 : width * 0.7, height * 0.42, PLAYER.stroke, BANNER_FONT, 'center');
+    text(
+      ctx,
+      t.hud.revealed,
+      o.herX > width / 2 ? width * 0.3 : width * 0.7,
+      height * 0.42,
+      PLAYER.stroke,
+      BANNER_FONT,
+      'center',
+    );
   } else if (g.phase === 'playing') {
     drawBanner(ctx, t.hud.banner, width, height, o.herX, g.time);
   }
@@ -98,7 +126,10 @@ export function draw(
   drawHudAt(ctx, layout.hud.x, layout.hud.y, layout.hud.align, [
     [`${common.hud.score}  ${g.score}`],
     [`${common.hud.lives}  ${'♥'.repeat(Math.max(0, g.lives))}`],
-    [`${t.hud.opened}  ${percent}% / ${Math.round(RULES.target * 100)}%`, percent >= RULES.target * 100 ? PLAYER.stroke : COLORS.hud],
+    [
+      `${t.hud.opened}  ${percent}% / ${Math.round(RULES.target * 100)}%`,
+      percent >= RULES.target * 100 ? PLAYER.stroke : COLORS.hud,
+    ],
     [`${common.hud.level}  ${g.level}`],
     [`${common.hud.best}  ${Math.max(o.best, g.score)}`],
   ]);

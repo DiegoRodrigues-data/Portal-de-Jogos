@@ -118,7 +118,11 @@ export function loadResults(key: string): Results {
  * Registra um resultado (guarda os 5 últimos) e diz se é recorde. `lowerIsBetter`
  * para tempos. A chave pode levar o nível ou o tamanho (ex.: "labirinto:11x15").
  */
-export function recordResult(key: string, value: number, lowerIsBetter: boolean): { results: Results; record: boolean } {
+export function recordResult(
+  key: string,
+  value: number,
+  lowerIsBetter: boolean,
+): { results: Results; record: boolean } {
   const prev = loadResults(key);
   const record = prev.best === null || (lowerIsBetter ? value < prev.best : value > prev.best);
   const results = { best: record ? value : prev.best, recent: [value, ...prev.recent].slice(0, RECENT) };

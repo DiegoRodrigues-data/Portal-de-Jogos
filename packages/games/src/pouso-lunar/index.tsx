@@ -16,6 +16,7 @@ import { loadResults, recordResult, Results, useFrameLoop, useGameKeys } from '.
 import { Sfx, useGameAudio } from '../shared/audio/useGameAudio';
 import { HostScaleContext, Keys, Panel, panel, PanelButtons } from '../shared/Panel';
 import { formatTime, newSeed } from '../shared/random';
+import { touchZones } from '../shared/screens';
 import { COMMON } from '../shared/text';
 import { TOUCH } from '../host/TouchControls';
 import type { MiniGame, MiniGameProps } from '../types';
@@ -35,7 +36,6 @@ import {
   step,
   togglePause,
   Touch,
-  touchCorner,
 } from './engine';
 import { draw } from './render';
 import { PousoText, TEXT } from './text';
@@ -84,9 +84,22 @@ type Result = {
 };
 
 // efeitos sonoros dos eventos do motor (a música e as vinhetas vêm de useGameAudio)
-const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { landed: 'pouso', crash: 'explosao', fuelOut: 'trava' };
+const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = {
+  landed: 'pouso',
+  crash: 'explosao',
+  fuelOut: 'trava',
+};
 
-function PousoLunar({ width, height, character, characterName, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
+function PousoLunar({
+  width,
+  height,
+  character,
+  characterName,
+  onEvent,
+  onPhase,
+  onLook,
+  onExit,
+}: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
@@ -97,8 +110,15 @@ function PousoLunar({ width, height, character, characterName, onEvent, onPhase,
   const scale = useContext(HostScaleContext);
   // no toque, a plataforma fica fora do canto dos botões ◀ ▶
   const scene = useMemo<Scene>(
-    () => ({ her: layout.her, body: herBody(layout.her), hud: layout.hudBox, controls: touch ? touchCorner(layout.arena.height, layout.arena.x, scale) : undefined }),
-    [layout, touch, scale],
+    () => ({
+      her: layout.her,
+      body: herBody(layout.her),
+      hud: layout.hudBox,
+      controls: touch
+        ? touchZones(width, layout.arena.height, scale, { at: { x: layout.arena.x, y: 0 } }).left!
+        : undefined,
+    }),
+    [layout, touch, scale, width],
   );
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const game = useRef<Game | null>(null);
@@ -176,7 +196,8 @@ function PousoLunar({ width, height, character, characterName, onEvent, onPhase,
     },
   );
 
-  const report = (event: GameEvent, result?: string) => audio.onEvent(event, { mode: MODE, score: game.current!.level, result });
+  const report = (event: GameEvent, result?: string) =>
+    audio.onEvent(event, { mode: MODE, score: game.current!.level, result });
   const handle = (e: EngineEvent) => {
     const g = game.current!;
     switch (e.kind) {
@@ -188,7 +209,15 @@ function PousoLunar({ width, height, character, characterName, onEvent, onPhase,
       case 'landed': {
         const { results, record } = recordResult(resultsKey(g.level), e.time, true);
         best.current = results.best;
-        setResult({ outcome: 'landed', level: g.level, time: e.time, fuel: e.fuel / g.fuelMax, touch: g.touch, record, results });
+        setResult({
+          outcome: 'landed',
+          level: g.level,
+          time: e.time,
+          fuel: e.fuel / g.fuelMax,
+          touch: g.touch,
+          record,
+          results,
+        });
         audio.onEvent(record ? 'record' : 'win', {
           mode: MODE,
           score: g.level,
@@ -218,7 +247,11 @@ function PousoLunar({ width, height, character, characterName, onEvent, onPhase,
           mode: MODE,
           score: g.level,
           result: t.reasonShort[e.reason],
-          metrics: { level: g.level, fuelLeft: Math.round((100 * g.fuel) / g.fuelMax), seconds: Math.round(g.time) },
+          metrics: {
+            level: g.level,
+            fuelLeft: Math.round((100 * g.fuel) / g.fuelMax),
+            seconds: Math.round(g.time),
+          },
         });
         break;
       case 'fuelOut':
@@ -255,16 +288,34 @@ function PousoLunar({ width, height, character, characterName, onEvent, onPhase,
   const recent = result?.results.recent ?? [];
   return (
     <View style={StyleSheet.absoluteFill}>
-      <canvas ref={canvas} style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'none' : 'default' }} />
+      <canvas
+        ref={canvas}
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width,
+          height,
+          cursor: phase === 'playing' ? 'none' : 'default',
+        }}
+      />
       {phase !== 'playing' && (
         <Panel width={width} herX={herX}>
           {phase === 'start' && (
             <>
               <Text style={panel.title}>{t.name}</Text>
               <Text style={panel.body}>{t.goal(characterName)}</Text>
-              <Text style={panel.hint}>{t.limits(RULES.landing.vy, RULES.landing.vx, RULES.landing.tilt)}</Text>
-              {touch ? <Text style={panel.hint}>{t.touchHelp}</Text> : <Keys lines={[t.keyThrust, common.keys.turn, common.keys.pause]} />}
-              <Text style={panel.hint}>{best.current !== null ? t.recordLevel1(formatTime(best.current)) : t.noRecord}</Text>
+              <Text style={panel.hint}>
+                {t.limits(RULES.landing.vy, RULES.landing.vx, RULES.landing.tilt)}
+              </Text>
+              {touch ? (
+                <Text style={panel.hint}>{t.touchHelp}</Text>
+              ) : (
+                <Keys lines={[t.keyThrust, common.keys.turn, common.keys.pause]} />
+              )}
+              <Text style={panel.hint}>
+                {best.current !== null ? t.recordLevel1(formatTime(best.current)) : t.noRecord}
+              </Text>
               <PanelButtons primary={common.startEnter} onPrimary={fresh} onExit={onExit} />
             </>
           )}
@@ -272,20 +323,30 @@ function PousoLunar({ width, height, character, characterName, onEvent, onPhase,
             <>
               <Text style={panel.title}>{common.paused}</Text>
               <Text style={panel.body}>{common.pausedHint}</Text>
-              <PanelButtons primary={common.resume} onPrimary={() => togglePause(game.current!)} onExit={onExit} />
+              <PanelButtons
+                primary={common.resume}
+                onPrimary={() => togglePause(game.current!)}
+                onExit={onExit}
+              />
             </>
           )}
           {phase === 'over' && result && (
             <>
               <Text style={panel.title}>{landed ? t.landed : t.crashed}</Text>
               <Text style={panel.mode}>
-                {landed ? t.level(result.level) : reasonText(t, result.outcome as CrashReason, result.touch, characterName)}
+                {landed
+                  ? t.level(result.level)
+                  : reasonText(t, result.outcome as CrashReason, result.touch, characterName)}
               </Text>
               <Text style={panel.score}>{formatTime(result.time)}</Text>
               <Text style={panel.body}>{t.fuelLeft(Math.round(result.fuel * 100))}</Text>
               {landed && result.touch && (
                 <Text style={panel.hint}>
-                  {t.touch(result.touch.vy.toFixed(1), Math.abs(result.touch.vx).toFixed(1), Math.round(result.touch.tilt))}
+                  {t.touch(
+                    result.touch.vy.toFixed(1),
+                    Math.abs(result.touch.vx).toFixed(1),
+                    Math.round(result.touch.tilt),
+                  )}
                 </Text>
               )}
               {!landed && result.level > 1 && <Text style={panel.body}>{t.backToLevel1(result.level)}</Text>}
@@ -296,7 +357,9 @@ function PousoLunar({ width, height, character, characterName, onEvent, onPhase,
                     ? t.levelRecord(result.level, formatTime(result.results.best))
                     : t.levelNoRecord(result.level)}
               </Text>
-              {recent.length > 0 && <Text style={panel.hint}>{t.recentLandings(recent.map(formatTime).join(' · '))}</Text>}
+              {recent.length > 0 && (
+                <Text style={panel.hint}>{t.recentLandings(recent.map(formatTime).join(' · '))}</Text>
+              )}
               {landed ? (
                 <PanelButtons
                   primary={t.nextLevel}
@@ -308,7 +371,12 @@ function PousoLunar({ width, height, character, characterName, onEvent, onPhase,
                   ]}
                 />
               ) : (
-                <PanelButtons primary={t.newTerrain} onPrimary={fresh} onExit={onExit} more={[{ label: common.replay, onPress: repeat }]} />
+                <PanelButtons
+                  primary={t.newTerrain}
+                  onPrimary={fresh}
+                  onExit={onExit}
+                  more={[{ label: common.replay, onPress: repeat }]}
+                />
               )}
             </>
           )}

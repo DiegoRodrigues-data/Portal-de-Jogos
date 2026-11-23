@@ -28,6 +28,7 @@
 // altura e escalam com a altura da arena (`scale`). Distâncias verticais e
 // velocidades crescem juntas, então cada ida e volta da bola dura o mesmo em
 // qualquer tela; a largura muda só o número de colunas.
+import { type AgeTuning, NO_TUNING } from '../shared/age';
 import { herBody } from '../shared/layout';
 
 export type Phase = 'start' | 'playing' | 'paused' | 'over';
@@ -125,6 +126,8 @@ export type Game = {
   /** A tecla de lançar foi solta desde que a bola prendeu: segurar não relança sozinho. */
   launchReady: boolean;
   lastStruckAt: number;
+  /** Ajuste pela idade de quem joga (shared/age): para os menores, bola mais lenta e raquete maior. */
+  tuning: AgeTuning;
   /** Acontecimentos deste passo; quem desenha consome e esvazia. */
   events: EngineEvent[];
 };
@@ -187,12 +190,18 @@ function clamp(v: number, lo: number, hi: number) {
 }
 
 function overlaps(a: Box, b: Box, pad: number) {
-  return a.x < b.x + b.width + pad && a.x + a.width > b.x - pad && a.y < b.y + b.height + pad && a.y + a.height > b.y - pad;
+  return (
+    a.x < b.x + b.width + pad &&
+    a.x + a.width > b.x - pad &&
+    a.y < b.y + b.height + pad &&
+    a.y + a.height > b.y - pad
+  );
 }
 
-export function ballSpeedAt(level: number) {
+/** Velocidade da bola na fase (× `tuning.pace`: mais lenta para os menores). */
+export function ballSpeedAt(level: number, tuning: AgeTuning = NO_TUNING) {
   const { start, step, max } = RULES.ball.speed;
-  return Math.min(max, start + step * (level - 1));
+  return Math.min(max, start + step * (level - 1)) * tuning.pace;
 }
 
 export function rowsAt(level: number) {
@@ -236,7 +245,7 @@ function placeHer(g: Game, her: Box, hud: Box) {
 function applySizes(g: Game) {
   g.scale = g.height / RULES.refHeight;
   const p = g.paddle;
-  p.width = RULES.paddle.width * g.scale;
+  p.width = RULES.paddle.width * g.scale * g.tuning.size;
   p.height = RULES.paddle.height * g.scale;
   p.y = g.height - RULES.paddle.bottom * g.scale;
   const [lo, hi] = paddleRange(g);
@@ -274,7 +283,13 @@ function attachBall(g: Game) {
 }
 
 /** `her` é a caixa dela e `hud` a do placar, em coordenadas da arena (`arenaLayout`). */
-export function createGame(width: number, height: number, her: Box, hud: Box): Game {
+export function createGame(
+  width: number,
+  height: number,
+  her: Box,
+  hud: Box,
+  tuning: AgeTuning = NO_TUNING,
+): Game {
   const g: Game = {
     phase: 'start',
     width,
@@ -303,6 +318,7 @@ export function createGame(width: number, height: number, her: Box, hud: Box): G
     stuckFor: 0,
     launchReady: false,
     lastStruckAt: -Infinity,
+    tuning,
     events: [],
   };
   placeHer(g, her, hud);
@@ -337,7 +353,7 @@ export function resizeGame(g: Game, width: number, height: number, her: Box, hud
     b.y *= ry;
     const speed = Math.hypot(b.vx, b.vy);
     if (speed > 0) {
-      const k = (ballSpeedAt(g.level) * g.scale) / speed;
+      const k = (ballSpeedAt(g.level, g.tuning) * g.scale) / speed;
       b.vx *= k;
       b.vy *= k;
     }
@@ -414,7 +430,7 @@ function popup(g: Game, x: number, y: number, text: string, cleared = false) {
 function launch(g: Game, rng: () => number) {
   const b = g.ball;
   const a = (RULES.launch.min + rng() * (RULES.launch.max - RULES.launch.min)) * (rng() < 0.5 ? -1 : 1);
-  const s = ballSpeedAt(g.level) * g.scale;
+  const s = ballSpeedAt(g.level, g.tuning) * g.scale;
   b.stuck = false;
   b.vx = Math.sin(a) * s;
   b.vy = -Math.cos(a) * s;
@@ -427,7 +443,7 @@ function bounceOffPaddle(g: Game) {
   const p = g.paddle;
   const t = clamp((b.x - p.x) / (p.width / 2), -1, 1);
   const a = t * RULES.maxBounce;
-  const s = ballSpeedAt(g.level) * g.scale;
+  const s = ballSpeedAt(g.level, g.tuning) * g.scale;
   b.vx = Math.sin(a) * s;
   b.vy = -Math.cos(a) * s;
   b.y = p.y - b.radius;
@@ -594,7 +610,14 @@ export function step(g: Game, input: Input, dt: number, rng: () => number = Math
   const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   const target = dir * RULES.paddle.maxSpeed * g.scale;
   const reversing = dir !== 0 && p.vx * dir < 0;
-  const rate = (dir === 0 ? RULES.paddle.brake : reversing ? RULES.paddle.accel + RULES.paddle.brake : RULES.paddle.accel) * g.scale * dt;
+  const rate =
+    (dir === 0
+      ? RULES.paddle.brake
+      : reversing
+        ? RULES.paddle.accel + RULES.paddle.brake
+        : RULES.paddle.accel) *
+    g.scale *
+    dt;
   p.vx = p.vx < target ? Math.min(target, p.vx + rate) : Math.max(target, p.vx - rate);
   p.x += p.vx * dt;
   const [lo, hi] = paddleRange(g);

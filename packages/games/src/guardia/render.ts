@@ -1,7 +1,21 @@
 // Desenho da Guardiã: véu, ela com um aro que acende quando leva um toque, monstrinhos
 // com olhos que olham para onde vão, o orbe com o visual comum de jogador e a recarga
 // do pulso em volta dele.
-import { BANNER_FONT, COLORS, drawBackdrop, drawHudAt, drawPlayerHalo, drawSparks, HudLine, HUD_FONT, outlined, PLAYER, playerStroke, Star, text } from '../shared/draw';
+import {
+  BANNER_FONT,
+  COLORS,
+  drawBackdrop,
+  drawHudAt,
+  drawPlayerHalo,
+  drawSparks,
+  HudLine,
+  HUD_FONT,
+  outlined,
+  PLAYER,
+  playerStroke,
+  Star,
+  text,
+} from '../shared/draw';
 import type { ArenaLayout } from '../shared/layout';
 import type { CommonText } from '../shared/text';
 import { comboMult, currentPulseRadius, Game, Monster, MonsterKind, newKindAt, RULES, Spark } from './engine';
@@ -72,7 +86,12 @@ function drawMonster(ctx: CanvasRenderingContext2D, m: Monster) {
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
   }
-  ctx.fillStyle = m.kind === 'tough' && m.hp <= 1 ? 'rgba(255, 166, 64, 0.32)' : color === '#ffffff' ? 'rgba(255, 255, 255, 0.8)' : `${color}b8`;
+  ctx.fillStyle =
+    m.kind === 'tough' && m.hp <= 1
+      ? 'rgba(255, 166, 64, 0.32)'
+      : color === '#ffffff'
+        ? 'rgba(255, 255, 255, 0.8)'
+        : `${color}b8`;
   ctx.fill();
   outlined(ctx, color, m.kind === 'tough' && m.hp > 1 ? 3.5 : 2.5);
   if (m.kind === 'tough' && m.hp <= 1) {
@@ -135,12 +154,24 @@ function drawHerRing(ctx: CanvasRenderingContext2D, g: Game) {
   ctx.save();
   ctx.globalAlpha = 0.16 + 0.2 * low + 0.64 * flash;
   ctx.beginPath();
-  ctx.ellipse(b.x + b.width / 2, b.y + b.height / 2, (b.width / 2) * 1.32, (b.height / 2) * 1.16, 0, 0, Math.PI * 2);
+  ctx.ellipse(
+    b.x + b.width / 2,
+    b.y + b.height / 2,
+    (b.width / 2) * 1.32,
+    (b.height / 2) * 1.16,
+    0,
+    0,
+    Math.PI * 2,
+  );
   outlined(ctx, flash > 0 || low > 0.5 ? HER_RING : PLAYER.stroke, 2 + 4 * flash);
   ctx.restore();
 }
 
-function drawBanner(ctx: CanvasRenderingContext2D, g: Game, o: { t: GuardiaText; width: number; height: number; herX: number; characterName: string }) {
+function drawBanner(
+  ctx: CanvasRenderingContext2D,
+  g: Game,
+  o: { t: GuardiaText; width: number; height: number; herX: number; characterName: string },
+) {
   if (g.banner <= 0) {
     return;
   }
@@ -166,7 +197,17 @@ function drawBanner(ctx: CanvasRenderingContext2D, g: Game, o: { t: GuardiaText;
 export function draw(
   ctx: CanvasRenderingContext2D,
   g: Game,
-  o: { stars: Star[]; best: number; width: number; height: number; layout: ArenaLayout; t: GuardiaText; common: CommonText; herX: number; characterName: string },
+  o: {
+    stars: Star[];
+    best: number;
+    width: number;
+    height: number;
+    layout: ArenaLayout;
+    t: GuardiaText;
+    common: CommonText;
+    herX: number;
+    characterName: string;
+  },
 ) {
   const { layout, width, height, t, common } = o;
   drawBackdrop(ctx, width, height, o.stars);
@@ -179,7 +220,15 @@ export function draw(
   drawSparks(ctx, g.sparks, (s) => sparkColor(s as Spark));
   for (const p of g.popups) {
     ctx.globalAlpha = Math.max(0, p.ttl / p.life);
-    text(ctx, p.mult > 1 ? `+${p.points} ×${p.mult}` : `+${p.points}`, p.x, p.y - 26, p.mult > 1 ? COLORS.flame : COLORS.hud, HUD_FONT, 'center');
+    text(
+      ctx,
+      p.mult > 1 ? `+${p.points} ×${p.mult}` : `+${p.points}`,
+      p.x,
+      p.y - 26,
+      p.mult > 1 ? COLORS.flame : COLORS.hud,
+      HUD_FONT,
+      'center',
+    );
   }
   ctx.globalAlpha = 1;
   if (g.phase !== 'start') {
@@ -192,9 +241,14 @@ export function draw(
   }
   const hud: HudLine[] = [
     [`${common.hud.score}  ${g.score}`],
-    [`${t.hud.integrity}  ${'♥'.repeat(Math.max(0, g.integrity))}${'♡'.repeat(Math.max(0, RULES.integrity - g.integrity))}`, g.integrity <= 2 ? HER_RING : COLORS.hud],
+    [
+      `${t.hud.integrity}  ${'♥'.repeat(Math.max(0, g.integrity))}${'♡'.repeat(Math.max(0, RULES.integrity - g.integrity))}`,
+      g.integrity <= 2 ? HER_RING : COLORS.hud,
+    ],
     [`${common.hud.level}  ${g.level} · ${t.hud.left} ${g.left + g.monsters.length}`],
-    g.pulseCd > 0 ? [`${t.hud.pulse}  ${g.pulseCd.toFixed(1)}s`, COLORS.dim] : [`${t.hud.pulse}  ${t.hud.ready}`, PLAYER.stroke],
+    g.pulseCd > 0
+      ? [`${t.hud.pulse}  ${g.pulseCd.toFixed(1)}s`, COLORS.dim]
+      : [`${t.hud.pulse}  ${t.hud.ready}`, PLAYER.stroke],
     [`${common.hud.best}  ${Math.max(o.best, g.score)}`],
   ];
   if (g.streak >= 2) {

@@ -5,7 +5,28 @@ import { describe, it } from 'vitest';
 import { arenaLayout, Box, herBody } from '../shared/layout';
 import { mulberry32 } from '../shared/random';
 import { PORTAL_SCREENS } from '../shared/screens';
-import { addBubble, Bubble, bubbleAt, chainFrom, chainValue, createGame, Game, Input, levelGoal, pop, resizeGame, RULES, setCursor, STAR, startMatch, step, targetCount, togglePause } from './engine';
+import { ageTuning } from '../shared/age';
+import {
+  addBubble,
+  Bubble,
+  bubbleAt,
+  chainFrom,
+  chainValue,
+  createGame,
+  extraSlack,
+  Game,
+  Input,
+  levelGoal,
+  pop,
+  resizeGame,
+  RULES,
+  setCursor,
+  STAR,
+  startMatch,
+  step,
+  targetCount,
+  togglePause,
+} from './engine';
 
 const SCREENS = [
   { width: 1920, height: 1050, her: { x: 1540, y: 525, width: 360, height: 525 } },
@@ -14,8 +35,10 @@ const SCREENS = [
 ];
 const DT = 1 / 60;
 const IDLE: Input = { up: false, down: false, left: false, right: false };
-const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
-const inBox = (b: { x: number; y: number }, box: Box) => b.x > box.x && b.x < box.x + box.width && b.y > box.y && b.y < box.y + box.height;
+const overlaps = (a: Box, b: Box) =>
+  a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+const inBox = (b: { x: number; y: number }, box: Box) =>
+  b.x > box.x && b.x < box.x + box.width && b.y > box.y && b.y < box.y + box.height;
 
 function newGame(screen = SCREENS[0]): Game {
   const l = arenaLayout(screen.width, screen.height, screen.her);
@@ -162,7 +185,9 @@ describe('Limpa-Tela', () => {
   it('não estoura cor errada, mesmo colada', () => {
     const g = emptyGame();
     const a = addBubble(g, 600, 500, 0);
-    const outras = Array.from({ length: RULES.colors - 1 }, (_, i) => addBubble(g, 600 + 60 * (i + 1), 500, i + 1));
+    const outras = Array.from({ length: RULES.colors - 1 }, (_, i) =>
+      addBubble(g, 600 + 60 * (i + 1), 500, i + 1),
+    );
     const estrela = addBubble(g, 600, 560, STAR);
     popAt(g, a);
     run(g, settle(2));
@@ -177,7 +202,10 @@ describe('Limpa-Tela', () => {
     assert.equal(chainValue(1), RULES.bubblePoints);
     assert.ok(chainValue(RULES.comboAt) >= 2 * RULES.comboAt * RULES.bubblePoints);
     for (let n = 2; n < 12; n++) {
-      assert.ok(chainValue(n) - chainValue(n - 1) > chainValue(n - 1) - chainValue(n - 2), 'cada elo vale mais que o anterior');
+      assert.ok(
+        chainValue(n) - chainValue(n - 1) > chainValue(n - 1) - chainValue(n - 2),
+        'cada elo vale mais que o anterior',
+      );
     }
   });
 
@@ -187,7 +215,10 @@ describe('Limpa-Tela', () => {
     addBubble(g, 300 + 80, 500, 0);
     popAt(g, pequena);
     run(g, settle(1));
-    assert.deepEqual(g.events.filter((e) => e.kind === 'chain' || e.kind === 'combo').map((e) => e.kind), ['chain']);
+    assert.deepEqual(
+      g.events.filter((e) => e.kind === 'chain' || e.kind === 'combo').map((e) => e.kind),
+      ['chain'],
+    );
     assert.equal(g.events.filter((e) => e.kind === 'pop').length, 2);
     g.events.length = 0;
 
@@ -198,7 +229,10 @@ describe('Limpa-Tela', () => {
     }
     popAt(g, grande);
     run(g, settle(RULES.comboAt));
-    assert.deepEqual(g.events.filter((e) => e.kind === 'chain' || e.kind === 'combo').map((e) => e.kind), ['combo']);
+    assert.deepEqual(
+      g.events.filter((e) => e.kind === 'chain' || e.kind === 'combo').map((e) => e.kind),
+      ['combo'],
+    );
   });
 
   it('estourar no vazio não pune, só dá o intervalo', () => {
@@ -230,7 +264,14 @@ describe('Limpa-Tela', () => {
     const g = emptyGame();
     const estrela = addBubble(g, 700, 500, STAR);
     // longe umas das outras, para a cadeia de cor não confundir o teste
-    const dentro = Array.from({ length: RULES.colors }, (_, i) => addBubble(g, 700 + (RULES.starRadius - 10) * Math.cos((i * 2 * Math.PI) / RULES.colors), 500 + (RULES.starRadius - 10) * Math.sin((i * 2 * Math.PI) / RULES.colors), i));
+    const dentro = Array.from({ length: RULES.colors }, (_, i) =>
+      addBubble(
+        g,
+        700 + (RULES.starRadius - 10) * Math.cos((i * 2 * Math.PI) / RULES.colors),
+        500 + (RULES.starRadius - 10) * Math.sin((i * 2 * Math.PI) / RULES.colors),
+        i,
+      ),
+    );
     // fora do raio dela e ao alcance da cor 0 que ela pega: quem a estrela pega não espalha a cor
     const fora = addBubble(g, dentro[0].x + 20, dentro[0].y, 0);
     assert.ok(Math.hypot(fora.x - estrela.x, fora.y - estrela.y) > RULES.starRadius);
@@ -296,7 +337,10 @@ describe('Limpa-Tela', () => {
     const pos = g.bubbles.map((b) => [b.x, b.y]);
     run(g, 5, rng);
     assert.equal(g.timeLeft, left);
-    assert.deepEqual(g.bubbles.map((b) => [b.x, b.y]), pos);
+    assert.deepEqual(
+      g.bubbles.map((b) => [b.x, b.y]),
+      pos,
+    );
     setCursor(g, g.bubbles[0].x, g.bubbles[0].y);
     assert.equal(pop(g), false, 'pausado não estoura');
     togglePause(g);
@@ -341,7 +385,8 @@ describe('Limpa-Tela', () => {
             const box = { x: b.x - b.r, y: b.y - b.r, width: 2 * b.r, height: 2 * b.r };
             assert.ok(!overlaps(box, body), 'nasceu atrás dela');
             assert.ok(!overlaps(box, g.hud), 'nasceu sob o placar');
-            const reach = (RULES.clusterWeights.length - 1) * RULES.clusterSpread * RULES.chainRadius + RULES.maxRadius;
+            const reach =
+              (RULES.clusterWeights.length - 1) * RULES.clusterSpread * RULES.chainRadius + RULES.maxRadius;
             assert.ok(b.y >= g.height - reach, `nasceu longe da base: ${b.y}`);
           }
         }
@@ -362,7 +407,10 @@ describe('Limpa-Tela', () => {
         groups += 1;
         assert.equal(new Set(fresh.map((b) => b.color)).size, 1);
         const chain = chainFrom(g, fresh[0]);
-        assert.ok(fresh.every((b) => chain.includes(b)), 'o grupo devia estourar junto');
+        assert.ok(
+          fresh.every((b) => chain.includes(b)),
+          'o grupo devia estourar junto',
+        );
       }
     }
     assert.ok(groups > 10, `poucos grupos: ${groups}`);
@@ -375,7 +423,15 @@ describe('Limpa-Tela', () => {
       const worst = (h.width + 2 * (RULES.maxRadius + RULES.herGap)) / RULES.pushSpeed + 0.2;
       const bubbles: Bubble[] = [];
       for (let i = 0; i < 9; i++) {
-        bubbles.push(addBubble(g, h.x + (h.width * (i % 3 + 0.5)) / 3, h.y + (h.height * (Math.floor(i / 3) + 0.5)) / 3, i % RULES.colors, { rise: RULES.maxRise, sway: RULES.sway, r: RULES.maxRadius }));
+        bubbles.push(
+          addBubble(
+            g,
+            h.x + (h.width * ((i % 3) + 0.5)) / 3,
+            h.y + (h.height * (Math.floor(i / 3) + 0.5)) / 3,
+            i % RULES.colors,
+            { rise: RULES.maxRise, sway: RULES.sway, r: RULES.maxRadius },
+          ),
+        );
       }
       run(g, worst);
       for (const b of bubbles) {
@@ -405,7 +461,11 @@ describe('Limpa-Tela', () => {
   });
 
   it('numa partida inteira, nenhuma bolha fica no corpo dela, nem com ela flutuando', () => {
-    const cases = [...SCREENS, { width: 1920, height: 1050, her: { x: 780, y: 100, width: 360, height: 525 } }, { width: 1440, height: 900, her: { x: 0, y: 0, width: 360, height: 525 } }];
+    const cases = [
+      ...SCREENS,
+      { width: 1920, height: 1050, her: { x: 780, y: 100, width: 360, height: 525 } },
+      { width: 1440, height: 900, her: { x: 0, y: 0, width: 360, height: 525 } },
+    ];
     for (const s of cases) {
       const g = newGame(s);
       const rng = mulberry32(23);
@@ -514,7 +574,10 @@ describe('Limpa-Tela', () => {
       const a = mean(smart.map((r) => r.score));
       const b = mean(dumb.map((r) => r.score));
       assert.ok(a >= 2 * b, `tela ${s.width}: ${a} contra ${b}`);
-      assert.ok(mean(smart.map((r) => r.bestChain)) >= 2 * RULES.comboAt, 'cadeias longas de verdade, em média');
+      assert.ok(
+        mean(smart.map((r) => r.bestChain)) >= 2 * RULES.comboAt,
+        'cadeias longas de verdade, em média',
+      );
       smart.forEach((r, i) => {
         assert.ok(r.score > dumb[i].score, `semente ${seeds[i]}: ${r.score} contra ${dumb[i].score}`);
         assert.ok(r.bestChain > RULES.comboAt, `maior cadeia ${r.bestChain}`);
@@ -558,7 +621,10 @@ describe('Limpa-Tela nas telas do portal', () => {
       }
       step(g, IDLE, DT, rng);
       for (const b of g.bubbles) {
-        assert.ok(b.x >= b.r - 1e-6 && b.x <= g.width - b.r + 1e-6 && b.y <= g.height - b.r + 1e-6, 'bolha fora da tela');
+        assert.ok(
+          b.x >= b.r - 1e-6 && b.x <= g.width - b.r + 1e-6 && b.y <= g.height - b.r + 1e-6,
+          'bolha fora da tela',
+        );
       }
       g.events.length = 0;
     }
@@ -601,5 +667,40 @@ describe('Limpa-Tela nas telas do portal', () => {
         }
       }
     }
+  });
+});
+
+describe('Limpa-Tela pela idade', () => {
+  it('aos 4 anos as bolhas sobem mais devagar e a mira é mais folgada; sem idade, como sempre', () => {
+    const l = arenaLayout(SCREENS[0].width, SCREENS[0].height, SCREENS[0].her);
+    const rises = (age?: number) => {
+      const g = createGame(l.arena.width, l.arena.height, herBody(l.her), l.hudBox, ageTuning(age));
+      startMatch(g);
+      const rng = mulberry32(3);
+      for (let t = 0; t < 3; t += 1 / 60) {
+        step(g, IDLE, 1 / 60, rng);
+      }
+      return g;
+    };
+    const adult = rises();
+    const kid = rises(4);
+    assert.deepEqual(kid.tuning, ageTuning(4), 'a partida guarda o ajuste');
+    assert.ok(adult.bubbles.length > 0 && kid.bubbles.length > 0);
+    assert.ok(adult.bubbles.every((b) => b.rise >= RULES.minRise - 1e-9 && b.rise <= RULES.maxRise + 1e-9));
+    assert.ok(
+      kid.bubbles.every((b) => b.rise <= RULES.maxRise * ageTuning(4).pace + 1e-9),
+      'bolhas rápidas demais para 4 anos',
+    );
+    assert.equal(extraSlack(ageTuning(undefined)), 0);
+    assert.ok(extraSlack(ageTuning(4)) > 0);
+    // um toque um pouco fora da bolha: só pega com a folga dos menores
+    for (const g of [adult, kid]) {
+      g.bubbles = [];
+    }
+    const b = addBubble(adult, 400, 400, 0);
+    addBubble(kid, 400, 400, 0);
+    const off = b.r + RULES.aimSlack + extraSlack(ageTuning(4)) / 2;
+    assert.equal(bubbleAt(adult, 400 + off, 400), null);
+    assert.notEqual(bubbleAt(kid, 400 + off, 400), null);
   });
 });

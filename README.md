@@ -74,6 +74,23 @@ Detalhes: [CLAUDE.md](CLAUDE.md) (arquitetura), [DECISIONS.md](DECISIONS.md) (de
   atividade, jogos), turma (criança × habilidade) e criança (pontos fortes, o que melhorar com dicas, comparação com
   colegas da mesma idade, jogos recomendados, partidas). Responsáveis veem só as crianças vinculadas pelo código.
 
+## Jogos de conteúdo e aprendizagem
+
+Além dos jogos de habilidade (arcade), o portal tem **jogos de conteúdo** para 4 a 10 anos — matemática, leitura e
+escrita, idiomas, ciências, mundo e sociedade, emoções, lógica e artes — escritos sobre moldes comuns
+(`packages/games/src/learn`, ver `docs/PEDAGOGIA.md`). O jogo se ajusta à criança (nível), traz de volta o que ela
+errou (revisão espaçada), dá dicas em degraus e explica a resposta. Cada resposta vai para o painel ligada a um
+**objetivo de aprendizagem da BNCC**, que aparece em 4 degraus: ainda não começou, aprendendo, quase lá e já sabe.
+
+- Família: resumo da semana (dias que brincou, conquistas, uma coisa para praticar em casa, tempo de tela).
+- Professor: mapa da turma por conteúdo, grupos de reforço sugeridos, enganos mais comuns, tarefas e anotações.
+- Gestão: adesão por turma, evolução por bimestre, cobertura da BNCC, planilha (CSV), relatório para imprimir e
+  visão de rede de escolas.
+- Criança: missão do dia, mapa da aventura e álbum de figurinhas do Cerrado; aviso de pausa pelo tempo combinado.
+
+A narração está desligada até a voz oficial do Guará; os jogos que só funcionam ouvindo ficam fora da vitrine.
+Para ver todos os moldes: `/jogar/laboratorio`.
+
 ## Deploy (VPS com Dokploy)
 
 1. No Dokploy, crie um serviço **Compose** apontando para este repositório e o arquivo `docker-compose.prod.yml`.

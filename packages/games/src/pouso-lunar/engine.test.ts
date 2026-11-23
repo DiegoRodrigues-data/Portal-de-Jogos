@@ -22,7 +22,6 @@ import {
   startMatch,
   step,
   togglePause,
-  touchCorner,
   ZONES,
 } from './engine';
 import { arenaLayout, herBody } from '../shared/layout';
@@ -74,7 +73,11 @@ function above(g: Game, x: number, vx: number, vy: number, tiltDeg = 0) {
   const c = g.capsule;
   c.angle = (tiltDeg * Math.PI) / 180;
   c.x = x;
-  c.y = g.terrain.pad.y - 1.3 * g.ppm * Math.cos(c.angle) - 1.6 * g.ppm * Math.abs(Math.sin(c.angle)) - 0.05 * g.ppm;
+  c.y =
+    g.terrain.pad.y -
+    1.3 * g.ppm * Math.cos(c.angle) -
+    1.6 * g.ppm * Math.abs(Math.sin(c.angle)) -
+    0.05 * g.ppm;
   c.vx = vx * g.ppm;
   c.vy = vy * g.ppm;
 }
@@ -104,7 +107,10 @@ function autopilot() {
       peak = Math.min(peak, groundY(g.terrain, px * ppm) / ppm);
     }
     const height = pad.y / ppm - foot;
-    const vyWanted = aligned && Math.abs(vx) < 1.2 ? Math.min(6, 0.8 + 0.2 * height) : clamp(0.5 * (peak - 12 - foot), -3, 3);
+    const vyWanted =
+      aligned && Math.abs(vx) < 1.2
+        ? Math.min(6, 0.8 + 0.2 * height)
+        : clamp(0.5 * (peak - 12 - foot), -3, 3);
     const vxWanted = clamp(0.35 * dx, -7, 7);
     const ax = 1.2 * (vxWanted - vx);
     const up = Math.max(0.3, RULES.gravity - 1.5 * (vyWanted - vy));
@@ -147,29 +153,57 @@ describe('Pouso Lunar', () => {
         assert.equal(groundY(a.terrain, (pad.x0 + pad.x1) / 2), pad.y, 'plataforma plana');
         // nunca atrás dela nem sob o placar
         assert.ok(pad.x0 >= strip.x0 && pad.x1 <= strip.x1, `plataforma fora da faixa livre (${where})`);
-        assert.ok(pad.x1 < scene.her.x - 6 * ppm || pad.x0 > scene.her.x + scene.her.width + 6 * ppm, `plataforma atrás dela (${where})`);
-        assert.ok(!inside({ x: pad.x0, y: pad.y }, scene.hud) && !inside({ x: pad.x1, y: pad.y }, scene.hud), 'plataforma sob o placar');
+        assert.ok(
+          pad.x1 < scene.her.x - 6 * ppm || pad.x0 > scene.her.x + scene.her.width + 6 * ppm,
+          `plataforma atrás dela (${where})`,
+        );
+        assert.ok(
+          !inside({ x: pad.x0, y: pad.y }, scene.hud) && !inside({ x: pad.x1, y: pad.y }, scene.hud),
+          'plataforma sob o placar',
+        );
         // terço da faixa contado da borda para o lado dela
         const u = ((pad.x0 + pad.x1) / 2 - strip.x0) / (strip.x1 - strip.x0);
         const zone = padZoneOf(seed);
-        assert.ok(Math.abs((strip.herRight ? u : 1 - u) - (zone + 0.5) / ZONES) < 0.12, `plataforma no terço ${zone} (${where})`);
+        assert.ok(
+          Math.abs((strip.herRight ? u : 1 - u) - (zone + 0.5) / ZONES) < 0.12,
+          `plataforma no terço ${zone} (${where})`,
+        );
         // ela de pé no platô, na base da caixa
-        assert.ok(plateau.x0 <= scene.her.x && plateau.x1 >= scene.her.x + scene.her.width, 'platô debaixo dela');
-        assert.ok(Math.abs(plateau.y - (scene.her.y + scene.her.height)) <= ppm, 'platô na base da caixa dela');
-        for (const x of [scene.body.x, scene.body.x + scene.body.width / 2, scene.body.x + scene.body.width]) {
+        assert.ok(
+          plateau.x0 <= scene.her.x && plateau.x1 >= scene.her.x + scene.her.width,
+          'platô debaixo dela',
+        );
+        assert.ok(
+          Math.abs(plateau.y - (scene.her.y + scene.her.height)) <= ppm,
+          'platô na base da caixa dela',
+        );
+        for (const x of [
+          scene.body.x,
+          scene.body.x + scene.body.width / 2,
+          scene.body.x + scene.body.width,
+        ]) {
           assert.equal(groundY(a.terrain, x), plateau.y, 'platô plano');
         }
         // começo: no alto, fora dela e do placar, a uma distância limitada da plataforma
-        assert.ok(!inside(a.start, scene.her, 4 * ppm) && !inside(a.start, scene.hud, 2 * ppm), `começo escondido (${where})`);
+        assert.ok(
+          !inside(a.start, scene.her, 4 * ppm) && !inside(a.start, scene.hud, 2 * ppm),
+          `começo escondido (${where})`,
+        );
         assert.ok(a.start.x > strip.x0 && a.start.x < strip.x1, 'começo na faixa livre');
         const d = Math.abs(a.start.x - (pad.x0 + pad.x1) / 2) / ppm;
-        assert.ok(d >= RULES.start.dMin - 1e-6 && d <= RULES.start.dMax + 1e-6, `distância ${d.toFixed(1)} m (${where})`);
+        assert.ok(
+          d >= RULES.start.dMin - 1e-6 && d <= RULES.start.dMax + 1e-6,
+          `distância ${d.toFixed(1)} m (${where})`,
+        );
         assert.ok(a.start.y < height * RULES.terrain.top - 20 * ppm, 'começa bem acima dos picos');
         for (let i = 1; i < points.length; i++) {
           assert.ok(points[i].x >= points[i - 1].x, 'poligonal da esquerda para a direita');
         }
         assert.ok(points[0].x === 0 && points[points.length - 1].x === width, 'cobre a tela toda');
-        assert.ok(Math.min(...points.map((p) => p.y)) >= height * RULES.terrain.top - 1e-9, 'nenhum pico perto do topo');
+        assert.ok(
+          Math.min(...points.map((p) => p.y)) >= height * RULES.terrain.top - 1e-9,
+          'nenhum pico perto do topo',
+        );
         const v = Math.abs(a.vx) / ppm;
         assert.ok(v >= RULES.start.vxMin && v <= RULES.start.vxMax, 'começa deslizando devagar');
       }
@@ -191,7 +225,10 @@ describe('Pouso Lunar', () => {
         { x: sc.width, y: g.terrain.plateau.y },
       ];
       // voando de lado na direção dela, na altura do peito
-      g.capsule.x = sc.scene.her.x + sc.scene.her.width / 2 + (b.x + b.width / 2 < W / 2 ? 1 : -1) * (b.width / 2 + 4 * g.ppm);
+      g.capsule.x =
+        sc.scene.her.x +
+        sc.scene.her.width / 2 +
+        (b.x + b.width / 2 < W / 2 ? 1 : -1) * (b.width / 2 + 4 * g.ppm);
       g.capsule.y = b.y + b.height * 0.3;
       g.capsule.vx = (b.x + b.width / 2 > g.capsule.x ? 1 : -1) * 6 * g.ppm;
       g.capsule.vy = 0;
@@ -230,7 +267,10 @@ describe('Pouso Lunar', () => {
     assert.equal(g.fuel, fuelAt(1), 'desligado não gasta');
     g.capsule.vy = 0;
     run(g, 1, { ...IDLE, thrust: true });
-    assert.ok(Math.abs(-g.capsule.vy / g.ppm - (RULES.thrust - RULES.gravity)) < 0.05, 'sobe com o empuxo menos a gravidade');
+    assert.ok(
+      Math.abs(-g.capsule.vy / g.ppm - (RULES.thrust - RULES.gravity)) < 0.05,
+      'sobe com o empuxo menos a gravidade',
+    );
     assert.ok(Math.abs(g.fuel - (fuelAt(1) - 1)) < 0.02, `um segundo de combustível (${g.fuel})`);
     // girada para a direita, empurra para a direita; não passa de deitada
     g.capsule.vx = 0;
@@ -321,7 +361,10 @@ describe('Pouso Lunar', () => {
       run(g, 1);
       assert.equal(g.outcome, 'landed');
     }
-    assert.ok(widths[0] < padWidthAt(1) && widths[widths.length - 1] === RULES.pad.min, 'estreita até o teto');
+    assert.ok(
+      widths[0] < padWidthAt(1) && widths[widths.length - 1] === RULES.pad.min,
+      'estreita até o teto',
+    );
     assert.equal(fuelAt(99), RULES.fuel.min);
     assert.ok(RULES.pad.min > 2 * 1.6 + 2, 'a plataforma mais estreita ainda cabe as patas com folga');
     // uma queda: próxima partida no nível 1, e nada de levelUp
@@ -384,18 +427,25 @@ describe('Pouso Lunar', () => {
         const g = match(seed, 1, sc);
         run(g, 90, autopilot());
         assert.equal(g.outcome, 'landed', `semente ${seed}: ${g.outcome} (${JSON.stringify(g.touch)})`);
-        assert.ok(g.fuel > 0.3 * g.fuelMax, `semente ${seed}: sobrou pouco combustível (${g.fuel.toFixed(1)} s)`);
+        assert.ok(
+          g.fuel > 0.3 * g.fuelMax,
+          `semente ${seed}: sobrou pouco combustível (${g.fuel.toFixed(1)} s)`,
+        );
         times.push(g.time);
         fuel += g.fuel / g.fuelMax;
       }
       const avg = times.reduce((a, b) => a + b, 0) / times.length;
       stats[sc.name] = { time: avg, fuel: fuel / SEEDS.length };
-      assert.ok(avg > 15 && avg < 40 && Math.max(...times) < 45, `tempos ${times.map((t) => t.toFixed(1)).join(' ')}`);
+      assert.ok(
+        avg > 15 && avg < 40 && Math.max(...times) < 45,
+        `tempos ${times.map((t) => t.toFixed(1)).join(' ')}`,
+      );
     });
 
     it(`jogabilidade (${sc.name}): no nível mais difícil (plataforma e combustível no teto) ainda dá para pousar`, () => {
       const { pad, fuel } = RULES;
-      const level = 1 + Math.ceil(Math.max((pad.start - pad.min) / pad.step, (fuel.start - fuel.min) / fuel.step));
+      const level =
+        1 + Math.ceil(Math.max((pad.start - pad.min) / pad.step, (fuel.start - fuel.min) / fuel.step));
       let landed = 0;
       for (const seed of SEEDS) {
         const g = match(seed, level, sc);
@@ -419,20 +469,35 @@ describe('Pouso Lunar', () => {
 });
 
 describe('Pouso Lunar nas telas do portal', () => {
-  const PX: Record<string, [number, number]> = { desktop: [1920, 1050], notebook: [1366, 768], tablet: [1024, 768], celular: [844, 390] };
+  const PX: Record<string, [number, number]> = {
+    desktop: [1920, 1050],
+    notebook: [1366, 768],
+    tablet: [1024, 768],
+    celular: [844, 390],
+  };
 
   it('em toda tela deitada, com os botões de toque, a plataforma fica fora deles e o piloto automático pousa', async () => {
-    const { LANDSCAPE_SCREENS, hostLayout } = await import('../shared/screens');
+    const { LANDSCAPE_SCREENS, hostLayout, touchZones } = await import('../shared/screens');
     for (const s of LANDSCAPE_SCREENS) {
       const l = arenaLayout(s.width, s.height, s.her);
-      const controls = touchCorner(l.arena.height, l.arena.x, hostLayout(...PX[s.name]).scale);
-      const sc: Screen = { name: s.name, width: l.arena.width, height: l.arena.height, scene: { her: l.her, body: herBody(l.her), hud: l.hudBox, controls } };
+      const controls = touchZones(s.width, l.arena.height, hostLayout(...PX[s.name]).scale, {
+        at: { x: l.arena.x, y: 0 },
+      }).left!;
+      const sc: Screen = {
+        name: s.name,
+        width: l.arena.width,
+        height: l.arena.height,
+        scene: { her: l.her, body: herBody(l.her), hud: l.hudBox, controls },
+      };
       let landed = 0;
       const seeds = SEEDS.slice(0, 15);
       for (const seed of seeds) {
         const g = match(seed, 1, sc);
         const pad = g.terrain.pad;
-        assert.ok(pad.x0 >= controls.x + controls.width, `${s.name}, semente ${seed}: plataforma sob os botões (${pad.x0.toFixed(0)})`);
+        assert.ok(
+          pad.x0 >= controls.x + controls.width,
+          `${s.name}, semente ${seed}: plataforma sob os botões (${pad.x0.toFixed(0)})`,
+        );
         assert.ok(pad.x1 <= l.her.x, `${s.name}: plataforma atrás dela`);
         run(g, 90, autopilot());
         landed += g.outcome === 'landed' ? 1 : 0;

@@ -7,6 +7,7 @@
 // Comida cresce 1 e dá pontos; de vez em quando há uma dourada, que some em poucos
 // segundos e vale mais. A cada `foodsPerLevel` comidas sobe de nível e acelera, até o teto.
 // Se a serpente ocupar todas as células livres, a tela encheu: vitória.
+import { type AgeTuning, NO_TUNING } from '../shared/age';
 import type { Box } from '../shared/layout';
 
 export type Phase = 'start' | 'playing' | 'paused' | 'over';
@@ -65,7 +66,12 @@ export const RULES = {
   maxDt: 0.1,
 };
 
-export const DIRS: Record<Dir, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+export const DIRS: Record<Dir, [number, number]> = {
+  up: [0, -1],
+  down: [0, 1],
+  left: [-1, 0],
+  right: [1, 0],
+};
 const OPPOSITE: Record<Dir, Dir> = { up: 'down', down: 'up', left: 'right', right: 'left' };
 const ALL_DIRS = Object.keys(DIRS) as Dir[];
 
@@ -128,6 +134,8 @@ export type Game = {
   dying: number;
   won: boolean;
   pops: Pop[];
+  /** Ajuste pela idade de quem joga (shared/age): para os menores a serpente anda mais devagar. */
+  tuning: AgeTuning;
   events: EngineEvent[];
 };
 
@@ -141,9 +149,9 @@ export function neighbor(g: Game, cell: number, dir: Dir): number {
   return idx(g, (cellX(g, cell) + dx + g.cols) % g.cols, (cellY(g, cell) + dy + g.rows) % g.rows);
 }
 
-/** Células por segundo no nível atual. */
+/** Células por segundo no nível atual (× `tuning.pace`: mais devagar para os menores). */
 export function rate(g: Game): number {
-  return Math.min(RULES.maxRate, RULES.baseRate + (g.level - 1) * RULES.ratePerLevel);
+  return Math.min(RULES.maxRate, RULES.baseRate + (g.level - 1) * RULES.ratePerLevel) * g.tuning.pace;
 }
 
 /** Passos até cada célula, sem atravessar bloqueio nem corpo; -1 onde não chega. O rabo que vai andar não atrapalha. */
@@ -165,23 +173,82 @@ export function distancesFrom(g: Game, start: number): Int16Array {
   return dist;
 }
 
-/** Marca as células sob `box`; o que sobra de fresta até a borda entra junto. */
-function markBox(g: Game, box: Box, kind: number) {
+/** Retângulo de células, inclusivo. */
+type CellRect = { c0: number; c1: number; r0: number; r1: number };
+
+/** Marca as células sob `box`; o que sobra de fresta até a borda entra junto. Devolve as células marcadas. */
+function markBox(g: Game, box: Box, kind: number): CellRect | null {
   const TOLERANCE = 1; // encostar um pixel não bloqueia a célula
   let c0 = Math.max(0, Math.floor((box.x + TOLERANCE) / g.cw));
   let c1 = Math.min(g.cols - 1, Math.ceil((box.x + box.width - TOLERANCE) / g.cw) - 1);
   let r0 = Math.max(0, Math.floor((box.y + TOLERANCE) / g.ch));
   let r1 = Math.min(g.rows - 1, Math.ceil((box.y + box.height - TOLERANCE) / g.ch) - 1);
   if (c0 > c1 || r0 > r1) {
-    return;
+    return null;
   }
   if (c0 <= RULES.edgeSnap) c0 = 0;
   if (r0 <= RULES.edgeSnap) r0 = 0;
   if (g.cols - 1 - c1 <= RULES.edgeSnap) c1 = g.cols - 1;
   if (g.rows - 1 - r1 <= RULES.edgeSnap) r1 = g.rows - 1;
-  for (let cy = r0; cy <= r1; cy++) {
-    for (let cx = c0; cx <= c1; cx++) {
+  fillRect(g, { c0, c1, r0, r1 }, kind);
+  return { c0, c1, r0, r1 };
+}
+
+function fillRect(g: Game, r: CellRect, kind: number) {
+  for (let cy = r.r0; cy <= r.r1; cy++) {
+    for (let cx = r.c0; cx <= r.c1; cx++) {
       g.blocked[idx(g, cx, cy)] = kind;
+    }
+  }
+}
+
+/**
+ * Becos sem saída: a faixa entre um obstáculo e a borda, na altura (ou largura) dele, que
+ * só se abre por um lado (os outros três dão no obstáculo ou, dando a volta, em outro).
+ * Em pé (18 colunas no celular) o placar e o corpo dela formam becos assim; a serpente
+ * longa entra atrás da comida e não tem como voltar. Eles viram parte do obstáculo.
+ */
+function sealAlleys(g: Game, marked: { rect: CellRect; kind: number }[]) {
+  const wrapX = (cx: number) => (cx + g.cols) % g.cols;
+  const wrapY = (cy: number) => (cy + g.rows) % g.rows;
+  const blockedAt = (cx: number, cy: number) => g.blocked[idx(g, wrapX(cx), wrapY(cy))] !== FREE;
+  const allFree = (r: CellRect) => {
+    for (let cy = r.r0; cy <= r.r1; cy++) {
+      for (let cx = r.c0; cx <= r.c1; cx++) {
+        if (g.blocked[idx(g, cx, cy)] !== FREE) {
+          return false;
+        }
+      }
+    }
+    return true;
+  };
+  const closedSides = (r: CellRect) => {
+    let closed = 0;
+    const column = (cx: number) => {
+      for (let cy = r.r0; cy <= r.r1; cy++) if (!blockedAt(cx, cy)) return false;
+      return true;
+    };
+    const row = (cy: number) => {
+      for (let cx = r.c0; cx <= r.c1; cx++) if (!blockedAt(cx, cy)) return false;
+      return true;
+    };
+    if (column(r.c0 - 1)) closed++;
+    if (column(r.c1 + 1)) closed++;
+    if (row(r.r0 - 1)) closed++;
+    if (row(r.r1 + 1)) closed++;
+    return closed;
+  };
+  for (const { rect: b, kind } of marked) {
+    const strips: CellRect[] = [
+      { c0: 0, c1: b.c0 - 1, r0: b.r0, r1: b.r1 },
+      { c0: b.c1 + 1, c1: g.cols - 1, r0: b.r0, r1: b.r1 },
+      { c0: b.c0, c1: b.c1, r0: 0, r1: b.r0 - 1 },
+      { c0: b.c0, c1: b.c1, r0: b.r1 + 1, r1: g.rows - 1 },
+    ];
+    for (const s of strips) {
+      if (s.c0 <= s.c1 && s.r0 <= s.r1 && allFree(s) && closedSides(s) >= 3) {
+        fillRect(g, s, kind);
+      }
     }
   }
 }
@@ -227,8 +294,11 @@ function buildGrid(g: Game) {
   g.ch = g.height / g.rows;
   g.blocked = new Uint8Array(g.cols * g.rows);
   g.occupied = new Uint8Array(g.cols * g.rows);
-  markBox(g, g.her, HER);
-  markBox(g, g.hud, HUD);
+  const marked = [
+    { rect: markBox(g, g.her, HER), kind: HER },
+    { rect: markBox(g, g.hud, HUD), kind: HUD },
+  ].filter((m): m is { rect: CellRect; kind: number } => m.rect !== null);
+  sealAlleys(g, marked);
   sealPockets(g);
 }
 
@@ -244,7 +314,8 @@ function findStart(g: Game): { head: number; dir: Dir } | null {
   const herCx = (g.her.x + g.her.width / 2) / g.cw;
   const herCy = (g.her.y + g.her.height / 2) / g.ch;
   const herGap = Math.max(g.her.width / g.cw, g.her.height / g.ch) / 2;
-  const isFree = (cx: number, cy: number) => cx >= 0 && cy >= 0 && cx < g.cols && cy < g.rows && g.blocked[idx(g, cx, cy)] === FREE;
+  const isFree = (cx: number, cy: number) =>
+    cx >= 0 && cy >= 0 && cx < g.cols && cy < g.rows && g.blocked[idx(g, cx, cy)] === FREE;
   const clearLane = (d: Dir, fixed: number) => {
     const size = d === 'left' || d === 'right' ? g.cols : g.rows;
     for (let k = 0; k < size; k++) {
@@ -329,23 +400,60 @@ function resetField(g: Game) {
   g.pops = [];
 }
 
-/** Faixa de baixo (px da tela) que os botões de toque do portal ocupam: até 76 px de botão e as margens. */
-export const TOUCH_STRIP = 14 + 76 + 10;
+/** Os botões de toque da Serpente (a cruz direcional embaixo à esquerda), para `touchZones`. */
+export const TOUCH_CORNERS = { left: 'dpad', right: 0 } as const;
 
 /**
  * Altura do mundo no toque: ele termina acima da faixa dos botões (senão a cobrinha e a
- * comida passariam embaixo deles), até 60% da arena. `scale` é a redução com que o
- * portal mostra a área (os botões não encolhem com ela).
+ * comida passariam embaixo deles), até 55% da arena. `strip` é a altura da faixa em
+ * pixels do jogo (`touchZones(...).strip`: os botões não encolhem com a escala).
  */
-export function aboveButtons(height: number, scale: number): number {
-  return Math.max(height * 0.6, height - TOUCH_STRIP / (scale || 1));
+export function aboveButtons(height: number, strip: number): number {
+  return Math.max(height * 0.55, height - strip);
 }
 
-export function createGame(width: number, height: number, her: Box, hud: Box): Game {
+export function createGame(
+  width: number,
+  height: number,
+  her: Box,
+  hud: Box,
+  tuning: AgeTuning = NO_TUNING,
+): Game {
   const g: Game = {
-    phase: 'start', width, height, her, hud, cols: 0, rows: 0, cw: RULES.cell, ch: RULES.cell, blocked: new Uint8Array(0), freeTotal: 0, body: [], occupied: new Uint8Array(0),
-    dir: 'left', queue: [], grow: 0, progress: 0, delay: 0, vacated: -1, food: null, golden: null, foodsToGolden: 0, eaten: 0, level: 1, score: 0, streak: 0, lastEat: -Infinity, time: 0,
-    crash: null, dying: 0, won: false, pops: [], events: [],
+    phase: 'start',
+    width,
+    height,
+    her,
+    hud,
+    cols: 0,
+    rows: 0,
+    cw: RULES.cell,
+    ch: RULES.cell,
+    blocked: new Uint8Array(0),
+    freeTotal: 0,
+    body: [],
+    occupied: new Uint8Array(0),
+    dir: 'left',
+    queue: [],
+    grow: 0,
+    progress: 0,
+    delay: 0,
+    vacated: -1,
+    food: null,
+    golden: null,
+    foodsToGolden: 0,
+    eaten: 0,
+    level: 1,
+    score: 0,
+    streak: 0,
+    lastEat: -Infinity,
+    time: 0,
+    crash: null,
+    dying: 0,
+    won: false,
+    pops: [],
+    tuning,
+    events: [],
   };
   resetField(g);
   return g;
@@ -368,8 +476,19 @@ function goldenGap(rng: () => number) {
 
 export function startMatch(g: Game, rng: () => number = Math.random) {
   Object.assign(g, {
-    phase: 'playing', eaten: 0, level: 1, score: 0, streak: 0, lastEat: -Infinity, time: 0, crash: null, dying: 0, won: false, delay: RULES.startDelay,
-    foodsToGolden: goldenGap(rng), events: [{ kind: 'start' }],
+    phase: 'playing',
+    eaten: 0,
+    level: 1,
+    score: 0,
+    streak: 0,
+    lastEat: -Infinity,
+    time: 0,
+    crash: null,
+    dying: 0,
+    won: false,
+    delay: RULES.startDelay,
+    foodsToGolden: goldenGap(rng),
+    events: [{ kind: 'start' }],
   });
   resetField(g);
   spawnFood(g, rng);
@@ -448,7 +567,9 @@ function eat(g: Game, cell: number, golden: boolean) {
   g.score += value + bonus;
   g.grow += golden ? RULES.goldenGrow : RULES.foodGrow;
   g.pops.push({ cell, points: value + bonus, golden, ttl: RULES.popLife });
-  g.events.push(golden ? { kind: 'golden', cell, points: value + bonus } : { kind: 'food', cell, points: value + bonus });
+  g.events.push(
+    golden ? { kind: 'golden', cell, points: value + bonus } : { kind: 'food', cell, points: value + bonus },
+  );
   // o bônus vale em toda comida da sequência; o evento só a cada `comboMin`, para ela não repetir a mesma festa
   if (combo && g.streak % RULES.comboMin === 0) {
     g.events.push({ kind: 'combo', streak: g.streak });

@@ -3,7 +3,20 @@
 // uma cor por fileira (de baixo para cima: verde, lima, amarelo, laranja, coral,
 // rosa, lilás, azul), os resistentes com um friso claro e rachados depois do
 // primeiro toque; a raquete ciano, a bola branca, faíscas rosa quando bate nela.
-import { BANNER_FONT, COLORS, drawBackdrop, drawHudAt, drawPlayerHalo, drawSparks, HUD_FONT, HudLine, outlined, playerStroke, Star, text } from '../shared/draw';
+import {
+  BANNER_FONT,
+  COLORS,
+  drawBackdrop,
+  drawHudAt,
+  drawPlayerHalo,
+  drawSparks,
+  HUD_FONT,
+  HudLine,
+  outlined,
+  playerStroke,
+  Star,
+  text,
+} from '../shared/draw';
 import type { ArenaLayout } from '../shared/layout';
 import type { CommonText } from '../shared/text';
 import { Brick, Game, RULES, Spark } from './engine';
@@ -14,7 +27,8 @@ const BALL = '#ffffff';
 const LOST = '#ff5a6e';
 const HER = '#ff9ed2';
 
-const tierColor = (tier: number) => (tier === -2 ? HER : tier < 0 ? LOST : TIER_COLORS[tier % TIER_COLORS.length]);
+const tierColor = (tier: number) =>
+  tier === -2 ? HER : tier < 0 ? LOST : TIER_COLORS[tier % TIER_COLORS.length];
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
@@ -95,7 +109,13 @@ function drawBall(ctx: CanvasRenderingContext2D, g: Game) {
 }
 
 /** `t`/`common`: textos no idioma em uso (text.ts, shared/text.ts). */
-export type DrawOptions = { stars: Star[]; best: number; layout: ArenaLayout; t: RebatedorText; common: CommonText };
+export type DrawOptions = {
+  stars: Star[];
+  best: number;
+  layout: ArenaLayout;
+  t: RebatedorText;
+  common: CommonText;
+};
 
 /** Desenha o quadro inteiro. O contexto já vem escalado para a densidade da tela. */
 export function draw(ctx: CanvasRenderingContext2D, g: Game, width: number, height: number, o: DrawOptions) {
@@ -128,7 +148,15 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, width: number, heig
     const since = g.time - g.levelAt;
     if (since < RULES.bannerTime) {
       ctx.globalAlpha = Math.min(1, (RULES.bannerTime - since) / 0.6);
-      text(ctx, `${t.hud.stage} ${g.level}`, g.free.x + g.free.width / 2, g.height * 0.55, COLORS.ship, BANNER_FONT, 'center');
+      text(
+        ctx,
+        `${t.hud.stage} ${g.level}`,
+        g.free.x + g.free.width / 2,
+        g.height * 0.55,
+        COLORS.ship,
+        BANNER_FONT,
+        'center',
+      );
       ctx.globalAlpha = 1;
     }
     if (g.ball.stuck && Math.floor(g.time * 2.5) % 2 === 0) {
@@ -139,7 +167,10 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, width: number, heig
 
   const lines: HudLine[] = [
     [`${common.hud.score} ${g.score}`],
-    [`${common.hud.lives} ${'● '.repeat(Math.max(0, g.lives))}${'○ '.repeat(Math.max(0, RULES.lives - g.lives))}`.trim(), LOST],
+    [
+      `${common.hud.lives} ${'● '.repeat(Math.max(0, g.lives))}${'○ '.repeat(Math.max(0, RULES.lives - g.lives))}`.trim(),
+      LOST,
+    ],
     [`${t.hud.stage} ${g.level} · ${t.hud.bricks} ${g.bricks.length}/${g.bricksTotal}`, TIER_COLORS[0]],
   ];
   if (g.chain >= 2) {

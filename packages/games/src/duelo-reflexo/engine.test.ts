@@ -2,10 +2,29 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 
+import { ageTuning } from '../shared/age';
+
 import { arenaLayout, Box } from '../shared/layout';
 import { mulberry32 } from '../shared/random';
 import { PORTAL_SCREENS } from '../shared/screens';
-import { averageReaction, bluffChanceAt, createGame, duelLayout, duelLayoutOn, EngineEvent, Game, herBaseAt, herReactionAt, planBluffs, pointsFor, press, RULES, startMatch, step, togglePause } from './engine';
+import {
+  averageReaction,
+  bluffChanceAt,
+  createGame,
+  duelLayout,
+  duelLayoutOn,
+  EngineEvent,
+  Game,
+  herBaseAt,
+  herReactionAt,
+  planBluffs,
+  pointsFor,
+  press,
+  RULES,
+  startMatch,
+  step,
+  togglePause,
+} from './engine';
 
 const SCREENS = [
   { width: 1920, height: 1050, her: { x: 1540, y: 525, width: 360, height: 525 } },
@@ -13,7 +32,8 @@ const SCREENS = [
   { width: 1440, height: 900, her: { x: 1060, y: 375, width: 360, height: 525 } },
 ];
 const DT = 1 / 60;
-const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+const overlaps = (a: Box, b: Box) =>
+  a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 const kinds = (g: Game) => g.events.map((e) => e.kind);
 
 /** Anda até o sinal aparecer (sem apertar nada). */
@@ -146,7 +166,10 @@ describe('Duelo de Reflexo: blefes', () => {
   it('não há blefe no primeiro duelo, por mais sorte que dê', () => {
     assert.equal(bluffChanceAt(1), 0);
     for (let wait = RULES.waitMin; wait <= RULES.waitMax; wait += 0.25) {
-      assert.deepEqual(planBluffs(1, wait, () => 0), []);
+      assert.deepEqual(
+        planBluffs(1, wait, () => 0),
+        [],
+      );
     }
     assert.ok(bluffChanceAt(RULES.bluffFromDuel) > 0);
     assert.ok(planBluffs(RULES.bluffFromDuel, RULES.waitMin, () => 0).length > 0);
@@ -215,11 +238,7 @@ describe('Duelo de Reflexo: blefes', () => {
 
 describe('Duelo de Reflexo: o relógio', () => {
   it('mede o tempo desde o sinal, com quadros de qualquer tamanho', () => {
-    for (const steps of [
-      [0.05, 0.05, 0.05, 0.05],
-      [1 / 60, 1 / 30, 0.1, 0.05],
-      [0.2],
-    ]) {
+    for (const steps of [[0.05, 0.05, 0.05, 0.05], [1 / 60, 1 / 30, 0.1, 0.05], [0.2]]) {
       const { g, rng } = playing(5);
       untilSignal(g, rng);
       g.her = 10;
@@ -492,7 +511,10 @@ describe('Duelo de Reflexo: pausa', () => {
 });
 
 describe('Duelo de Reflexo: geometria', () => {
-  const screens = [...SCREENS, { width: 1280, height: 720, her: { x: 920, y: 195, width: 360, height: 525 } }];
+  const screens = [
+    ...SCREENS,
+    { width: 1280, height: 720, her: { x: 920, y: 195, width: 360, height: 525 } },
+  ];
 
   it('nada sai da tela, fica atrás dela ou embaixo do placar', () => {
     for (const s of screens) {
@@ -500,7 +522,10 @@ describe('Duelo de Reflexo: geometria', () => {
       const d = duelLayout(layout.free, s.height, layout.hudBox);
       for (const b of [d.score, d.state, d.bar, d.trigger]) {
         assert.ok(b.width > 300 && b.height > 30, `${s.width}: caixa pequena demais`);
-        assert.ok(b.x >= layout.free.x && b.x + b.width <= layout.free.x + layout.free.width, `${s.width}: fora do espaço livre`);
+        assert.ok(
+          b.x >= layout.free.x && b.x + b.width <= layout.free.x + layout.free.width,
+          `${s.width}: fora do espaço livre`,
+        );
         assert.ok(b.y >= 0 && b.y + b.height <= s.height, `${s.width}: fora da tela`);
         assert.ok(!overlaps(b, layout.her), `${s.width}: atrás dela`);
         assert.ok(!overlaps(b, layout.hudBox), `${s.width}: embaixo do placar`);
@@ -583,14 +608,20 @@ describe('Duelo de Reflexo nas telas do portal', () => {
       const boxes = [d.score, d.state, d.bar, d.trigger];
       boxes.forEach((b, i) => {
         assert.ok(b.width > 300 && b.height > 30, `${s.name}: caixa pequena demais`);
-        assert.ok(b.x >= 0 && b.x + b.width <= l.arena.width && b.y >= 0 && b.y + b.height <= s.height, `${s.name}: fora da tela`);
+        assert.ok(
+          b.x >= 0 && b.x + b.width <= l.arena.width && b.y >= 0 && b.y + b.height <= s.height,
+          `${s.name}: fora da tela`,
+        );
         assert.ok(!overlaps(b, l.her), `${s.name}: atrás dela`);
         assert.ok(!overlaps(b, l.hudBox), `${s.name}: embaixo do placar`);
         if (i > 0) {
           assert.ok(b.y >= boxes[i - 1].y + boxes[i - 1].height - 1e-9, `${s.name}: caixas sobrepostas`);
         }
       });
-      assert.ok(d.state.height + d.score.height > Math.min(s.height, l.her.y) * 0.3, `${s.name}: espaço do sinal pequeno`);
+      assert.ok(
+        d.state.height + d.score.height > Math.min(s.height, l.her.y) * 0.3,
+        `${s.name}: espaço do sinal pequeno`,
+      );
     }
   });
 
@@ -616,5 +647,36 @@ describe('Duelo de Reflexo nas telas do portal', () => {
     assert.equal(g.reactions.length, 1);
     startMatch(g, mulberry32(2));
     assert.equal(g.reactions.length, 0);
+  });
+});
+
+describe('Duelo de Reflexo pela idade', () => {
+  it('aos 4 anos ela reage mais devagar e o resultado fica mais tempo na tela; o seu tempo medido não muda; sem idade, como sempre', () => {
+    const four = ageTuning(4);
+    assert.equal(herBaseAt(1), RULES.herStart);
+    assert.equal(herBaseAt(1, ageTuning(8)), RULES.herStart);
+    assert.ok(herBaseAt(1, four) >= RULES.herStart * 1.4);
+    assert.ok(herBaseAt(1000, four) > RULES.herFloor * 1.4, 'o piso também sobe');
+    assert.ok(herBaseAt(1, ageTuning(6)) > herBaseAt(1) && herBaseAt(1, ageTuning(6)) < herBaseAt(1, four));
+    // o mesmo duelo (mesma espera sorteada), o mesmo aperto 0,7 s depois do sinal
+    const play = (tuning?: ReturnType<typeof ageTuning>) => {
+      const g = createGame(tuning);
+      startMatch(g, mulberry32(3));
+      while (g.stage === 'wait') {
+        step(g, 0.01);
+      }
+      for (let t = 0; t < 0.7 - 1e-9 && g.stage === 'signal'; t += 0.01) {
+        step(g, 0.01);
+      }
+      press(g);
+      return g;
+    };
+    const adult = play();
+    const kid = play(four);
+    assert.deepEqual(kid.tuning, four, 'a partida guarda o ajuste');
+    assert.equal(adult.last!.outcome, 'slow', 'sem idade, 700 ms perde dela');
+    assert.equal(kid.last!.outcome, 'won', 'aos 4 anos, 700 ms ganha dela');
+    assert.ok(Math.abs(kid.last!.you! - 0.7) < 0.02, `tempo medido ${kid.last!.you}`);
+    assert.ok(kid.timer > adult.timer, 'o resultado fica mais tempo na tela');
   });
 });

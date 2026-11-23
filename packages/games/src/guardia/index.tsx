@@ -13,10 +13,25 @@ import { makeStars } from '../shared/draw';
 import { arenaLayout, herBody } from '../shared/layout';
 import { loadBest, saveBest, useFrameLoop, useGameKeys } from '../shared/loop';
 import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
+import { ageTuning } from '../shared/age';
 import { COMMON } from '../shared/text';
 import { TOUCH } from '../host/TouchControls';
 import type { MiniGame, MiniGameProps } from '../types';
-import { createGame, EngineEvent, firePulse, Game, Input, nearestThreat, Phase, resizeGame, RULES, startMatch, step, steerTo, togglePause } from './engine';
+import {
+  createGame,
+  EngineEvent,
+  firePulse,
+  Game,
+  Input,
+  nearestThreat,
+  Phase,
+  resizeGame,
+  RULES,
+  startMatch,
+  step,
+  steerTo,
+  togglePause,
+} from './engine';
 import { draw } from './render';
 import { TEXT } from './text';
 
@@ -24,7 +39,17 @@ const BEST_KEY = 'guardia:melhor';
 const MODE = 'guardian';
 /** Espaço entra como tecla segurada só para o navegador não agir nela; o pulso sai em onPress, sem repetição. */
 type Held = Input & { pulse: boolean };
-const HELD: Record<string, keyof Held> = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'pulse' };
+const HELD: Record<string, keyof Held> = {
+  ArrowUp: 'up',
+  KeyW: 'up',
+  ArrowDown: 'down',
+  KeyS: 'down',
+  ArrowLeft: 'left',
+  KeyA: 'left',
+  ArrowRight: 'right',
+  KeyD: 'right',
+  Space: 'pulse',
+};
 const NO_INPUT: Held = { up: false, down: false, left: false, right: false, pulse: false };
 const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = {
   kill: 'estouro',
@@ -39,9 +64,20 @@ const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = {
 type Result = { score: number; level: number; kills: number; streak: number; record: boolean };
 
 /** Monstrinhos andam pela janela inteira: sem o limite de proporção, ela nunca fica fora da arena. */
-const layoutOf = (width: number, height: number, character: MiniGameProps['character']) => arenaLayout(width, height, character, Infinity);
+const layoutOf = (width: number, height: number, character: MiniGameProps['character']) =>
+  arenaLayout(width, height, character, Infinity);
 
-function Guardia({ width, height, character, characterName, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
+function Guardia({
+  width,
+  height,
+  character,
+  characterName,
+  onEvent,
+  onPhase,
+  onLook,
+  onExit,
+  age,
+}: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
@@ -50,7 +86,7 @@ function Guardia({ width, height, character, characterName, onEvent, onPhase, on
   const body = useMemo(() => herBody(layout.her), [layout]);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const game = useRef<Game | null>(null);
-  game.current ??= createGame(layout.arena.width, layout.arena.height, body, layout.hudBox);
+  game.current ??= createGame(layout.arena.width, layout.arena.height, body, layout.hudBox, ageTuning(age));
   const stars = useRef(makeStars(140));
   const input = useRef<Held>({ ...NO_INPUT });
   /** Dedo (ou mouse apertado) na tela, em coordenadas do jogo: o orbe vai até ele. */
@@ -74,11 +110,12 @@ function Guardia({ width, height, character, characterName, onEvent, onPhase, on
 
   const start = useCallback(() => {
     const g = game.current!;
+    g.tuning = ageTuning(age); // para os menores, monstrinhos mais lentos e mais espaçados
     startMatch(g);
     drag.current = null;
     setPhase(g.phase);
     onEvent('start', { mode: MODE, score: 0 });
-  }, [onEvent]);
+  }, [onEvent, age]);
 
   useGameKeys<Held>(
     HELD,
@@ -89,7 +126,10 @@ function Guardia({ width, height, character, characterName, onEvent, onPhase, on
         onExit();
       } else if (code === 'KeyP') {
         togglePause(g);
-      } else if ((code === 'KeyR' && g.phase === 'over') || (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))) {
+      } else if (
+        (code === 'KeyR' && g.phase === 'over') ||
+        (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))
+      ) {
         start();
       } else if (code === 'Space') {
         firePulse(g);
@@ -122,7 +162,10 @@ function Guardia({ width, height, character, characterName, onEvent, onPhase, on
           saveBest(BEST_KEY, g.score);
         }
         setResult({ score: g.score, level: g.level, kills: g.kills, streak: g.bestStreak, record });
-        audio.onEvent(record ? 'record' : 'over', { ...info, metrics: { level: g.level, kills: g.kills, bestStreak: g.bestStreak } });
+        audio.onEvent(record ? 'record' : 'over', {
+          ...info,
+          metrics: { level: g.level, kills: g.kills, bestStreak: g.bestStreak },
+        });
         break;
       }
     }
@@ -144,7 +187,17 @@ function Guardia({ width, height, character, characterName, onEvent, onPhase, on
     if (ctx) {
       const dpr = canvas.current!.width / width;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      draw(ctx, g, { stars: stars.current, best: best.current, width, height, layout, t, common, herX, characterName });
+      draw(ctx, g, {
+        stars: stars.current,
+        best: best.current,
+        width,
+        height,
+        layout,
+        t,
+        common,
+        herX,
+        characterName,
+      });
     }
     if (g.phase === 'playing') {
       // olha o orbe; quando um monstrinho chega perto, olha o perigo
@@ -168,7 +221,15 @@ function Guardia({ width, height, character, characterName, onEvent, onPhase, on
         }}
         onPointerUp={() => (drag.current = null)}
         onPointerCancel={() => (drag.current = null)}
-        style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'none' : 'default', touchAction: 'none' }}
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width,
+          height,
+          cursor: phase === 'playing' ? 'none' : 'default',
+          touchAction: 'none',
+        }}
       />
       {phase !== 'playing' && (
         <Panel width={width} herX={herX}>
@@ -185,7 +246,11 @@ function Guardia({ width, height, character, characterName, onEvent, onPhase, on
             <>
               <Text style={panel.title}>{common.paused}</Text>
               <Text style={panel.body}>{common.pausedHint}</Text>
-              <PanelButtons primary={common.resume} onPrimary={() => togglePause(game.current!)} onExit={onExit} />
+              <PanelButtons
+                primary={common.resume}
+                onPrimary={() => togglePause(game.current!)}
+                onExit={onExit}
+              />
             </>
           )}
           {phase === 'over' && (

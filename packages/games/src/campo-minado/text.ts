@@ -24,7 +24,8 @@ export type CampoText = {
 export const TEXT: Localized<CampoText> = {
   'pt-BR': {
     name: 'Campo Minado Orbital',
-    goal: (name) => `O campo cobre a tela e contorna ${name}. Abra todas as casas sem mina: cada número diz quantas minas há nas casas em volta. A primeira casa que você abrir nunca tem mina.`,
+    goal: (name) =>
+      `O campo cobre a tela e contorna ${name}. Abra todas as casas sem mina: cada número diz quantas minas há nas casas em volta. A primeira casa que você abrir nunca tem mina.`,
     keys: {
       size: '1 2 3 ou clique  tamanho',
       move: 'setas / WASD ou mouse  mover',
@@ -32,7 +33,8 @@ export const TEXT: Localized<CampoText> = {
       flag: 'F ou botão direito  bandeira (B: clique põe bandeira)',
       chord: 'abrir um número com as bandeiras certas abre as vizinhas',
     },
-    touchHelp: 'Toque numa casa para abrir. Segure o dedo nela para pôr ou tirar a bandeira 🚩 — ou aperte o botão 🚩 e cada toque vira bandeira.',
+    touchHelp:
+      'Toque numa casa para abrir. Segure o dedo nela para pôr ou tirar a bandeira 🚩 — ou aperte o botão 🚩 e cada toque vira bandeira.',
     sizes: { pequeno: 'Pequeno', medio: 'Médio', grande: 'Grande' },
     sizeLine: (cells, mines) => `${cells} casas · ${mines} minas`,
     noRecord: 'Ainda sem recorde.',
@@ -44,7 +46,8 @@ export const TEXT: Localized<CampoText> = {
   },
   en: {
     name: 'Orbital Minesweeper',
-    goal: (name) => `The field covers the screen and goes around ${name}. Open every cell without a mine: each number tells how many mines are in the cells around it. The first cell you open never has a mine.`,
+    goal: (name) =>
+      `The field covers the screen and goes around ${name}. Open every cell without a mine: each number tells how many mines are in the cells around it. The first cell you open never has a mine.`,
     keys: {
       size: '1 2 3 or click  size',
       move: 'arrows / WASD or mouse  move',
@@ -52,7 +55,8 @@ export const TEXT: Localized<CampoText> = {
       flag: 'F or right button  flag (B: click flags)',
       chord: 'opening a number with the right flags opens its neighbours',
     },
-    touchHelp: 'Tap a cell to open it. Hold your finger on it to put or remove a flag 🚩 — or press the 🚩 button and every tap becomes a flag.',
+    touchHelp:
+      'Tap a cell to open it. Hold your finger on it to put or remove a flag 🚩 — or press the 🚩 button and every tap becomes a flag.',
     sizes: { pequeno: 'Small', medio: 'Medium', grande: 'Large' },
     sizeLine: (cells, mines) => `${cells} cells · ${mines} mines`,
     noRecord: 'No record yet.',
@@ -64,7 +68,8 @@ export const TEXT: Localized<CampoText> = {
   },
   es: {
     name: 'Buscaminas Orbital',
-    goal: (name) => `El campo cubre la pantalla y rodea a ${name}. Abre todas las casillas sin mina: cada número dice cuántas minas hay en las casillas de alrededor. La primera casilla que abras nunca tiene mina.`,
+    goal: (name) =>
+      `El campo cubre la pantalla y rodea a ${name}. Abre todas las casillas sin mina: cada número dice cuántas minas hay en las casillas de alrededor. La primera casilla que abras nunca tiene mina.`,
     keys: {
       size: '1 2 3 o clic  tamaño',
       move: 'flechas / WASD o ratón  mover',
@@ -72,7 +77,8 @@ export const TEXT: Localized<CampoText> = {
       flag: 'F o botón derecho  bandera (B: el clic pone bandera)',
       chord: 'abrir un número con las banderas correctas abre las vecinas',
     },
-    touchHelp: 'Toca una casilla para abrirla. Mantén el dedo en ella para poner o quitar la bandera 🚩 — o pulsa el botón 🚩 y cada toque pone bandera.',
+    touchHelp:
+      'Toca una casilla para abrirla. Mantén el dedo en ella para poner o quitar la bandera 🚩 — o pulsa el botón 🚩 y cada toque pone bandera.',
     sizes: { pequeno: 'Pequeño', medio: 'Mediano', grande: 'Grande' },
     sizeLine: (cells, mines) => `${cells} casillas · ${mines} minas`,
     noRecord: 'Aún sin récord.',

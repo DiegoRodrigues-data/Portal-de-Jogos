@@ -21,6 +21,7 @@
 // escolhe a escala (px por u) para que entre a saída dos obstáculos e o corredor caibam
 // sempre `minVisible` u (o tempo de reação não depende da tela) e o pulo mais alto não
 // passe sob o placar; `toArenaX/Y` convertem para a arena.
+import { type AgeTuning, NO_TUNING } from '../shared/age';
 
 export type Phase = 'start' | 'playing' | 'paused' | 'over';
 
@@ -55,9 +56,24 @@ export type Runner = {
   alive: boolean;
 };
 
-export type Spark = { x: number; y: number; vx: number; vy: number; ttl: number; life: number; color: 'hit' | 'dust' };
+export type Spark = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  ttl: number;
+  life: number;
+  color: 'hit' | 'dust';
+};
 /** Texto que sobe e some: o "raspou!" (`nearMiss`) ou um marco de distância (`meters`); o texto no idioma vem do render. */
-export type Popup = { x: number; y: number; kind: 'nearMiss' | 'milestone'; meters: number; ttl: number; life: number };
+export type Popup = {
+  x: number;
+  y: number;
+  kind: 'nearMiss' | 'milestone';
+  meters: number;
+  ttl: number;
+  life: number;
+};
 /** Aviso de degrau de velocidade ("MAIS RÁPIDO", "VELOCIDADE MÁXIMA"). */
 export type Notice = 'faster' | 'maxSpeed';
 
@@ -116,6 +132,12 @@ export type Game = {
   overReason: OverReason | null;
   /** O pulo estava apertado no passo anterior (para achar o momento do aperto). */
   jumpWasHeld: boolean;
+  /**
+   * Ajuste pela idade de quem joga (shared/age): para os menores a pista corre mais devagar
+   * (`speed` × pace) e o espaço entre obstáculos conta uma reação mais lenta (× time). O
+   * pulo é o mesmo.
+   */
+  tuning: AgeTuning;
   /** Acontecimentos deste passo; quem desenha consome e esvazia. */
   events: EngineEvent[];
 };
@@ -156,7 +178,15 @@ export const RULES = {
   easyStart: 2, // os primeiros obstáculos são blocos baixos
   block: { minWidth: 22, maxWidth: 72, minHeight: 26, maxHeight: 62, easyHeight: 38 },
   /** Aéreo: a base fica `clearance` acima do chão (agachado passa, de pé bate). */
-  air: { clearance: 40, minHeight: 22, maxHeight: 34, minWidth: 40, maxWidth: 76, fromLevel: 2, chance: 0.28 },
+  air: {
+    clearance: 40,
+    minHeight: 22,
+    maxHeight: 34,
+    minWidth: 40,
+    maxWidth: 76,
+    fromLevel: 2,
+    chance: 0.28,
+  },
   /** Buraco: afunda `death` e acabou; de volta ao chão até `stepUp` abaixo, sobe o degrau. */
   pit: { minWidth: 50, maxWidth: 110, fromLevel: 3, chance: 0.16, death: 26, stepUp: 8 },
   clearMargin: 20, // folga exigida ao calcular a largura máxima transponível
@@ -217,8 +247,8 @@ export function jumpReach(v: number): number {
 }
 
 /** Menor espaço entre dois obstáculos (borda a borda) na velocidade `v`: pousar e ter tempo de pular de novo. */
-export function minGap(v: number): number {
-  return jumpReach(v) + v * RULES.reactionTime + RULES.gapMargin;
+export function minGap(v: number, tuning: AgeTuning = NO_TUNING): number {
+  return jumpReach(v) + v * RULES.reactionTime * tuning.time + RULES.gapMargin;
 }
 
 /** Bloco mais largo que o pulo cheio transpõe na altura `h` e na velocidade `v`. */
@@ -231,9 +261,9 @@ export function maxPitWidth(v: number): number {
   return Math.min(RULES.pit.maxWidth, v * TAP_JUMP.airTime - RULES.clearMargin);
 }
 
-export function speedAt(level: number): number {
+export function speedAt(level: number, tuning: AgeTuning = NO_TUNING): number {
   const { start, step, maxLevel } = RULES.speed;
-  return start + step * (Math.min(level, maxLevel) - 1);
+  return (start + step * (Math.min(level, maxLevel) - 1)) * tuning.pace;
 }
 
 export function meters(g: Game): number {
@@ -284,12 +314,13 @@ export function trackLayout(width: number, height: number, body: Box, hud: Box):
   };
 }
 
-/** Faixa de baixo (px da tela) que os botões de toque do portal ocupam: até 76 px de botão e as margens. */
-export const TOUCH_STRIP = 14 + 76 + 10;
+/** Os botões de toque do Salto: um em cada canto de baixo (▼ e ▲), para `touchZones`. */
+export const TOUCH_CORNERS = { left: 1, right: 1 } as const;
 
 /**
  * No toque, a pista sobe acima dos botões dos cantos de baixo (senão cobririam o
- * corredor): o corpo dela "termina" `lift` px (do jogo) mais acima, até 60% dele.
+ * corredor): o corpo dela "termina" `lift` px (do jogo, a `strip` de `touchZones`) mais
+ * acima, até 60% dele.
  */
 export function aboveButtons(body: Box, lift: number): Box {
   return { ...body, height: Math.max(body.height * 0.4, body.height - lift) };
@@ -306,7 +337,13 @@ export function toArenaY(g: Game, y: number): number {
 }
 
 /** `width`/`height`: a arena; `body`: o corpo dela; `hud`: o placar (coordenadas da arena). */
-export function createGame(width: number, height: number, body: Box, hud: Box): Game {
+export function createGame(
+  width: number,
+  height: number,
+  body: Box,
+  hud: Box,
+  tuning: AgeTuning = NO_TUNING,
+): Game {
   const g: Game = {
     phase: 'start',
     width: 0,
@@ -315,7 +352,7 @@ export function createGame(width: number, height: number, body: Box, hud: Box): 
     obstacles: [],
     sparks: [],
     popups: [],
-    speed: RULES.speed.start,
+    speed: speedAt(1, tuning),
     level: 1,
     distance: 0,
     milestone: 0,
@@ -327,6 +364,7 @@ export function createGame(width: number, height: number, body: Box, hud: Box): 
     notice: null,
     overReason: null,
     jumpWasHeld: false,
+    tuning,
     events: [],
   };
   resizeGame(g, width, height, body, hud);
@@ -346,11 +384,11 @@ export function startMatch(g: Game) {
   g.obstacles = [];
   g.sparks = [];
   g.popups = [];
-  g.speed = RULES.speed.start;
+  g.speed = speedAt(1, g.tuning);
   g.level = 1;
   g.distance = 0;
   g.milestone = 0;
-  g.spawnAt = g.width + RULES.speed.start * RULES.firstGap;
+  g.spawnAt = g.width + g.speed * RULES.firstGap;
   g.spawned = 0;
   g.cleared = 0;
   g.jumps = 0;
@@ -372,7 +410,7 @@ export function togglePause(g: Game) {
 // Velocidade usada para espaçar um obstáculo novo: a do próximo degrau, porque ele
 // pode subir enquanto o obstáculo atravessa o campo (um campo é bem menos que um degrau).
 function planSpeed(g: Game) {
-  return Math.max(g.speed, speedAt(g.level + 1));
+  return Math.max(g.speed, speedAt(g.level + 1, g.tuning));
 }
 
 const between = (rng: () => number, min: number, max: number) => min + rng() * Math.max(0, max - min);
@@ -403,10 +441,18 @@ export function spawnObstacle(g: Game, rng: () => number) {
   }
   g.obstacles.push({ kind, x: g.spawnAt, width, height, passed: false, closest: Infinity });
   g.spawned += 1;
-  g.spawnAt += width + minGap(v) * (1 + rng() * RULES.gapExtra);
+  g.spawnAt += width + minGap(v, g.tuning) * (1 + rng() * RULES.gapExtra);
 }
 
-function burst(g: Game, x: number, y: number, count: number, speed: number, color: Spark['color'], rng: () => number) {
+function burst(
+  g: Game,
+  x: number,
+  y: number,
+  count: number,
+  speed: number,
+  color: Spark['color'],
+  rng: () => number,
+) {
   for (let i = 0; i < count && g.sparks.length < RULES.maxSparks; i++) {
     const a = color === 'dust' ? Math.PI + rng() * Math.PI : rng() * Math.PI * 2;
     const v = speed * (0.3 + 0.7 * rng());
@@ -541,8 +587,8 @@ export function step(g: Game, input: Input, dt: number, rng: () => number = Math
   g.time += dt;
 
   // --- velocidade: sobe até a do degrau atual; o cenário rola
-  const target = speedAt(g.level);
-  g.speed = Math.min(target, g.speed + RULES.speed.ramp * dt);
+  const target = speedAt(g.level, g.tuning);
+  g.speed = Math.min(target, g.speed + RULES.speed.ramp * g.tuning.pace * dt);
   const dx = g.speed * dt;
   g.distance += dx;
   g.spawnAt -= dx;

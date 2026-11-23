@@ -64,7 +64,14 @@ const FROWN = `<path d="M61 109 Q68.5 102 76 109" fill="none" stroke="${LINE}" s
 const WAVY = `<path d="M59 107 q2.4 -3 4.8 0 q2.4 3 4.8 0 q2.4 -3 4.8 0 q2.4 3 4.8 0" fill="none" stroke="${LINE}" stroke-width="2.6" stroke-linecap="round"/>`;
 const TONGUE = `<path d="M65 106 q3.5 9 7 0" fill="#ff7a93" stroke="${LINE}" stroke-width="2"/>`;
 
-type Face = { left: EyeKind; right: EyeKind; mouth: string; extra?: string; blush?: string; brows?: 'up' | 'sad' | 'flat' };
+type Face = {
+  left: EyeKind;
+  right: EyeKind;
+  mouth: string;
+  extra?: string;
+  blush?: string;
+  brows?: 'up' | 'sad' | 'flat';
+};
 
 const FACES: Record<Expression, Face> = {
   neutral: { left: 'open', right: 'open', mouth: SMILE },
@@ -77,13 +84,38 @@ const FACES: Record<Expression, Face> = {
     extra: `<text x="110" y="46" font-family="sans-serif" font-weight="800" font-size="16" fill="${LINE}">z</text><text x="121" y="34" font-family="sans-serif" font-weight="800" font-size="11" fill="${LINE}">z</text>`,
   },
   wink: { left: 'happy', right: 'open', mouth: `${SMILE}${TONGUE}` },
-  sad: { left: 'open', right: 'open', mouth: FROWN, brows: 'sad', extra: `<path d="M41 89 q-3.5 7 0 9.5 q3.5 -2.5 0 -9.5 Z" fill="#8fd3ff" stroke="#3b8fd6" stroke-width="1.4"/>` },
-  laugh: { left: 'happy', right: 'happy', mouth: BIG, blush: '#ff8fb8', extra: `<path d="M8 70 l-6 -3 M8 78 l-7 0" stroke="${LINE}" stroke-width="2.4" stroke-linecap="round"/>` },
+  sad: {
+    left: 'open',
+    right: 'open',
+    mouth: FROWN,
+    brows: 'sad',
+    extra: `<path d="M41 89 q-3.5 7 0 9.5 q3.5 -2.5 0 -9.5 Z" fill="#8fd3ff" stroke="#3b8fd6" stroke-width="1.4"/>`,
+  },
+  laugh: {
+    left: 'happy',
+    right: 'happy',
+    mouth: BIG,
+    blush: '#ff8fb8',
+    extra: `<path d="M8 70 l-6 -3 M8 78 l-7 0" stroke="${LINE}" stroke-width="2.4" stroke-linecap="round"/>`,
+  },
   shy: { left: 'down', right: 'down', mouth: WAVY, blush: '#ff7fae' },
-  yawn: { left: 'closed', right: 'closed', mouth: `<ellipse cx="68.5" cy="109" rx="6.5" ry="8" fill="${LINE}"/><ellipse cx="68.5" cy="113" rx="4" ry="2.6" fill="#ff7a93"/>` },
-  hungry: { left: 'wide', right: 'wide', mouth: `${SMILE}${TONGUE}<path d="M77 106 q2 6 -0.5 8" fill="none" stroke="#8fd3ff" stroke-width="2.2" stroke-linecap="round"/>` },
+  yawn: {
+    left: 'closed',
+    right: 'closed',
+    mouth: `<ellipse cx="68.5" cy="109" rx="6.5" ry="8" fill="${LINE}"/><ellipse cx="68.5" cy="113" rx="4" ry="2.6" fill="#ff7a93"/>`,
+  },
+  hungry: {
+    left: 'wide',
+    right: 'wide',
+    mouth: `${SMILE}${TONGUE}<path d="M77 106 q2 6 -0.5 8" fill="none" stroke="#8fd3ff" stroke-width="2.2" stroke-linecap="round"/>`,
+  },
   sick: { left: 'swirl', right: 'swirl', mouth: WAVY, blush: '#a7e3a1' },
-  celebrate: { left: 'star', right: 'star', mouth: BIG, extra: `<path d="M5 30 l4 7 M1 41 l8 -2 M132 30 l-4 7 M136 41 l-8 -2" stroke="#ffb02e" stroke-width="2.8" stroke-linecap="round"/>` },
+  celebrate: {
+    left: 'star',
+    right: 'star',
+    mouth: BIG,
+    extra: `<path d="M5 30 l4 7 M1 41 l8 -2 M132 30 l-4 7 M136 41 l-8 -2" stroke="#ffb02e" stroke-width="2.8" stroke-linecap="round"/>`,
+  },
   clock: { left: 'side', right: 'side', mouth: FLAT, brows: 'flat' },
   serious: { left: 'open', right: 'open', mouth: FLAT, brows: 'flat' },
 };
@@ -123,7 +155,11 @@ const raised = (side: 'l' | 'r', wave: boolean) => {
  * O Guará inteiro em SVG. `look` (-1..1) desloca as pupilas; `arm` 'wave' acena com a
  * pata direita e 'up' levanta as duas (comemoração). `glow` acende um brilho na ponta da cauda.
  */
-export function mascotSvg(expression: Expression = 'neutral', look = { x: 0, y: 0 }, opts: { arm?: 'wave' | 'up'; glow?: number } = {}): string {
+export function mascotSvg(
+  expression: Expression = 'neutral',
+  look = { x: 0, y: 0 },
+  opts: { arm?: 'wave' | 'up'; glow?: number } = {},
+): string {
   const f = FACES[expression] ?? FACES.neutral;
   const blush = f.blush ?? BLUSH;
   const glow = opts.glow ?? 0;
@@ -169,13 +205,22 @@ const cache = new Map<Expression, string>();
 export const PORTRAIT_SCALE = 4;
 
 /** Careta como imagem (data URL) para desenhar no canvas, com o rosto em pixels da imagem. */
-export function portrait(expression: Expression): { url: string; face: { x: number; y: number; width: number; height: number } } {
+export function portrait(expression: Expression): {
+  url: string;
+  face: { x: number; y: number; width: number; height: number };
+} {
   let url = cache.get(expression);
   if (!url) {
-    const svg = mascotSvg(expression).replace('width="100%" height="100%"', `width="${VIEW_W * PORTRAIT_SCALE}" height="${VIEW_H * PORTRAIT_SCALE}"`);
+    const svg = mascotSvg(expression).replace(
+      'width="100%" height="100%"',
+      `width="${VIEW_W * PORTRAIT_SCALE}" height="${VIEW_H * PORTRAIT_SCALE}"`,
+    );
     url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
     cache.set(expression, url);
   }
   const k = PORTRAIT_SCALE;
-  return { url, face: { x: FACE_BOX.x * k, y: FACE_BOX.y * k, width: FACE_BOX.width * k, height: FACE_BOX.height * k } };
+  return {
+    url,
+    face: { x: FACE_BOX.x * k, y: FACE_BOX.y * k, width: FACE_BOX.width * k, height: FACE_BOX.height * k },
+  };
 }

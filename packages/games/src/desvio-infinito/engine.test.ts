@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 
+import { ageTuning } from '../shared/age';
 import { arenaLayout, Box } from '../shared/layout';
 import { mulberry32 } from '../shared/random';
 import {
@@ -28,12 +29,27 @@ import {
 // as telas do roteiro: ela num canto de baixo; o placar no canto de cima oposto
 type Screen = { name: string; width: number; height: number; character: Box };
 const SCREENS: Screen[] = [
-  { name: '1920×1050, ela à direita', width: 1920, height: 1050, character: { x: 1540, y: 525, width: 360, height: 525 } },
-  { name: '1920×1050, ela à esquerda', width: 1920, height: 1050, character: { x: 20, y: 525, width: 360, height: 525 } },
+  {
+    name: '1920×1050, ela à direita',
+    width: 1920,
+    height: 1050,
+    character: { x: 1540, y: 525, width: 360, height: 525 },
+  },
+  {
+    name: '1920×1050, ela à esquerda',
+    width: 1920,
+    height: 1050,
+    character: { x: 20, y: 525, width: 360, height: 525 },
+  },
   { name: '1440×900', width: 1440, height: 900, character: { x: 1060, y: 375, width: 360, height: 525 } },
 ];
 // janela pequena (navegador), ela ocupando quase tudo: o corredor usa a largura toda
-const SMALL: Screen = { name: '600×877', width: 600, height: 877, character: { x: 120, y: 352, width: 360, height: 525 } };
+const SMALL: Screen = {
+  name: '600×877',
+  width: 600,
+  height: 877,
+  character: { x: 120, y: 352, width: 360, height: 525 },
+};
 const IDLE: Input = { left: false, right: false };
 const DT = 1 / 60;
 
@@ -150,13 +166,23 @@ describe('Desvio Infinito', () => {
       assert.ok(!intersects(column, her), `${screen.name}: corredor atrás dela`);
       assert.ok(!intersects(column, hudBox), `${screen.name}: corredor sob o placar`);
       assert.ok(column.x >= 0 && column.x + column.width <= g.width, `${screen.name}: fora da tela`);
-      assert.ok(Math.abs(g.height / g.unit - RULES.refWidth / RULES.corridor.aspect) < 1, `${screen.name}: ${g.height / g.unit}u de altura`);
+      assert.ok(
+        Math.abs(g.height / g.unit - RULES.refWidth / RULES.corridor.aspect) < 1,
+        `${screen.name}: ${g.height / g.unit}u de altura`,
+      );
       // do lado oposto ao dela
       assert.equal(g.left + g.cw / 2 < her.x + her.width / 2, her.x > screen.width / 2, screen.name);
     }
     // espremido, o corredor fica mais estreito (e mais alto em u), nunca atrás dela
-    const narrow = corridorFor(900, 1000, { x: 600, y: 475, width: 300, height: 525 }, { x: 0, y: 0, width: 304, height: 200 });
-    assert.ok(narrow.left >= 304 && narrow.left + narrow.cw <= 600 && narrow.cw < 1000 * RULES.corridor.aspect);
+    const narrow = corridorFor(
+      900,
+      1000,
+      { x: 600, y: 475, width: 300, height: 525 },
+      { x: 0, y: 0, width: 304, height: 200 },
+    );
+    assert.ok(
+      narrow.left >= 304 && narrow.left + narrow.cw <= 600 && narrow.cw < 1000 * RULES.corridor.aspect,
+    );
   });
 
   it('nada nasce nem passa atrás dela ou sob o placar: fileiras, passagens e bônus ficam no corredor', () => {
@@ -166,19 +192,35 @@ describe('Desvio Infinito', () => {
       let bonuses = 0;
       run(g, 60, (g) => {
         for (const r of g.rows) {
-          assert.ok(r.gapX - r.gapW / 2 >= g.left - 1e-6 && r.gapX + r.gapW / 2 <= g.left + g.cw + 1e-6, `${screen.name}: passagem fora`);
+          assert.ok(
+            r.gapX - r.gapW / 2 >= g.left - 1e-6 && r.gapX + r.gapW / 2 <= g.left + g.cw + 1e-6,
+            `${screen.name}: passagem fora`,
+          );
           for (const b of r.blocks) {
             const box = { x: b.x, y: r.y, width: b.w, height: r.h };
-            assert.ok(b.x >= g.left - 1e-6 && b.x + b.w <= g.left + g.cw + 1e-6, `${screen.name}: bloco fora do corredor`);
+            assert.ok(
+              b.x >= g.left - 1e-6 && b.x + b.w <= g.left + g.cw + 1e-6,
+              `${screen.name}: bloco fora do corredor`,
+            );
             assert.ok(!intersects(box, her) && !intersects(box, hudBox), `${screen.name}: bloco escondido`);
           }
         }
         for (const b of g.bonuses) {
           const box = { x: b.x, y: b.y, width: b.w, height: b.h };
-          assert.ok(!intersects(box, her) && !intersects(box, hudBox) && b.x >= g.left - 1e-6 && b.x + b.w <= g.left + g.cw + 1e-6);
+          assert.ok(
+            !intersects(box, her) &&
+              !intersects(box, hudBox) &&
+              b.x >= g.left - 1e-6 &&
+              b.x + b.w <= g.left + g.cw + 1e-6,
+          );
         }
         bonuses = Math.max(bonuses, g.bonuses.length);
-        const ship = { x: g.ship.x - 11 * g.unit, y: g.ship.y - 16 * g.unit, width: 22 * g.unit, height: 28 * g.unit };
+        const ship = {
+          x: g.ship.x - 11 * g.unit,
+          y: g.ship.y - 16 * g.unit,
+          width: 22 * g.unit,
+          height: 28 * g.unit,
+        };
         assert.ok(!intersects(ship, her) && !intersects(ship, hudBox), `${screen.name}: nave escondida`);
         return pilot(g);
       });
@@ -226,7 +268,10 @@ describe('Desvio Infinito', () => {
     assert.equal(g.ship.vx, RULES.ship.maxSpeed * g.unit);
     run(g, 0.2);
     const coasting = g.ship.vx;
-    assert.ok(coasting > 0 && coasting < RULES.ship.maxSpeed * g.unit, `soltou: segue embalada, perdendo velocidade (vx ${coasting})`);
+    assert.ok(
+      coasting > 0 && coasting < RULES.ship.maxSpeed * g.unit,
+      `soltou: segue embalada, perdendo velocidade (vx ${coasting})`,
+    );
     run(g, 0.7);
     assert.equal(g.ship.vx, 0, 'e para em menos de um segundo');
     run(g, 0.2, { left: false, right: true });
@@ -269,7 +314,10 @@ describe('Desvio Infinito', () => {
         g.level = 1 + Math.min(RULES.maxLevel - 1, Math.floor(i / 30));
         const r = spawnRow(g, 0, rng);
         const u = g.unit;
-        assert.ok(r.gapW >= gapWidthAt(g.level) * u - 1e-6 && r.gapW >= (shipW + 2 * clearance) * u, `semente ${seed}: passagem ${r.gapW / u}u`);
+        assert.ok(
+          r.gapW >= gapWidthAt(g.level) * u - 1e-6 && r.gapW >= (shipW + 2 * clearance) * u,
+          `semente ${seed}: passagem ${r.gapW / u}u`,
+        );
         const left = r.gapX - r.gapW / 2;
         const right = r.gapX + r.gapW / 2;
         assert.ok(left >= g.left - 1e-6 && right <= g.left + g.cw + 1e-6, 'passagem fora do corredor');
@@ -278,7 +326,10 @@ describe('Desvio Infinito', () => {
         }
         const speed = speedAt(Math.min(RULES.maxLevel, g.level + 1));
         const reach = reachIn(transitTime(prevSpacing, speed)) * u;
-        assert.ok(Math.abs(r.gapX - prev) <= reach + 1e-6, `semente ${seed}: passagem andou ${Math.abs(r.gapX - prev) / u}u > ${reach / u}u`);
+        assert.ok(
+          Math.abs(r.gapX - prev) <= reach + 1e-6,
+          `semente ${seed}: passagem andou ${Math.abs(r.gapX - prev) / u}u > ${reach / u}u`,
+        );
         prev = r.gapX;
         prevSpacing = g.lastSpacing;
         g.rows.length = 0;
@@ -296,7 +347,11 @@ describe('Desvio Infinito', () => {
           step(g, pilot(g), DT, rng);
           g.events = [];
         }
-        assert.equal(g.phase, 'playing', `${screen.name}, semente ${seed}: bateu aos ${meters(g)} m (nível ${g.level})`);
+        assert.equal(
+          g.phase,
+          'playing',
+          `${screen.name}, semente ${seed}: bateu aos ${meters(g)} m (nível ${g.level})`,
+        );
         assert.ok(g.distance >= 3000);
         assert.equal(g.level, RULES.maxLevel);
       }
@@ -334,7 +389,10 @@ describe('Desvio Infinito', () => {
     g.untilRow = 1e9;
     run(g, 1);
     const first = g.distance;
-    assert.ok(Math.abs(first - RULES.speed.start * RULES.metersPerUnit) < 0.5, `${first} m no primeiro segundo`);
+    assert.ok(
+      Math.abs(first - RULES.speed.start * RULES.metersPerUnit) < 0.5,
+      `${first} m no primeiro segundo`,
+    );
     g.level = RULES.maxLevel;
     g.speed = speedAt(g.level);
     run(g, 1);
@@ -352,7 +410,12 @@ describe('Desvio Infinito', () => {
     assert.ok(g.notice > 0);
     run(g, 1);
     assert.equal(g.speed, speedAt(2));
-    assert.ok(speedAt(2) > speedAt(1) && spacingAt(2) < spacingAt(1) && gapWidthAt(2) < gapWidthAt(1) && densityAt(2) > densityAt(1));
+    assert.ok(
+      speedAt(2) > speedAt(1) &&
+        spacingAt(2) < spacingAt(1) &&
+        gapWidthAt(2) < gapWidthAt(1) &&
+        densityAt(2) > densityAt(1),
+    );
     assert.equal(levelAt(1e9), RULES.maxLevel);
     assert.equal(speedAt(RULES.maxLevel), RULES.speed.max);
     assert.equal(spacingAt(RULES.maxLevel), RULES.spacing.min);
@@ -378,7 +441,13 @@ describe('Desvio Infinito', () => {
     const g = match();
     g.untilRow = 1e9;
     const u = g.unit;
-    g.rows.push({ y: g.ship.y - 100 * u, h: 24 * u, gapX: 40 * u, gapW: 70 * u, blocks: [{ x: g.ship.x - 30 * u, w: 60 * u }] });
+    g.rows.push({
+      y: g.ship.y - 100 * u,
+      h: 24 * u,
+      gapX: 40 * u,
+      gapW: 70 * u,
+      blocks: [{ x: g.ship.x - 30 * u, w: 60 * u }],
+    });
     const events = run(g, 1);
     assert.deepEqual(events, ['over']);
     assert.equal(g.phase, 'over');
@@ -390,11 +459,20 @@ describe('Desvio Infinito', () => {
     run(g, 2, pilot);
     g.ship.vx = 100;
     togglePause(g);
-    const snapshot = JSON.stringify({ ship: g.ship, rows: g.rows, d: g.distance, time: g.time, sparks: g.sparks });
+    const snapshot = JSON.stringify({
+      ship: g.ship,
+      rows: g.rows,
+      d: g.distance,
+      time: g.time,
+      sparks: g.sparks,
+    });
     for (let i = 0; i < 120; i++) {
       step(g, { left: true, right: false }, DT);
     }
-    assert.equal(JSON.stringify({ ship: g.ship, rows: g.rows, d: g.distance, time: g.time, sparks: g.sparks }), snapshot);
+    assert.equal(
+      JSON.stringify({ ship: g.ship, rows: g.rows, d: g.distance, time: g.time, sparks: g.sparks }),
+      snapshot,
+    );
     togglePause(g);
     run(g, 0.2, pilot);
     assert.ok(g.time > 2);
@@ -416,8 +494,19 @@ describe('Desvio Infinito', () => {
 describe('Desvio Infinito nas telas do portal', () => {
   const portal = async () => {
     const { LANDSCAPE_SCREENS, hostLayout } = await import('../shared/screens');
-    const sizes: Record<string, [number, number]> = { desktop: [1920, 1050], notebook: [1366, 768], tablet: [1024, 768], celular: [844, 390] };
-    return LANDSCAPE_SCREENS.map((s) => ({ name: s.name, width: s.width, height: s.height, character: s.her, scale: hostLayout(...sizes[s.name]).scale }));
+    const sizes: Record<string, [number, number]> = {
+      desktop: [1920, 1050],
+      notebook: [1366, 768],
+      tablet: [1024, 768],
+      celular: [844, 390],
+    };
+    return LANDSCAPE_SCREENS.map((s) => ({
+      name: s.name,
+      width: s.width,
+      height: s.height,
+      character: s.her,
+      scale: hostLayout(...sizes[s.name]).scale,
+    }));
   };
 
   it('o corredor e a nave ficam fora dos botões de toque (◀ num canto de baixo, ▶ no outro)', async () => {
@@ -429,7 +518,10 @@ describe('Desvio Infinito nas telas do portal', () => {
       const side = (14 + size) / s.scale;
       const wall = RULES.corridor.wall * g.unit;
       const corridor: Box = { x: l.arena.x + g.left - wall, y: 0, width: g.cw + 2 * wall, height: s.height };
-      for (const button of [{ x: 0, y: s.height - side, width: side, height: side }, { x: s.width - side, y: s.height - side, width: side, height: side }]) {
+      for (const button of [
+        { x: 0, y: s.height - side, width: side, height: side },
+        { x: s.width - side, y: s.height - side, width: side, height: side },
+      ]) {
         assert.ok(!intersects(corridor, button), `${s.name}: corredor sob um botão de toque`);
       }
     }
@@ -454,8 +546,45 @@ describe('Desvio Infinito nas telas do portal', () => {
           step(late, queue.length > delay ? queue.shift()! : IDLE, DT, lateRng);
           late.events = [];
         }
-        assert.equal(late.phase, 'playing', `${s.name}, semente ${seed}, com atraso: bateu aos ${meters(late)} m`);
+        assert.equal(
+          late.phase,
+          'playing',
+          `${s.name}, semente ${seed}, com atraso: bateu aos ${meters(late)} m`,
+        );
       }
     }
+  });
+});
+
+describe('Desvio Infinito pela idade', () => {
+  const at = (age?: number) => {
+    const { arena, her, hudBox } = arenaLayout(SCREENS[0].width, SCREENS[0].height, SCREENS[0].character);
+    const g = createGame(arena.width, arena.height, her, hudBox, ageTuning(age));
+    startMatch(g);
+    return g;
+  };
+
+  it('aos 6 anos (e mais ainda aos 4) a descida é mais lenta e as passagens mais largas; sem idade ou com 7+, como sempre', () => {
+    const base = at();
+    assert.equal(base.speed, RULES.speed.start);
+    for (const age of [7, 10]) {
+      const g = at(age);
+      assert.equal(g.speed, base.speed);
+      assert.equal(speedAt(5, g.tuning), speedAt(5));
+      assert.equal(gapWidthAt(5, g.tuning), gapWidthAt(5));
+    }
+    const six = at(6);
+    const four = at(4);
+    assert.deepEqual(four.tuning, ageTuning(4), 'a partida nova guarda o ajuste');
+    assert.ok(six.speed < base.speed && four.speed < six.speed && four.speed <= RULES.speed.start * 0.7);
+    assert.ok(speedAt(RULES.maxLevel, four.tuning) < RULES.speed.max);
+    assert.ok(
+      gapWidthAt(1, six.tuning) > gapWidthAt(1) && gapWidthAt(1, four.tuning) > gapWidthAt(1, six.tuning),
+    );
+    // na partida: em 5 s a fileira desce menos, e o piloto automático segue passando
+    run(base, 5, pilot);
+    run(four, 5, pilot);
+    assert.ok(four.scroll < base.scroll * 0.75, `${four.scroll.toFixed(0)} × ${base.scroll.toFixed(0)} px`);
+    assert.equal(four.phase, 'playing');
   });
 });
