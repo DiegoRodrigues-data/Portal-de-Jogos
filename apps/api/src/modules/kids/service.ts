@@ -37,24 +37,46 @@ export async function kidDto(ctx: Ctx, childId: string): Promise<KidDto> {
     .leftJoin(groups, eq(groups.id, children.groupId))
     .where(eq(children.id, childId));
   if (!r || r.c.archivedAt) throw new AppError('NOT_FOUND', 'Criança não encontrada.');
-  return { id: r.c.id, name: r.c.name, avatar: r.c.avatar, age: ageAt(r.c.birthMonth, ctx.clock.now()), orgName: r.orgName, groupName: r.groupName };
+  return {
+    id: r.c.id,
+    name: r.c.name,
+    avatar: r.c.avatar,
+    age: ageAt(r.c.birthMonth, ctx.clock.now()),
+    orgName: r.orgName,
+    groupName: r.groupName,
+  };
 }
 
-export async function issueKidSession(ctx: Ctx, child: typeof children.$inferSelect): Promise<KidLoginResponse> {
-  const token = await signKidToken(ctx.config.JWT_SECRET, { id: child.id, ver: child.tokenVersion }, ctx.clock.now());
+export async function issueKidSession(
+  ctx: Ctx,
+  child: typeof children.$inferSelect,
+): Promise<KidLoginResponse> {
+  const token = await signKidToken(
+    ctx.config.JWT_SECRET,
+    { id: child.id, ver: child.tokenVersion },
+    ctx.clock.now(),
+  );
   return { token, kid: await kidDto(ctx, child.id) };
 }
 
 const PIN_MAX_FAILURES = 6;
 
-export async function kidLogin(ctx: Ctx, b: { code: string; childId: string; pin?: number[] }, ip: string | null): Promise<KidLoginResponse> {
+export async function kidLogin(
+  ctx: Ctx,
+  b: { code: string; childId: string; pin?: number[] },
+  ip: string | null,
+): Promise<KidLoginResponse> {
   const { g } = await groupByCode(ctx, b.code);
-  const [c] = await ctx.db.select().from(children).where(and(eq(children.id, b.childId), eq(children.groupId, g.id), isNull(children.archivedAt)));
+  const [c] = await ctx.db
+    .select()
+    .from(children)
+    .where(and(eq(children.id, b.childId), eq(children.groupId, g.id), isNull(children.archivedAt)));
   if (!c) throw new AppError('NOT_FOUND', 'Criança não encontrada nesta turma.');
   if (c.pin) {
     const key = `pinfail:${c.id}:${ip ?? '-'}`;
     const failures = Number(ctx.store.get(key) ?? 0);
-    if (failures >= PIN_MAX_FAILURES) throw new AppError('RATE_LIMITED', 'Muitas tentativas. Peça ajuda a um adulto.');
+    if (failures >= PIN_MAX_FAILURES)
+      throw new AppError('RATE_LIMITED', 'Muitas tentativas. Peça ajuda a um adulto.');
     if (!b.pin || b.pin.join(',') !== c.pin) {
       ctx.store.set(key, String(failures + 1), 5 * 60_000);
       throw new AppError('WRONG_PIN', 'Senha de figuras errada. Tente de novo!');

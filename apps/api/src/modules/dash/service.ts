@@ -25,7 +25,7 @@ import type { Ctx } from '../../context';
 import { sessions } from '../../db/schema';
 import { getGroup, getOrg, listChildren, listGroups } from '../orgs/service';
 import type { AuthUser } from '../../lib/auth';
-import { decileKey, getDeciles } from '../telemetry/service';
+import { decilesFor, getDeciles } from '../telemetry/service';
 
 const DAY = 86_400_000;
 /** Período usado para o perfil (as partidas antigas já pesam pouco). */
@@ -42,7 +42,12 @@ async function loadSessions(ctx: Ctx, childIds: string[], since: number): Promis
       ...(await ctx.db
         .select()
         .from(sessions)
-        .where(and(inArray(sessions.childId, childIds.slice(i, i + 500)), gte(sessions.startedAt, new Date(since))))
+        .where(
+          and(
+            inArray(sessions.childId, childIds.slice(i, i + 500)),
+            gte(sessions.startedAt, new Date(since)),
+          ),
+        )
         .orderBy(desc(sessions.startedAt))),
     );
   }
@@ -54,11 +59,24 @@ async function scorer(ctx: Ctx) {
   return (r: Row): ScoredSession => {
     const years = Math.floor(r.ageMonths / 12);
     const performance = sessionPerformance(
-      { gameId: r.gameId, result: r.result as 'win', durationMs: r.durationMs, score: r.score, value: r.value, events: r.events as never },
+      {
+        gameId: r.gameId,
+        result: r.result as 'win',
+        durationMs: r.durationMs,
+        score: r.score,
+        value: r.value,
+        events: r.events as never,
+      },
       years,
-      deciles.get(decileKey(r.gameId, ageBand(years))),
+      decilesFor(deciles, r.gameId, ageBand(years), r),
     );
-    return { gameId: r.gameId, startedAt: r.startedAt.getTime(), performance, durationMs: r.durationMs };
+    // partida tocando ao acaso não entra na nota
+    return {
+      gameId: r.gameId,
+      startedAt: r.startedAt.getTime(),
+      performance: r.noise ? null : performance,
+      durationMs: r.durationMs,
+    };
   };
 }
 
@@ -82,7 +100,9 @@ function emptyDays(days: number, now: number) {
 function average(profiles: SkillScore[][]): Partial<Record<SkillId, number>> {
   const out: Partial<Record<SkillId, number>> = {};
   for (const skill of SKILLS) {
-    const vals = profiles.map((p) => p.find((s) => s.skill === skill)).filter((s) => s && s.score !== null && s.sessions >= 2);
+    const vals = profiles
+      .map((p) => p.find((s) => s.skill === skill))
+      .filter((s) => s && s.score !== null && s.sessions >= 2);
     if (vals.length > 0) out[skill] = Math.round(vals.reduce((a, s) => a + s!.score!, 0) / vals.length);
   }
   return out;
@@ -111,8 +131,16 @@ export async function childReport(ctx: Ctx, child: ChildDto, days = 30): Promise
 
   // colegas da mesma faixa etária na mesma escola
   const band = ageBand(child.age);
-  const peers = (await listChildren(ctx, { orgId: child.orgId }, false)).filter((c) => c.id !== child.id && ageBand(c.age) === band);
-  const peerRows = byChild(await loadSessions(ctx, peers.map((p) => p.id), now - PROFILE_DAYS * DAY));
+  const peers = (await listChildren(ctx, { orgId: child.orgId }, false)).filter(
+    (c) => c.id !== child.id && ageBand(c.age) === band,
+  );
+  const peerRows = byChild(
+    await loadSessions(
+      ctx,
+      peers.map((p) => p.id),
+      now - PROFILE_DAYS * DAY,
+    ),
+  );
   const peerProfiles = [...peerRows.values()].map((list) => skillProfile(list.map(score), now));
 
   const weak = [...needs(profile).map((s) => s.skill), ...unexplored(profile)].slice(0, 4);
@@ -120,7 +148,11 @@ export async function childReport(ctx: Ctx, child: ChildDto, days = 30): Promise
   const recentRows = rows.filter((r) => r.startedAt.getTime() >= since);
   const activity = emptyDays(days, now).map((day) => {
     const list = recentRows.filter((r) => dayKey(r.startedAt.getTime()) === day);
-    return { day, sessions: list.length, minutes: Math.round(list.reduce((a, r) => a + r.durationMs, 0) / 60_000) };
+    return {
+      day,
+      sessions: list.length,
+      minutes: Math.round(list.reduce((a, r) => a + r.durationMs, 0) / 60_000),
+    };
   });
 
   const games = new Map<string, { sessions: number; best: number | null; perf: number[]; lastAt: number }>();
@@ -151,7 +183,9 @@ export async function childReport(ctx: Ctx, child: ChildDto, days = 30): Promise
         gameId,
         sessions: g.sessions,
         best: g.best,
-        avgPerformance: g.perf.length ? Math.round((100 * g.perf.reduce((a, b) => a + b, 0)) / g.perf.length) : null,
+        avgPerformance: g.perf.length
+          ? Math.round((100 * g.perf.reduce((a, b) => a + b, 0)) / g.perf.length)
+          : null,
         lastAt: new Date(g.lastAt).toISOString(),
       }))
       .sort((a, b) => b.sessions - a.sessions),
@@ -171,7 +205,13 @@ export async function groupReport(ctx: Ctx, groupId: string, days = 30): Promise
   const g = await getGroup(ctx, groupId);
   const kids = await listChildren(ctx, { groupId }, true);
   const score = await scorer(ctx);
-  const rows = byChild(await loadSessions(ctx, kids.map((k) => k.id), now - PROFILE_DAYS * DAY));
+  const rows = byChild(
+    await loadSessions(
+      ctx,
+      kids.map((k) => k.id),
+      now - PROFILE_DAYS * DAY,
+    ),
+  );
   const since = now - days * DAY;
   const list = kids.map((child) => {
     const mine = rows.get(child.id) ?? [];
@@ -181,11 +221,17 @@ export async function groupReport(ctx: Ctx, groupId: string, days = 30): Promise
       profile,
       strengths: strengths(profile).map((s) => s.skill),
       needs: needs(profile).map((s) => s.skill),
-      minutes: Math.round(mine.filter((r) => r.startedAt.getTime() >= since).reduce((a, r) => a + r.durationMs, 0) / 60_000),
+      minutes: Math.round(
+        mine.filter((r) => r.startedAt.getTime() >= since).reduce((a, r) => a + r.durationMs, 0) / 60_000,
+      ),
     };
   });
   const groups = await listGroups(ctx, g.orgId);
-  return { group: groups.find((x) => x.id === groupId)!, averages: average(list.map((l) => l.profile)), children: list };
+  return {
+    group: groups.find((x) => x.id === groupId)!,
+    averages: average(list.map((l) => l.profile)),
+    children: list,
+  };
 }
 
 // ------------------------------------------------------------------ escola
@@ -196,7 +242,11 @@ export async function orgOverview(ctx: Ctx, u: AuthUser, orgId: string, days = 3
   const kids = await listChildren(ctx, { orgId }, false);
   const groups = await listGroups(ctx, orgId);
   const score = await scorer(ctx);
-  const all = await loadSessions(ctx, kids.map((k) => k.id), now - PROFILE_DAYS * DAY);
+  const all = await loadSessions(
+    ctx,
+    kids.map((k) => k.id),
+    now - PROFILE_DAYS * DAY,
+  );
   const rows = byChild(all);
   const profiles = new Map(kids.map((k) => [k.id, skillProfile((rows.get(k.id) ?? []).map(score), now)]));
   const since = now - days * DAY;
@@ -243,7 +293,12 @@ export async function orgOverview(ctx: Ctx, u: AuthUser, orgId: string, days = 3
     averages: average([...profiles.values()]),
     heatmap: groups.map((g) => {
       const ids = kids.filter((k) => k.groupId === g.id).map((k) => k.id);
-      return { groupId: g.id, groupName: g.name, children: ids.length, scores: average(ids.map((id) => profiles.get(id)!)) };
+      return {
+        groupId: g.id,
+        groupName: g.name,
+        children: ids.length,
+        scores: average(ids.map((id) => profiles.get(id)!)),
+      };
     }),
     byAge: AGE_BANDS.map((b) => {
       const ids = kids.filter((k) => ageBand(k.age) === b.id).map((k) => k.id);
@@ -261,7 +316,12 @@ export async function orgOverview(ctx: Ctx, u: AuthUser, orgId: string, days = 3
       };
     }),
     topGames: [...topGames.entries()]
-      .map(([gameId, g]) => ({ gameId, sessions: g.sessions, minutes: Math.round(g.minutes), children: g.children.size }))
+      .map(([gameId, g]) => ({
+        gameId,
+        sessions: g.sessions,
+        minutes: Math.round(g.minutes),
+        children: g.children.size,
+      }))
       .sort((a, b) => b.sessions - a.sessions),
   };
 }

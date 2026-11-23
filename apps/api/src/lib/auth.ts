@@ -45,7 +45,11 @@ export async function signKidToken(secret: string, kid: AuthKid, now: number): P
     .sign(enc(secret));
 }
 
-export async function verifyToken(secret: string, token: string, now: number): Promise<{ user?: AuthUser; kid?: AuthKid }> {
+export async function verifyToken(
+  secret: string,
+  token: string,
+  now: number,
+): Promise<{ user?: AuthUser; kid?: AuthKid }> {
   const { payload } = await jwtVerify(token, enc(secret), { issuer: ISSUER, currentDate: new Date(now) });
   if (!payload.sub) throw new Error('sub ausente');
   if (payload.typ === 'kid') return { kid: { id: payload.sub, ver: Number(payload.ver ?? 0) } };
@@ -54,7 +58,10 @@ export async function verifyToken(secret: string, token: string, now: number): P
 
 export function requireAuth(req: FastifyRequest): AuthUser {
   if (!req.user)
-    throw new AppError('UNAUTHORIZED', req.tokenError ? 'Sessão expirada.' : 'É preciso entrar na sua conta.');
+    throw new AppError(
+      'UNAUTHORIZED',
+      req.tokenError ? 'Sessão expirada.' : 'É preciso entrar na sua conta.',
+    );
   return req.user;
 }
 

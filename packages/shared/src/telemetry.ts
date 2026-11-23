@@ -6,7 +6,15 @@ import { GAME_BY_ID, gamesForAge, type GameMeta } from './catalog';
 import { SKILLS, type SkillId } from './skills';
 
 /** Contagem dos acontecimentos genéricos de uma partida. */
-export type EventCounts = { hit: number; combo: number; missed: number; lifeLost: number; struck: number; levelUp: number; record: number };
+export type EventCounts = {
+  hit: number;
+  combo: number;
+  missed: number;
+  lifeLost: number;
+  struck: number;
+  levelUp: number;
+  record: number;
+};
 
 export type SessionResult = 'win' | 'over' | 'quit';
 
@@ -79,7 +87,11 @@ export function accuracy(e: EventCounts): number | null {
  * Desempenho de uma partida (0..1), ou null se ela não diz nada (abandonada logo no
  * começo, jogo fora do catálogo). Métrica principal (75 %) e precisão (25 %).
  */
-export function sessionPerformance(s: SessionCore, ageYears: number, deciles?: Deciles | null): number | null {
+export function sessionPerformance(
+  s: SessionCore,
+  ageYears: number,
+  deciles?: Deciles | null,
+): number | null {
   const game = GAME_BY_ID[s.gameId];
   if (!game) {
     return null;
@@ -93,11 +105,17 @@ export function sessionPerformance(s: SessionCore, ageYears: number, deciles?: D
     if (s.result !== 'win' || s.value === null || s.value <= 0) {
       main = 0.15;
     } else {
-      main = deciles && deciles.count >= MIN_POPULATION ? percentilePerformance(s.value, deciles, true) : priorPerformance(game, s.value, ageYears);
+      main =
+        deciles && deciles.count >= MIN_POPULATION
+          ? percentilePerformance(s.value, deciles, true)
+          : priorPerformance(game, s.value, ageYears);
     }
   } else {
     const v = s.value ?? s.score;
-    main = deciles && deciles.count >= MIN_POPULATION ? percentilePerformance(v, deciles, false) : priorPerformance(game, v, ageYears);
+    main =
+      deciles && deciles.count >= MIN_POPULATION
+        ? percentilePerformance(v, deciles, false)
+        : priorPerformance(game, v, ageYears);
   }
   const acc = accuracy(s.events);
   return clamp01(acc === null ? main : 0.75 * main + 0.25 * acc);
@@ -105,7 +123,12 @@ export function sessionPerformance(s: SessionCore, ageYears: number, deciles?: D
 
 // ------------------------------------------------------------------ perfil
 
-export type ScoredSession = { gameId: string; startedAt: number; performance: number | null; durationMs: number };
+export type ScoredSession = {
+  gameId: string;
+  startedAt: number;
+  performance: number | null;
+  durationMs: number;
+};
 
 export type Confidence = 'sem-dados' | 'baixa' | 'media' | 'alta';
 
@@ -128,7 +151,11 @@ function confidenceOf(n: number): Confidence {
   return n === 0 ? 'sem-dados' : n < 3 ? 'baixa' : n < 8 ? 'media' : 'alta';
 }
 
-function weightedScore(list: ScoredSession[], skill: SkillId, now: number): { score: number | null; n: number } {
+function weightedScore(
+  list: ScoredSession[],
+  skill: SkillId,
+  now: number,
+): { score: number | null; n: number } {
   let sum = 0;
   let weight = 0;
   let n = 0;
@@ -203,7 +230,9 @@ export function ageAt(birthMonth: string, at: number): number {
 }
 
 /** Converte "mm:ss.cc" em segundos e "1234 m" em metros; null se não for nenhum dos dois. */
-export function parseResult(result: string | undefined | null): { kind: 'time' | 'distance'; value: number } | null {
+export function parseResult(
+  result: string | undefined | null,
+): { kind: 'time' | 'distance'; value: number } | null {
   if (!result) {
     return null;
   }
@@ -216,4 +245,27 @@ export function parseResult(result: string | undefined | null): { kind: 'time' |
     return { kind: 'distance', value: Number(d[1]!.replace(/[.,]/g, '')) };
   }
   return null;
+}
+
+/**
+ * Jogos em que o resultado depende do nível, do tamanho escolhido ou do aparelho: a
+ * comparação com a distribuição real separa por esses recortes (quando há partidas
+ * suficientes no recorte; senão usa a distribuição do jogo inteiro).
+ */
+export const SEGMENTED: Record<string, ('mode' | 'level' | 'device')[]> = {
+  'labirinto-cronometrado': ['level'],
+  'campo-minado': ['mode', 'device'],
+  'pintura-territorio': ['device'],
+  fliperama: ['device'],
+};
+
+export function segmentOf(
+  gameId: string,
+  s: { mode?: string | null; level?: number | null; device?: string | null },
+): string {
+  const cut = SEGMENTED[gameId];
+  if (!cut) return '';
+  return cut
+    .map((c) => (c === 'mode' ? (s.mode ?? '-') : c === 'level' ? String(s.level ?? 1) : (s.device ?? '-')))
+    .join('/');
 }

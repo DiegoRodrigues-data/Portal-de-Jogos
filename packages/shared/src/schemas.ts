@@ -26,7 +26,7 @@ export const birthMonthSchema = z
 
 export type Role = 'admin' | 'adult';
 export type MemberRole = 'gestor' | 'educador' | 'responsavel';
-export type OrgKind = 'school' | 'family';
+export type OrgKind = 'school' | 'family' | 'network';
 
 // ------------------------------------------------------------------ auth (adultos)
 
@@ -57,6 +57,8 @@ export interface MeDto {
   memberships: MembershipDto[];
   /** Crianças vinculadas como responsável (por código), de qualquer escola. */
   guardianOf: number;
+  /** Aceitou o resumo semanal por e-mail. */
+  weeklyEmail: boolean;
 }
 
 export interface AuthResponse {

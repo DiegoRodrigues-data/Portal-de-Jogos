@@ -1,7 +1,14 @@
 // Contas dos adultos: cadastro (escola, família ou responsável com código), login por
 // e-mail e senha, refresh rotativo com detecção de reuso (modelo do projeto Xadrez).
 import { randomUUID } from 'node:crypto';
-import { AppError, REFRESH_TOKEN_TTL_S, type AuthResponse, type MeDto, type MemberRole, type OrgKind } from '@portal/shared';
+import {
+  AppError,
+  REFRESH_TOKEN_TTL_S,
+  type AuthResponse,
+  type MeDto,
+  type MemberRole,
+  type OrgKind,
+} from '@portal/shared';
 import { and, eq, gt, isNull, ne, sql } from 'drizzle-orm';
 import type { Ctx } from '../../context';
 import { children, guardianLinks, memberships, orgs, refreshTokens, users } from '../../db/schema';
@@ -29,6 +36,7 @@ export async function getMe(ctx: Ctx, userId: string): Promise<MeDto> {
     roles: u.roles as MeDto['roles'],
     memberships: ms.map((m) => ({ ...m, orgKind: m.orgKind as OrgKind, role: m.role as MemberRole })),
     guardianOf: g?.n ?? 0,
+    weeklyEmail: u.weeklyEmail,
   };
 }
 
@@ -50,17 +58,30 @@ async function issueTokens(ctx: Ctx, user: AuthUser, ip: string | null, familyId
   const refresh = randomToken(48);
   const [row] = await ctx.db
     .insert(refreshTokens)
-    .values({ userId: user.id, tokenHash: sha256(refresh), familyId, expiresAt: new Date(now + REFRESH_TOKEN_TTL_S * 1000), ip })
+    .values({
+      userId: user.id,
+      tokenHash: sha256(refresh),
+      familyId,
+      expiresAt: new Date(now + REFRESH_TOKEN_TTL_S * 1000),
+      ip,
+    })
     .returning({ id: refreshTokens.id });
   const accessToken = await signAccessToken(ctx.config.JWT_SECRET, user, now);
   return { accessToken, refresh, refreshId: row!.id };
 }
 
-export async function sessionFor(ctx: Ctx, userId: string, ip: string | null): Promise<AuthResponse & { refresh: string }> {
+export async function sessionFor(
+  ctx: Ctx,
+  userId: string,
+  ip: string | null,
+): Promise<AuthResponse & { refresh: string }> {
   const [u] = await ctx.db.select().from(users).where(eq(users.id, userId));
   if (!u) throw new AppError('UNAUTHORIZED');
   if (u.status === 'blocked') throw new AppError('BLOCKED', 'Esta conta está bloqueada.');
-  await ctx.db.update(users).set({ lastLoginAt: new Date(ctx.clock.now()) }).where(eq(users.id, u.id));
+  await ctx.db
+    .update(users)
+    .set({ lastLoginAt: new Date(ctx.clock.now()) })
+    .where(eq(users.id, u.id));
   const t = await issueTokens(ctx, { id: u.id, roles: u.roles as AuthUser['roles'] }, ip);
   return { accessToken: t.accessToken, expiresIn: 900, me: await getMe(ctx, u.id), refresh: t.refresh };
 }
@@ -78,7 +99,14 @@ export async function linkGuardian(ctx: Ctx, userId: string, code: string) {
 
 export async function signup(
   ctx: Ctx,
-  b: { name: string; email: string; password: string; kind: 'school' | 'family' | 'guardian'; orgName?: string; guardianCode?: string },
+  b: {
+    name: string;
+    email: string;
+    password: string;
+    kind: 'school' | 'family' | 'guardian';
+    orgName?: string;
+    guardianCode?: string;
+  },
   ip: string | null,
 ) {
   if (!ctx.config.SIGNUP_OPEN) throw new AppError('FORBIDDEN', 'Novos cadastros estão fechados no momento.');
@@ -91,14 +119,20 @@ export async function signup(
     if ((c?.n ?? 0) >= ctx.config.MAX_SIGNUPS_PER_IP_PER_DAY)
       throw new AppError('RATE_LIMITED', 'Muitos cadastros a partir desta rede hoje. Tente amanhã.');
   }
-  if (b.kind === 'guardian' && !b.guardianCode) throw new AppError('VALIDATION_ERROR', 'Informe o código da criança.');
+  if (b.kind === 'guardian' && !b.guardianCode)
+    throw new AppError('VALIDATION_ERROR', 'Informe o código da criança.');
   const [exists] = await ctx.db.select({ id: users.id }).from(users).where(eq(users.email, b.email));
-  if (exists || safeEqual(b.email, ctx.config.ADMIN_EMAIL)) throw new AppError('EMAIL_TAKEN', 'Este e-mail já tem conta. Entre com ele.');
+  if (exists || safeEqual(b.email, ctx.config.ADMIN_EMAIL))
+    throw new AppError('EMAIL_TAKEN', 'Este e-mail já tem conta. Entre com ele.');
   const passwordHash = await hashPassword(b.password);
   const userId = await ctx.db.transaction(async (tx) => {
-    const [u] = await tx.insert(users).values({ email: b.email, name: b.name, passwordHash, signupIp: ip }).returning({ id: users.id });
+    const [u] = await tx
+      .insert(users)
+      .values({ email: b.email, name: b.name, passwordHash, signupIp: ip })
+      .returning({ id: users.id });
     if (b.kind !== 'guardian') {
-      const name = b.orgName?.trim() || (b.kind === 'school' ? `Escola de ${b.name}` : `Família de ${b.name}`);
+      const name =
+        b.orgName?.trim() || (b.kind === 'school' ? `Escola de ${b.name}` : `Família de ${b.name}`);
       const [o] = await tx.insert(orgs).values({ name, kind: b.kind }).returning({ id: orgs.id });
       await tx.insert(memberships).values({ userId: u!.id, orgId: o!.id, role: 'gestor' });
       await createGroup(tx, o!.id, b.kind === 'school' ? 'Minha turma' : 'Casa');
@@ -123,15 +157,22 @@ const LOGIN_LOCK_MS = 10 * 60_000;
 export async function passwordLogin(ctx: Ctx, email: string, password: string, ip: string | null) {
   const key = `loginfail:${ip ?? '-'}`;
   const failures = Number(ctx.store.get(key) ?? 0);
-  if (failures >= LOGIN_MAX_FAILURES) throw new AppError('RATE_LIMITED', 'Muitas tentativas erradas. Espere 10 minutos.');
+  if (failures >= LOGIN_MAX_FAILURES)
+    throw new AppError('RATE_LIMITED', 'Muitas tentativas erradas. Espere 10 minutos.');
   let userId: string | null = null;
   if (safeEqual(email, ctx.config.ADMIN_EMAIL)) {
     if (safeEqual(password, ctx.config.ADMIN_PASSWORD)) {
-      const [u] = await ctx.db.select({ id: users.id }).from(users).where(eq(users.email, ctx.config.ADMIN_EMAIL));
+      const [u] = await ctx.db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.email, ctx.config.ADMIN_EMAIL));
       userId = u?.id ?? null;
     }
   } else {
-    const [u] = await ctx.db.select({ id: users.id, passwordHash: users.passwordHash }).from(users).where(eq(users.email, email));
+    const [u] = await ctx.db
+      .select({ id: users.id, passwordHash: users.passwordHash })
+      .from(users)
+      .where(eq(users.email, email));
     if (await verifyPassword(password, u?.passwordHash)) userId = u!.id;
   }
   if (!userId) {
@@ -142,13 +183,23 @@ export async function passwordLogin(ctx: Ctx, email: string, password: string, i
   return sessionFor(ctx, userId, ip);
 }
 
-export async function changePassword(ctx: Ctx, userId: string, current: string, next: string, refreshCookie: string | undefined) {
+export async function changePassword(
+  ctx: Ctx,
+  userId: string,
+  current: string,
+  next: string,
+  refreshCookie: string | undefined,
+) {
   const [u] = await ctx.db.select().from(users).where(eq(users.id, userId));
   if (!u) throw new AppError('UNAUTHORIZED');
   if (safeEqual(u.email, ctx.config.ADMIN_EMAIL))
     throw new AppError('FORBIDDEN', 'A senha desta conta é a da variável de ambiente ADMIN_PASSWORD.');
-  if (!(await verifyPassword(current, u.passwordHash))) throw new AppError('VALIDATION_ERROR', 'Senha atual incorreta.');
-  await ctx.db.update(users).set({ passwordHash: await hashPassword(next) }).where(eq(users.id, u.id));
+  if (!(await verifyPassword(current, u.passwordHash)))
+    throw new AppError('VALIDATION_ERROR', 'Senha atual incorreta.');
+  await ctx.db
+    .update(users)
+    .set({ passwordHash: await hashPassword(next) })
+    .where(eq(users.id, u.id));
   const [row] = refreshCookie
     ? await ctx.db
         .select({ familyId: refreshTokens.familyId })
@@ -159,9 +210,16 @@ export async function changePassword(ctx: Ctx, userId: string, current: string, 
 }
 
 /** Rotação de refresh token com detecção de reuso: um token já trocado revoga toda a família. */
-export async function refresh(ctx: Ctx, token: string, ip: string | null): Promise<AuthResponse & { refresh: string }> {
+export async function refresh(
+  ctx: Ctx,
+  token: string,
+  ip: string | null,
+): Promise<AuthResponse & { refresh: string }> {
   const now = ctx.clock.now();
-  const [row] = await ctx.db.select().from(refreshTokens).where(eq(refreshTokens.tokenHash, sha256(token)));
+  const [row] = await ctx.db
+    .select()
+    .from(refreshTokens)
+    .where(eq(refreshTokens.tokenHash, sha256(token)));
   if (!row) throw new AppError('UNAUTHORIZED', 'Sessão inválida.');
   if (row.revokedAt || row.replacedBy) {
     // abas abertas ao mesmo tempo renovam juntas: um token trocado há menos de 20 s ainda vale uma vez
@@ -170,8 +228,18 @@ export async function refresh(ctx: Ctx, token: string, ip: string | null): Promi
       if (next && !next.revokedAt && now - next.createdAt.getTime() < 20_000) {
         const [u] = await ctx.db.select().from(users).where(eq(users.id, row.userId));
         if (u && u.status === 'active') {
-          const t = await issueTokens(ctx, { id: u.id, roles: u.roles as AuthUser['roles'] }, ip, row.familyId);
-          return { accessToken: t.accessToken, expiresIn: 900, me: await getMe(ctx, u.id), refresh: t.refresh };
+          const t = await issueTokens(
+            ctx,
+            { id: u.id, roles: u.roles as AuthUser['roles'] },
+            ip,
+            row.familyId,
+          );
+          return {
+            accessToken: t.accessToken,
+            expiresIn: 900,
+            me: await getMe(ctx, u.id),
+            refresh: t.refresh,
+          };
         }
       }
     }
@@ -193,7 +261,10 @@ export async function refresh(ctx: Ctx, token: string, ip: string | null): Promi
 
 export async function logout(ctx: Ctx, token: string | undefined) {
   if (!token) return;
-  const [row] = await ctx.db.select().from(refreshTokens).where(eq(refreshTokens.tokenHash, sha256(token)));
+  const [row] = await ctx.db
+    .select()
+    .from(refreshTokens)
+    .where(eq(refreshTokens.tokenHash, sha256(token)));
   if (row)
     await ctx.db
       .update(refreshTokens)

@@ -37,11 +37,16 @@ export function loadDotEnv(path = '.env') {
   }
 }
 
-export function loadConfig(env: Record<string, string | undefined> = process.env, overrides: Partial<Config> = {}): Config {
+export function loadConfig(
+  env: Record<string, string | undefined> = process.env,
+  overrides: Partial<Config> = {},
+): Config {
   const cfg = { ...schema.parse(env), ...overrides };
   if (cfg.NODE_ENV === 'production') {
-    if (cfg.JWT_SECRET.startsWith('dev-secret')) throw new Error('JWT_SECRET precisa ser definido em produção');
-    if (cfg.ADMIN_PASSWORD === 'admin12345') throw new Error('ADMIN_PASSWORD padrão não pode ser usado em produção');
+    if (cfg.JWT_SECRET.startsWith('dev-secret'))
+      throw new Error('JWT_SECRET precisa ser definido em produção');
+    if (cfg.ADMIN_PASSWORD === 'admin12345')
+      throw new Error('ADMIN_PASSWORD padrão não pode ser usado em produção');
   }
   return cfg;
 }

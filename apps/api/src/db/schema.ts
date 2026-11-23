@@ -23,10 +23,15 @@ export const users = pgTable('users', {
   name: text('name').notNull(),
   /** scrypt (lib/crypto.ts); null na conta de administração das variáveis (senha fica fora do banco). */
   passwordHash: text('password_hash'),
-  roles: text('roles').array().notNull().default(sql`ARRAY['adult']::text[]`),
+  roles: text('roles')
+    .array()
+    .notNull()
+    .default(sql`ARRAY['adult']::text[]`),
   /** active | blocked */
   status: text('status').notNull().default('active'),
   signupIp: text('signup_ip'),
+  /** Aceitou receber o resumo semanal por e-mail (consentimento; envio depende do SMTP). */
+  weeklyEmail: boolean('weekly_email').notNull().default(false),
   createdAt: ts('created_at').notNull().defaultNow(),
   lastLoginAt: ts('last_login_at'),
 });
@@ -57,6 +62,10 @@ export const orgs = pgTable('orgs', {
   kind: text('kind').notNull(),
   /** Exige a senha de figuras de toda criança ao entrar no aparelho. */
   pinRequired: boolean('pin_required').notNull().default(false),
+  /** Rede de escolas a que a escola pertence (outra org com kind = 'network'). */
+  parentId: uuid('parent_id'),
+  /** Minutos de jogo por dia antes do aviso de pausa (padrão para as crianças da escola/família). */
+  dailyLimitMin: integer('daily_limit_min'),
   createdAt: ts('created_at').notNull().defaultNow(),
 });
 
@@ -110,6 +119,8 @@ export const children = pgTable(
     guardianCode: text('guardian_code').notNull().unique(),
     /** Sobe para desconectar os aparelhos em que a criança entrou. */
     tokenVersion: integer('token_version').notNull().default(0),
+    /** Minutos de jogo por dia antes do aviso de pausa (sobrepõe o da escola/família). */
+    dailyLimitMin: integer('daily_limit_min'),
     createdAt: ts('created_at').notNull().defaultNow(),
     archivedAt: ts('archived_at'),
   },
@@ -158,6 +169,10 @@ export const sessions = pgTable(
     ageBand: text('age_band').notNull(),
     /** Desempenho calculado na chegada (0..1); os painéis recalculam com a distribuição atual. */
     performance: real('performance'),
+    /** Partida que não mede (tocou ao acaso): fora da nota e do domínio. */
+    noise: boolean('noise').notNull().default(false),
+    /** "Como foi?" no fim dos jogos de conteúdo: 1 fácil, 2 mais ou menos, 3 difícil. */
+    reflection: integer('reflection'),
     createdAt: ts('created_at').notNull().defaultNow(),
   },
   (t) => [
@@ -165,6 +180,126 @@ export const sessions = pgTable(
     index('sessions_org_idx').on(t.orgId, t.startedAt),
     index('sessions_game_band_idx').on(t.gameId, t.ageBand),
   ],
+);
+
+/**
+ * Respostas item a item dos jogos de conteúdo (base do domínio por objetivo). Guardadas
+ * por 12 meses (tarefa diária apaga as antigas); o domínio resumido fica em `mastery`.
+ */
+export const itemAttempts = pgTable(
+  'item_attempts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    sessionId: uuid('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    childId: uuid('child_id')
+      .notNull()
+      .references(() => children.id, { onDelete: 'cascade' }),
+    orgId: uuid('org_id').notNull(),
+    gameId: text('game_id').notNull(),
+    objective: text('objective').notNull(),
+    item: text('item').notNull(),
+    correct: boolean('correct').notNull(),
+    tries: integer('tries').notNull(),
+    ms: integer('ms').notNull(),
+    hints: integer('hints').notNull(),
+    error: text('error'),
+    at: ts('at').notNull(),
+  },
+  (t) => [
+    index('attempts_child_obj_idx').on(t.childId, t.objective, t.at),
+    index('attempts_org_idx').on(t.orgId, t.at),
+  ],
+);
+
+/** Domínio atual de cada criança em cada objetivo (recalculado a cada partida). */
+export const mastery = pgTable(
+  'mastery',
+  {
+    childId: uuid('child_id')
+      .notNull()
+      .references(() => children.id, { onDelete: 'cascade' }),
+    objective: text('objective').notNull(),
+    level: text('level').notNull(),
+    attempts: integer('attempts').notNull(),
+    accuracy: real('accuracy'),
+    cleanDays: integer('clean_days').notNull().default(0),
+    lastAt: ts('last_at'),
+    /** Quando chegou a "já sabe" pela primeira vez. */
+    reachedAt: ts('reached_at'),
+    updatedAt: ts('updated_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.childId, t.objective] })],
+);
+
+/** Mudanças de degrau (linha do tempo de conquistas). */
+export const masteryEvents = pgTable(
+  'mastery_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    childId: uuid('child_id')
+      .notNull()
+      .references(() => children.id, { onDelete: 'cascade' }),
+    objective: text('objective').notNull(),
+    fromLevel: text('from_level').notNull(),
+    toLevel: text('to_level').notNull(),
+    at: ts('at').notNull(),
+  },
+  (t) => [index('mastery_events_child_idx').on(t.childId, t.at)],
+);
+
+/** "Isso combina com o que você vê?": o professor confirma ou corrige o domínio calculado. */
+export const masteryFeedback = pgTable(
+  'mastery_feedback',
+  {
+    childId: uuid('child_id')
+      .notNull()
+      .references(() => children.id, { onDelete: 'cascade' }),
+    objective: text('objective').notNull(),
+    userId: uuid('user_id').notNull(),
+    /** agree | lower | higher (a criança sabe menos / mais do que o painel diz) */
+    verdict: text('verdict').notNull(),
+    createdAt: ts('created_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.childId, t.objective, t.userId] })],
+);
+
+/** Anotações do professor na ficha da criança. */
+export const notes = pgTable(
+  'notes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    childId: uuid('child_id')
+      .notNull()
+      .references(() => children.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').notNull(),
+    authorName: text('author_name').notNull(),
+    text: text('text').notNull(),
+    createdAt: ts('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('notes_child_idx').on(t.childId, t.createdAt)],
+);
+
+/** Tarefa para a turma: objetivos ou jogos, com prazo. Aparece na missão do dia das crianças. */
+export const assignments = pgTable(
+  'assignments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    orgId: uuid('org_id')
+      .notNull()
+      .references(() => orgs.id, { onDelete: 'cascade' }),
+    groupId: uuid('group_id')
+      .notNull()
+      .references(() => groups.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    games: jsonb('games').notNull().default([]),
+    objectives: jsonb('objectives').notNull().default([]),
+    dueAt: ts('due_at'),
+    createdBy: uuid('created_by').notNull(),
+    createdAt: ts('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('assignments_group_idx').on(t.groupId, t.createdAt)],
 );
 
 /** Registro de ações administrativas (quem criou/excluiu o quê). */

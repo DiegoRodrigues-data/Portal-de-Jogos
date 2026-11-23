@@ -1,6 +1,15 @@
 // Escolas/famílias, turmas, crianças e educadores.
 import { randomInt } from 'node:crypto';
-import { AppError, ageAt, AVATARS, type ChildDto, type GroupDto, type MemberRole, type OrgDto, type OrgKind } from '@portal/shared';
+import {
+  AppError,
+  ageAt,
+  AVATARS,
+  type ChildDto,
+  type GroupDto,
+  type MemberRole,
+  type OrgDto,
+  type OrgKind,
+} from '@portal/shared';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { Ctx } from '../../context';
 import type { Db, Tx } from '../../db/client';
@@ -11,7 +20,8 @@ import { isAdmin, orgRole } from '../access';
 
 /** Sem letras e números que se confundem (O/0, I/1/L). */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-export const newCode = (n: number) => Array.from({ length: n }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
+export const newCode = (n: number) =>
+  Array.from({ length: n }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
 
 export async function createGroup(db: Db | Tx, orgId: string, name: string) {
   for (let i = 0; ; i++) {
@@ -26,12 +36,21 @@ export async function createGroup(db: Db | Tx, orgId: string, name: string) {
 async function freeGuardianCode(db: Db | Tx) {
   for (;;) {
     const code = newCode(8);
-    const [taken] = await db.select({ id: children.id }).from(children).where(eq(children.guardianCode, code));
+    const [taken] = await db
+      .select({ id: children.id })
+      .from(children)
+      .where(eq(children.guardianCode, code));
     if (!taken) return code;
   }
 }
 
-export async function audit(ctx: Ctx, userId: string | null, orgId: string | null, action: string, detail?: unknown) {
+export async function audit(
+  ctx: Ctx,
+  userId: string | null,
+  orgId: string | null,
+  action: string,
+  detail?: unknown,
+) {
   await ctx.db.insert(auditLog).values({ userId, orgId, action, detail: detail ?? null });
 }
 
@@ -39,7 +58,10 @@ export async function audit(ctx: Ctx, userId: string | null, orgId: string | nul
 
 export async function listOrgs(ctx: Ctx, u: AuthUser): Promise<OrgDto[]> {
   const rows = isAdmin(u)
-    ? (await ctx.db.select().from(orgs).orderBy(asc(orgs.name))).map((o) => ({ o, role: 'gestor' as MemberRole }))
+    ? (await ctx.db.select().from(orgs).orderBy(asc(orgs.name))).map((o) => ({
+        o,
+        role: 'gestor' as MemberRole,
+      }))
     : (
         await ctx.db
           .select({ o: orgs, role: memberships.role })
@@ -102,7 +124,12 @@ export async function getGroup(ctx: Ctx, groupId: string) {
 
 type ChildRow = typeof children.$inferSelect;
 
-export function childDto(c: ChildRow, extra: { groupName: string | null; lastPlayedAt: Date | null; sessions: number }, now: number, manage: boolean): ChildDto {
+export function childDto(
+  c: ChildRow,
+  extra: { groupName: string | null; lastPlayedAt: Date | null; sessions: number },
+  now: number,
+  manage: boolean,
+): ChildDto {
   return {
     id: c.id,
     orgId: c.orgId,
@@ -120,7 +147,11 @@ export function childDto(c: ChildRow, extra: { groupName: string | null; lastPla
 }
 
 /** Crianças com turma, última partida e número de partidas. `where` filtra (org, turma, ids). */
-export async function listChildren(ctx: Ctx, where: { orgId?: string; groupId?: string; ids?: string[] }, manage: boolean): Promise<ChildDto[]> {
+export async function listChildren(
+  ctx: Ctx,
+  where: { orgId?: string; groupId?: string; ids?: string[] },
+  manage: boolean,
+): Promise<ChildDto[]> {
   if (where.ids && where.ids.length === 0) return [];
   const rows = await ctx.db
     .select({
@@ -141,7 +172,9 @@ export async function listChildren(ctx: Ctx, where: { orgId?: string; groupId?: 
     )
     .orderBy(asc(children.name));
   const now = ctx.clock.now();
-  return rows.map((r) => childDto(r.c, { groupName: r.groupName, lastPlayedAt: r.last, sessions: r.n }, now, manage));
+  return rows.map((r) =>
+    childDto(r.c, { groupName: r.groupName, lastPlayedAt: r.last, sessions: r.n }, now, manage),
+  );
 }
 
 export async function createChild(
@@ -202,11 +235,19 @@ export async function listMembers(ctx: Ctx, orgId: string) {
 }
 
 /** Gestor adiciona um educador/gestor: conta nova (com senha inicial) ou existente pelo e-mail. */
-export async function addMember(ctx: Ctx, orgId: string, b: { name: string; email: string; password?: string; role: 'gestor' | 'educador' }) {
+export async function addMember(
+  ctx: Ctx,
+  orgId: string,
+  b: { name: string; email: string; password?: string; role: 'gestor' | 'educador' },
+) {
   let [u] = await ctx.db.select({ id: users.id }).from(users).where(eq(users.email, b.email));
   if (!u) {
-    if (!b.password) throw new AppError('VALIDATION_ERROR', 'Conta nova: defina uma senha inicial (8+ caracteres).');
-    [u] = await ctx.db.insert(users).values({ email: b.email, name: b.name, passwordHash: await hashPassword(b.password) }).returning({ id: users.id });
+    if (!b.password)
+      throw new AppError('VALIDATION_ERROR', 'Conta nova: defina uma senha inicial (8+ caracteres).');
+    [u] = await ctx.db
+      .insert(users)
+      .values({ email: b.email, name: b.name, passwordHash: await hashPassword(b.password) })
+      .returning({ id: users.id });
   }
   await ctx.db
     .insert(memberships)
@@ -217,6 +258,7 @@ export async function addMember(ctx: Ctx, orgId: string, b: { name: string; emai
 
 export async function removeMember(ctx: Ctx, orgId: string, userId: string) {
   const gestores = (await listMembers(ctx, orgId)).filter((m) => m.role === 'gestor');
-  if (gestores.length === 1 && gestores[0]!.userId === userId) throw new AppError('CONFLICT', 'A escola precisa de pelo menos um gestor.');
+  if (gestores.length === 1 && gestores[0]!.userId === userId)
+    throw new AppError('CONFLICT', 'A escola precisa de pelo menos um gestor.');
   await ctx.db.delete(memberships).where(and(eq(memberships.orgId, orgId), eq(memberships.userId, userId)));
 }

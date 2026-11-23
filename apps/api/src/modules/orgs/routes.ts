@@ -1,9 +1,16 @@
-import { AppError, childInputSchema, childUpdateSchema, groupInputSchema, memberInputSchema, orgUpdateSchema } from '@portal/shared';
+import {
+  AppError,
+  childInputSchema,
+  childUpdateSchema,
+  groupInputSchema,
+  memberInputSchema,
+  orgUpdateSchema,
+} from '@portal/shared';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Ctx } from '../../context';
-import { children, groups, guardianLinks, orgs, sessions } from '../../db/schema';
+import { children, groups, guardianLinks, itemAttempts, mastery, masteryEvents, notes, orgs, sessions } from '../../db/schema';
 import { requireAuth } from '../../lib/auth';
 import { parse } from '../../lib/validate';
 import { assertManage, assertViewChild, assertViewOrg } from '../access';
@@ -46,7 +53,10 @@ export function orgRoutes(app: FastifyInstance, ctx: Ctx) {
     const u = requireAuth(req);
     const g = await svc.getGroup(ctx, (req.params as { id: string }).id);
     await assertManage(ctx, u, g.orgId);
-    await ctx.db.update(groups).set({ name: parse(groupInputSchema, req.body).name }).where(eq(groups.id, g.id));
+    await ctx.db
+      .update(groups)
+      .set({ name: parse(groupInputSchema, req.body).name })
+      .where(eq(groups.id, g.id));
     return { ok: true };
   });
   app.post('/groups/:id/new-code', async (req) => {
@@ -119,7 +129,10 @@ export function orgRoutes(app: FastifyInstance, ctx: Ctx) {
     const u = requireAuth(req);
     const { child } = await assertViewChild(ctx, u, (req.params as { id: string }).id);
     await assertManage(ctx, u, child.orgId);
-    await ctx.db.update(children).set({ tokenVersion: child.tokenVersion + 1 }).where(eq(children.id, child.id));
+    await ctx.db
+      .update(children)
+      .set({ tokenVersion: child.tokenVersion + 1 })
+      .where(eq(children.id, child.id));
     return { ok: true };
   });
   /** Adulto abre o jogo para a criança neste aparelho (sem código nem senha de figuras). */
@@ -135,7 +148,8 @@ export function orgRoutes(app: FastifyInstance, ctx: Ctx) {
     const { child } = await assertViewChild(ctx, u, (req.params as { id: string }).id);
     await assertManage(ctx, u, child.orgId);
     const { phrase } = parse(z.object({ phrase: z.string() }), req.body ?? {});
-    if (phrase !== SAFETY_PHRASE) throw new AppError('VALIDATION_ERROR', `Digite ${SAFETY_PHRASE} para confirmar.`);
+    if (phrase !== SAFETY_PHRASE)
+      throw new AppError('VALIDATION_ERROR', `Digite ${SAFETY_PHRASE} para confirmar.`);
     await ctx.db.delete(children).where(eq(children.id, child.id));
     await svc.audit(ctx, u.id, child.orgId, 'child.delete', { childId: child.id });
     return { ok: true };
@@ -144,11 +158,28 @@ export function orgRoutes(app: FastifyInstance, ctx: Ctx) {
   app.get('/children/:id/export', async (req, reply) => {
     const u = requireAuth(req);
     const { child } = await assertViewChild(ctx, u, (req.params as { id: string }).id);
-    const list = await ctx.db.select().from(sessions).where(eq(sessions.childId, child.id));
+    const [list, attempts, levels, events, childNotes] = await Promise.all([
+      ctx.db.select().from(sessions).where(eq(sessions.childId, child.id)),
+      ctx.db.select().from(itemAttempts).where(eq(itemAttempts.childId, child.id)),
+      ctx.db.select().from(mastery).where(eq(mastery.childId, child.id)),
+      ctx.db.select().from(masteryEvents).where(eq(masteryEvents.childId, child.id)),
+      ctx.db.select().from(notes).where(eq(notes.childId, child.id)),
+    ]);
     reply.header('content-disposition', `attachment; filename="guaragames-${child.id}.json"`);
     return {
-      child: { id: child.id, name: child.name, birthMonth: child.birthMonth, avatar: child.avatar, createdAt: child.createdAt },
+      child: {
+        id: child.id,
+        name: child.name,
+        birthMonth: child.birthMonth,
+        avatar: child.avatar,
+        createdAt: child.createdAt,
+      },
       sessions: list.map(({ childId: _c, orgId: _o, ...s }) => s),
+      // respostas item a item (últimos 12 meses), domínio por objetivo, conquistas e anotações da escola
+      answers: attempts.map(({ childId: _c, orgId: _o, ...a }) => a),
+      mastery: levels.map(({ childId: _c, ...m }) => m),
+      conquests: events.map(({ childId: _c, ...e }) => e),
+      notes: childNotes.map(({ childId: _c, userId: _u, ...n }) => n),
     };
   });
 
@@ -180,23 +211,33 @@ export function orgRoutes(app: FastifyInstance, ctx: Ctx) {
   /** Crianças que o adulto acompanha como responsável (vinculadas por código). */
   app.get('/me/children', async (req) => {
     const u = requireAuth(req);
-    const links = await ctx.db.select({ id: guardianLinks.childId }).from(guardianLinks).where(eq(guardianLinks.userId, u.id));
+    const links = await ctx.db
+      .select({ id: guardianLinks.childId })
+      .from(guardianLinks)
+      .where(eq(guardianLinks.userId, u.id));
     return svc.listChildren(ctx, { ids: links.map((l) => l.id) }, false);
   });
   app.delete('/me/children/:id', async (req) => {
     const u = requireAuth(req);
     await ctx.db
       .delete(guardianLinks)
-      .where(and(eq(guardianLinks.userId, u.id), eq(guardianLinks.childId, (req.params as { id: string }).id)));
+      .where(
+        and(eq(guardianLinks.userId, u.id), eq(guardianLinks.childId, (req.params as { id: string }).id)),
+      );
     return { ok: true };
   });
 
   app.get('/orgs/:id/summary', async (req) => {
     const { id } = req.params as { id: string };
     await assertViewOrg(ctx, requireAuth(req), id);
-    const ids = (await ctx.db.select({ id: children.id }).from(children).where(eq(children.orgId, id))).map((c) => c.id);
+    const ids = (await ctx.db.select({ id: children.id }).from(children).where(eq(children.orgId, id))).map(
+      (c) => c.id,
+    );
     const [r] = ids.length
-      ? await ctx.db.select({ n: sql<number>`count(*)::int` }).from(sessions).where(inArray(sessions.childId, ids))
+      ? await ctx.db
+          .select({ n: sql<number>`count(*)::int` })
+          .from(sessions)
+          .where(inArray(sessions.childId, ids))
       : [{ n: 0 }];
     return { sessions: r?.n ?? 0 };
   });

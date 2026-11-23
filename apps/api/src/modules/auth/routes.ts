@@ -1,4 +1,11 @@
-import { AppError, changePasswordSchema, linkChildSchema, loginSchema, REFRESH_TOKEN_TTL_S, signupSchema } from '@portal/shared';
+import {
+  AppError,
+  changePasswordSchema,
+  linkChildSchema,
+  loginSchema,
+  REFRESH_TOKEN_TTL_S,
+  signupSchema,
+} from '@portal/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Ctx } from '../../context';
 import { requireAuth } from '../../lib/auth';
@@ -23,7 +30,9 @@ export const csrf = (req: FastifyRequest) => {
 };
 
 export function authRoutes(app: FastifyInstance, ctx: Ctx) {
-  const authLimit = { config: { rateLimit: { max: ctx.config.AUTH_RATE_LIMIT_PER_MINUTE, timeWindow: '1 minute' } } };
+  const authLimit = {
+    config: { rateLimit: { max: ctx.config.AUTH_RATE_LIMIT_PER_MINUTE, timeWindow: '1 minute' } },
+  };
 
   app.get('/auth/config', async () => ({ signupOpen: ctx.config.SIGNUP_OPEN }));
 
@@ -45,20 +54,24 @@ export function authRoutes(app: FastifyInstance, ctx: Ctx) {
     return body;
   });
 
-  app.post('/auth/refresh', { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (req, reply) => {
-    csrf(req);
-    const token = req.cookies[REFRESH_COOKIE];
-    if (!token) throw new AppError('UNAUTHORIZED', 'Sem sessão.');
-    try {
-      const r = await svc.refresh(ctx, token, req.ip);
-      setRefreshCookie(ctx, reply, r.refresh);
-      const { refresh: _r, ...body } = r;
-      return body;
-    } catch (e) {
-      reply.clearCookie(REFRESH_COOKIE, { path: '/auth' });
-      throw e;
-    }
-  });
+  app.post(
+    '/auth/refresh',
+    { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } },
+    async (req, reply) => {
+      csrf(req);
+      const token = req.cookies[REFRESH_COOKIE];
+      if (!token) throw new AppError('UNAUTHORIZED', 'Sem sessão.');
+      try {
+        const r = await svc.refresh(ctx, token, req.ip);
+        setRefreshCookie(ctx, reply, r.refresh);
+        const { refresh: _r, ...body } = r;
+        return body;
+      } catch (e) {
+        reply.clearCookie(REFRESH_COOKIE, { path: '/auth' });
+        throw e;
+      }
+    },
+  );
 
   app.post('/auth/logout', async (req, reply) => {
     csrf(req);

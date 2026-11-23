@@ -24,10 +24,17 @@ import { guardianLinks, memberships, orgs, sessions, users } from './schema';
 export async function ensureAdmin(db: Db, cfg: Config) {
   const [u] = await db.select().from(users).where(eq(users.email, cfg.ADMIN_EMAIL));
   if (u) {
-    if (!u.roles.includes('admin')) await db.update(users).set({ roles: [...u.roles, 'admin'] }).where(eq(users.id, u.id));
+    if (!u.roles.includes('admin'))
+      await db
+        .update(users)
+        .set({ roles: [...u.roles, 'admin'] })
+        .where(eq(users.id, u.id));
     return u.id;
   }
-  const [c] = await db.insert(users).values({ email: cfg.ADMIN_EMAIL, name: 'Administração', roles: ['adult', 'admin'] }).returning();
+  const [c] = await db
+    .insert(users)
+    .values({ email: cfg.ADMIN_EMAIL, name: 'Administração', roles: ['adult', 'admin'] })
+    .returning();
   return c!.id;
 }
 
@@ -35,7 +42,11 @@ export async function ensureAdmin(db: Db, cfg: Config) {
 export const DEMO_PASSWORD = 'guara12345';
 /** Conta da gestora da demonstração (login pedido pelo dono do projeto). */
 export const DEMO_GESTOR = { email: 'gestor@gestor.com', password: 'gestor123456' };
-export const DEMO = { gestor: DEMO_GESTOR.email, educadora: 'educadora@guaragames.local', familia: 'familia@guaragames.local' };
+export const DEMO = {
+  gestor: DEMO_GESTOR.email,
+  educadora: 'educadora@guaragames.local',
+  familia: 'familia@guaragames.local',
+};
 
 function mulberry32(seed: number) {
   let a = seed >>> 0;
@@ -49,9 +60,44 @@ function mulberry32(seed: number) {
 }
 
 const KIDS: Record<string, string[]> = {
-  'Infantil 5 anos': ['Alice', 'Bento', 'Cecília', 'Davi', 'Elisa', 'Francisco', 'Helena', 'Theo', 'Lara', 'Miguel'],
-  '2º ano': ['Arthur', 'Beatriz', 'Caio', 'Duda', 'Enzo', 'Gabriela', 'Heitor', 'Isadora', 'João', 'Laura', 'Noah'],
-  '4º ano': ['Ana', 'Bernardo', 'Clara', 'Gael', 'Giovanna', 'Lucas', 'Manuela', 'Pedro', 'Rafaela', 'Samuel', 'Valentina'],
+  'Infantil 5 anos': [
+    'Alice',
+    'Bento',
+    'Cecília',
+    'Davi',
+    'Elisa',
+    'Francisco',
+    'Helena',
+    'Theo',
+    'Lara',
+    'Miguel',
+  ],
+  '2º ano': [
+    'Arthur',
+    'Beatriz',
+    'Caio',
+    'Duda',
+    'Enzo',
+    'Gabriela',
+    'Heitor',
+    'Isadora',
+    'João',
+    'Laura',
+    'Noah',
+  ],
+  '4º ano': [
+    'Ana',
+    'Bernardo',
+    'Clara',
+    'Gael',
+    'Giovanna',
+    'Lucas',
+    'Manuela',
+    'Pedro',
+    'Rafaela',
+    'Samuel',
+    'Valentina',
+  ],
 };
 const BIRTH_YEAR: Record<string, number> = { 'Infantil 5 anos': 2021, '2º ano': 2018, '4º ano': 2016 };
 
@@ -63,7 +109,9 @@ const BIRTH_YEAR: Record<string, number> = { 'Infantil 5 anos': 2021, '2º ano':
 function simulate(rng: () => number, childId: string, orgId: string, birthMonth: string, now: number) {
   const DAY = 86_400_000;
   const base = 0.3 + rng() * 0.35;
-  const ability = Object.fromEntries(SKILLS.map((s) => [s, Math.min(0.92, Math.max(0.08, base + (rng() - 0.5) * 0.6))])) as Record<SkillId, number>;
+  const ability = Object.fromEntries(
+    SKILLS.map((s) => [s, Math.min(0.92, Math.max(0.08, base + (rng() - 0.5) * 0.6))]),
+  ) as Record<SkillId, number>;
   const growth = rng() < 0.4 ? 0.15 + rng() * 0.15 : 0;
   const rows: (typeof sessions.$inferInsert)[] = [];
   const activeChance = 0.25 + rng() * 0.45;
@@ -87,12 +135,25 @@ function simulate(rng: () => number, childId: string, orgId: string, birthMonth:
       const expected = expectedFor(game, age);
       const quit = rng() < 0.08;
       const win = game.primary === 'time' ? !quit : rng() < p * 0.5;
-      const value = game.primary === 'time' ? (win ? Math.round(expected / Math.max(0.1, ratio)) : null) : Math.round(expected * ratio);
+      const value =
+        game.primary === 'time'
+          ? win
+            ? Math.round(expected / Math.max(0.1, ratio))
+            : null
+          : Math.round(expected * ratio);
       const total = 8 + Math.floor(rng() * 30);
       const acc = Math.min(1, Math.max(0, p + (rng() - 0.5) * 0.2));
       const hit = Math.round(total * acc);
       const miss = total - hit;
-      const events = { hit, combo: Math.floor(hit / 6), missed: Math.ceil(miss / 2), lifeLost: Math.floor(miss / 2), struck: 0, levelUp: Math.floor(p * 4), record: 0 };
+      const events = {
+        hit,
+        combo: Math.floor(hit / 6),
+        missed: Math.ceil(miss / 2),
+        lifeLost: Math.floor(miss / 2),
+        struck: 0,
+        levelUp: Math.floor(p * 4),
+        record: 0,
+      };
       const result = quit ? 'quit' : win ? 'win' : 'over';
       const durationMs = Math.round((60 + rng() * 300) * 1000);
       const startedAt = day - Math.floor(rng() * 6 * 3600_000) - 2 * 3600_000;
@@ -116,7 +177,10 @@ function simulate(rng: () => number, childId: string, orgId: string, birthMonth:
         lang: GAME_BY_ID[game.id]?.wordLang ?? 'pt-BR',
         ageMonths,
         ageBand: ageBand(age),
-        performance: sessionPerformance({ gameId: game.id, result: result as 'win', durationMs, score, value, events }, age),
+        performance: sessionPerformance(
+          { gameId: game.id, result: result as 'win', durationMs, score, value, events },
+          age,
+        ),
       });
     }
   }
@@ -132,12 +196,25 @@ export async function seedDemo(ctx: Ctx, log: (m: string) => void) {
   const hash = await hashPassword(DEMO_PASSWORD);
   const [gestor] = await ctx.db
     .insert(users)
-    .values({ email: DEMO.gestor, name: 'Marina (gestora)', passwordHash: await hashPassword(DEMO_GESTOR.password) })
+    .values({
+      email: DEMO.gestor,
+      name: 'Marina (gestora)',
+      passwordHash: await hashPassword(DEMO_GESTOR.password),
+    })
     .returning();
-  const [educ] = await ctx.db.insert(users).values({ email: DEMO.educadora, name: 'Paula (educadora)', passwordHash: hash }).returning();
-  const [fam] = await ctx.db.insert(users).values({ email: DEMO.familia, name: 'Carlos (responsável)', passwordHash: hash }).returning();
+  const [educ] = await ctx.db
+    .insert(users)
+    .values({ email: DEMO.educadora, name: 'Paula (educadora)', passwordHash: hash })
+    .returning();
+  const [fam] = await ctx.db
+    .insert(users)
+    .values({ email: DEMO.familia, name: 'Carlos (responsável)', passwordHash: hash })
+    .returning();
 
-  const [school] = await ctx.db.insert(orgs).values({ name: 'Escola Guará (demonstração)', kind: 'school' }).returning();
+  const [school] = await ctx.db
+    .insert(orgs)
+    .values({ name: 'Escola Guará (demonstração)', kind: 'school' })
+    .returning();
   await ctx.db.insert(memberships).values([
     { userId: gestor!.id, orgId: school!.id, role: 'gestor' },
     { userId: educ!.id, orgId: school!.id, role: 'educador' },
@@ -148,17 +225,32 @@ export async function seedDemo(ctx: Ctx, log: (m: string) => void) {
     const g = await createGroup(ctx.db, school!.id, groupName);
     for (const [i, name] of names.entries()) {
       const birthMonth = `${BIRTH_YEAR[groupName]! - (i % 3 === 0 ? 1 : 0)}-${String(1 + ((i * 5) % 12)).padStart(2, '0')}`;
-      const c = await createChild(ctx, school!.id, { name, birthMonth, groupId: g.id, avatar: AVATARS[(i * 7 + groupName.length) % AVATARS.length]! });
+      const c = await createChild(ctx, school!.id, {
+        name,
+        birthMonth,
+        groupId: g.id,
+        avatar: AVATARS[(i * 7 + groupName.length) % AVATARS.length]!,
+      });
       rows.push(...simulate(rng, c.id, school!.id, birthMonth, now));
       if (name === 'Alice' || name === 'Gael') linked.push(c.id);
     }
   }
-  const [family] = await ctx.db.insert(orgs).values({ name: 'Família Demonstração', kind: 'family' }).returning();
+  const [family] = await ctx.db
+    .insert(orgs)
+    .values({ name: 'Família Demonstração', kind: 'family' })
+    .returning();
   await ctx.db.insert(memberships).values({ userId: fam!.id, orgId: family!.id, role: 'gestor' });
   const home = await createGroup(ctx.db, family!.id, 'Casa');
-  const sofia = await createChild(ctx, family!.id, { name: 'Sofia', birthMonth: '2019-04', groupId: home.id, avatar: '🦄' });
+  const sofia = await createChild(ctx, family!.id, {
+    name: 'Sofia',
+    birthMonth: '2019-04',
+    groupId: home.id,
+    avatar: '🦄',
+  });
   rows.push(...simulate(rng, sofia.id, family!.id, '2019-04', now));
   for (const childId of linked) await ctx.db.insert(guardianLinks).values({ userId: fam!.id, childId });
   for (let i = 0; i < rows.length; i += 500) await ctx.db.insert(sessions).values(rows.slice(i, i + 500));
-  log(`Demonstração criada: ${rows.length} partidas simuladas. Entre com ${DEMO_GESTOR.email} / ${DEMO_GESTOR.password}`);
+  log(
+    `Demonstração criada: ${rows.length} partidas simuladas. Entre com ${DEMO_GESTOR.email} / ${DEMO_GESTOR.password}`,
+  );
 }

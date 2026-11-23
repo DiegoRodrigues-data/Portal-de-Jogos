@@ -24,7 +24,11 @@ export function adminRoutes(app: FastifyInstance, ctx: Ctx) {
       .orderBy(desc(orgs.createdAt))
       .limit(200);
     const games = await ctx.db
-      .select({ gameId: sessions.gameId, sessions: n, minutes: sql<number>`round(sum(${sessions.durationMs}) / 60000.0)::int` })
+      .select({
+        gameId: sessions.gameId,
+        sessions: n,
+        minutes: sql<number>`round(sum(${sessions.durationMs}) / 60000.0)::int`,
+      })
       .from(sessions)
       .groupBy(sessions.gameId)
       .orderBy(desc(n));
