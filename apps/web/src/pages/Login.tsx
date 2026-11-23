@@ -76,7 +76,7 @@ export function Login() {
         </p>
         {import.meta.env.DEV && (
           <p className="rounded-xl bg-soft p-2 text-center text-xs text-ink-2">
-            Demonstração: <b>gestor@lumi.local</b>, <b>educadora@lumi.local</b> ou <b>familia@lumi.local</b> / <b>lumi12345</b>
+            Demonstração: gestora <b>gestor@gestor.com</b> / <b>gestor123456</b> · educadora <b>educadora@lumi.local</b> ou responsável <b>familia@lumi.local</b> / <b>lumi12345</b>
           </p>
         )}
       </form>

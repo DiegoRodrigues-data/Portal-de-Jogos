@@ -26,7 +26,7 @@ partidas simuladas dos últimos 60 dias:
 
 | Quem | E-mail | Senha |
 | --- | --- | --- |
-| Gestora da escola | `gestor@lumi.local` | `lumi12345` |
+| Gestora da escola | `gestor@gestor.com` | `gestor123456` |
 | Educadora | `educadora@lumi.local` | `lumi12345` |
 | Responsável (família + 2 crianças da escola) | `familia@lumi.local` | `lumi12345` |
 | Administração da plataforma | `admin@lumi.local` | `admin12345` (variáveis `ADMIN_EMAIL`/`ADMIN_PASSWORD`) |

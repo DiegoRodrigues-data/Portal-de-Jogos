@@ -31,8 +31,11 @@ export async function ensureAdmin(db: Db, cfg: Config) {
   return c!.id;
 }
 
+/** Senha das contas de educadora e responsável da demonstração. */
 export const DEMO_PASSWORD = 'lumi12345';
-export const DEMO = { gestor: 'gestor@lumi.local', educadora: 'educadora@lumi.local', familia: 'familia@lumi.local' };
+/** Conta da gestora da demonstração (login pedido pelo dono do projeto). */
+export const DEMO_GESTOR = { email: 'gestor@gestor.com', password: 'gestor123456' };
+export const DEMO = { gestor: DEMO_GESTOR.email, educadora: 'educadora@lumi.local', familia: 'familia@lumi.local' };
 
 function mulberry32(seed: number) {
   let a = seed >>> 0;
@@ -127,7 +130,10 @@ export async function seedDemo(ctx: Ctx, log: (m: string) => void) {
   const now = ctx.clock.now();
   const rng = mulberry32(2026);
   const hash = await hashPassword(DEMO_PASSWORD);
-  const [gestor] = await ctx.db.insert(users).values({ email: DEMO.gestor, name: 'Marina (gestora)', passwordHash: hash }).returning();
+  const [gestor] = await ctx.db
+    .insert(users)
+    .values({ email: DEMO.gestor, name: 'Marina (gestora)', passwordHash: await hashPassword(DEMO_GESTOR.password) })
+    .returning();
   const [educ] = await ctx.db.insert(users).values({ email: DEMO.educadora, name: 'Paula (educadora)', passwordHash: hash }).returning();
   const [fam] = await ctx.db.insert(users).values({ email: DEMO.familia, name: 'Carlos (responsável)', passwordHash: hash }).returning();
 
@@ -154,5 +160,5 @@ export async function seedDemo(ctx: Ctx, log: (m: string) => void) {
   rows.push(...simulate(rng, sofia.id, family!.id, '2019-04', now));
   for (const childId of linked) await ctx.db.insert(guardianLinks).values({ userId: fam!.id, childId });
   for (let i = 0; i < rows.length; i += 500) await ctx.db.insert(sessions).values(rows.slice(i, i + 500));
-  log(`Demonstração criada: ${rows.length} partidas simuladas. Entre com ${DEMO.gestor} / ${DEMO_PASSWORD}`);
+  log(`Demonstração criada: ${rows.length} partidas simuladas. Entre com ${DEMO_GESTOR.email} / ${DEMO_GESTOR.password}`);
 }
