@@ -1,4 +1,4 @@
-import { SKILL_INFO, type SkillId } from '@portal/shared';
+import { SKILL_INFO, VOICE_ENABLED, type SkillId } from '@portal/shared';
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
 import { errorMessage } from '../lib/api';
@@ -15,14 +15,32 @@ export function Spinner({ label = 'Carregando…' }: { label?: string }) {
 }
 
 export function ErrorBox({ error }: { error: unknown }) {
-  return <div className="rounded-2xl border-2 border-hot/40 bg-hot/10 p-4 font-bold text-hot">{errorMessage(error)}</div>;
+  return (
+    <div className="rounded-2xl border-2 border-hot/40 bg-hot/10 p-4 font-bold text-hot">
+      {errorMessage(error)}
+    </div>
+  );
 }
 
-export function PageHeader({ title, sub, actions, icon }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode; icon?: ReactNode }) {
+export function PageHeader({
+  title,
+  sub,
+  actions,
+  icon,
+}: {
+  title: ReactNode;
+  sub?: ReactNode;
+  actions?: ReactNode;
+  icon?: ReactNode;
+}) {
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div className="flex items-center gap-3">
-        {icon && <div className="grid size-14 shrink-0 place-items-center rounded-2xl border border-line bg-night-3 text-3xl text-gold">{icon}</div>}
+        {icon && (
+          <div className="grid size-14 shrink-0 place-items-center rounded-2xl border border-line bg-night-3 text-3xl text-gold">
+            {icon}
+          </div>
+        )}
         <div>
           <h1 className="font-display text-2xl leading-tight tracking-wide text-ink sm:text-3xl">{title}</h1>
           {sub && <p className="text-sm font-semibold text-muted">{sub}</p>}
@@ -33,7 +51,17 @@ export function PageHeader({ title, sub, actions, icon }: { title: ReactNode; su
   );
 }
 
-export function Section({ title, children, aside, className }: { title: ReactNode; children: ReactNode; aside?: ReactNode; className?: string }) {
+export function Section({
+  title,
+  children,
+  aside,
+  className,
+}: {
+  title: ReactNode;
+  children: ReactNode;
+  aside?: ReactNode;
+  className?: string;
+}) {
   return (
     <section className={clsx('card', className)}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -55,16 +83,33 @@ export function SkillChip({ skill, score }: { skill: SkillId; score?: number | n
   );
 }
 
-export function Segmented<T extends string | number>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
+export function Segmented<T extends string | number>({
+  value,
+  options,
+  onChange,
+  label,
+}: {
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (v: T) => void;
+  label: string;
+}) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-2xl border-2 border-line bg-night-2 p-0.5">
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="inline-flex rounded-2xl border-2 border-line bg-night-2 p-0.5"
+    >
       {options.map((o) => (
         <button
           key={String(o.value)}
           role="radio"
           aria-checked={o.value === value}
           onClick={() => onChange(o.value)}
-          className={clsx('rounded-xl px-3 py-1 text-xs font-extrabold', o.value === value ? 'bg-gold text-night' : 'text-ink-2 hover:bg-night-3')}
+          className={clsx(
+            'rounded-xl px-3 py-1 text-xs font-extrabold',
+            o.value === value ? 'bg-gold text-night' : 'text-ink-2 hover:bg-night-3',
+          )}
         >
           {o.label}
         </button>
@@ -73,8 +118,9 @@ export function Segmented<T extends string | number>({ value, options, onChange,
   );
 }
 
-/** Lê um texto em voz alta (crianças que ainda não leem). */
+/** Lê um texto em voz alta (crianças que ainda não leem). Desligado por `VOICE_ENABLED`. */
 export function speakText(text: string) {
+  if (!VOICE_ENABLED) return;
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
@@ -87,6 +133,7 @@ export function speakText(text: string) {
 }
 
 export function SpeakButton({ text, className }: { text: string; className?: string }) {
+  if (!VOICE_ENABLED) return null;
   return (
     <button
       type="button"
@@ -97,7 +144,10 @@ export function SpeakButton({ text, className }: { text: string; className?: str
         e.stopPropagation();
         speakText(text);
       }}
-      className={clsx('grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gold text-night shadow-[0_3px_0_0_#b38f00] active:translate-y-[2px] active:shadow-none', className)}
+      className={clsx(
+        'grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gold text-night shadow-[0_3px_0_0_#b38f00] active:translate-y-[2px] active:shadow-none',
+        className,
+      )}
     >
       <Volume2 size={20} strokeWidth={2.5} />
     </button>

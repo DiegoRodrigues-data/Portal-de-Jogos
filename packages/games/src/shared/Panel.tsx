@@ -1,9 +1,10 @@
 // Painel dos minijogos (início, pausa, fim de jogo): no lado da tela oposto ao mascote,
 // para não ficar atrás dele. Visual do GuaráGames (o mesmo do Peão Brabo: cartão noturno,
 // destaque dourado, ícones lucide), botões grandes e um alto-falante que lê o texto do
-// painel em voz alta (para quem ainda não lê). Fica do mesmo tamanho na tela qualquer
+// painel em voz alta (para quem ainda não lê; desligado por `VOICE_ENABLED`). Fica do mesmo tamanho na tela qualquer
 // que seja a escala do jogo (o GameHost reduz a área em celulares).
 import { LogOut, Play, Volume2, VolumeX } from 'lucide-react';
+import { VOICE_ENABLED } from '@portal/shared';
 import { createContext, ReactNode, useContext, useRef, useSyncExternalStore } from 'react';
 
 import { isTouch } from '../core/device';
@@ -29,6 +30,9 @@ const VOICE: Record<string, string> = { 'pt-BR': 'pt-BR', en: 'en-US', es: 'es-E
 
 /** Lê um texto em voz alta no idioma do jogo (Web Speech API); falar de novo interrompe o anterior. */
 export function speak(value: string) {
+  if (!VOICE_ENABLED) {
+    return;
+  }
   try {
     const synth = window.speechSynthesis;
     synth.cancel();
@@ -65,7 +69,20 @@ export function Panel({ width, herX, children }: { width: number; herX: number; 
     speak(el.innerText || el.textContent || '');
   };
   return (
-    <div style={{ position: 'absolute', top: 0, bottom: 0, left, width: shown, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', zIndex: 5 }}>
+    <div
+      style={{
+        position: 'absolute',
+        top: 0,
+        bottom: 0,
+        left,
+        width: shown,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        pointerEvents: 'none',
+        zIndex: 5,
+      }}
+    >
       <div
         style={{
           transform: `scale(${1 / scale})`,
@@ -88,17 +105,36 @@ export function Panel({ width, herX, children }: { width: number; herX: number; 
           fontFamily: "'Inter', system-ui, sans-serif",
         }}
       >
-        <button
-          type="button"
-          aria-label="Ouvir"
-          title="Ouvir"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={read}
-          style={{ position: 'absolute', top: 12, right: 12, width: 40, height: 40, borderRadius: 20, border: 'none', background: ACCENT, color: '#0b1026', display: 'grid', placeItems: 'center', cursor: 'pointer', boxShadow: '0 3px 0 0 #b38f00' }}
+        {VOICE_ENABLED && (
+          <button
+            type="button"
+            aria-label="Ouvir"
+            title="Ouvir"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={read}
+            style={{
+              position: 'absolute',
+              top: 12,
+              right: 12,
+              width: 40,
+              height: 40,
+              borderRadius: 20,
+              border: 'none',
+              background: ACCENT,
+              color: '#0b1026',
+              display: 'grid',
+              placeItems: 'center',
+              cursor: 'pointer',
+              boxShadow: '0 3px 0 0 #b38f00',
+            }}
+          >
+            <Volume2 size={20} strokeWidth={2.5} />
+          </button>
+        )}
+        <div
+          ref={box}
+          style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingRight: VOICE_ENABLED ? 34 : 0 }}
         >
-          <Volume2 size={20} strokeWidth={2.5} />
-        </button>
-        <div ref={box} style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingRight: 34 }}>
           {children}
         </div>
       </div>
@@ -109,7 +145,17 @@ export function Panel({ width, herX, children }: { width: number; herX: number; 
 export type PanelAction = { label: string; onPress: () => void };
 
 /** Botão principal, outros opcionais (ex.: "Repetir"), o do som e "Sair", no idioma em uso. */
-export function PanelButtons({ primary, onPrimary, onExit, more = [] }: { primary: string; onPrimary: () => void; onExit: () => void; more?: PanelAction[] }) {
+export function PanelButtons({
+  primary,
+  onPrimary,
+  onExit,
+  more = [],
+}: {
+  primary: string;
+  onPrimary: () => void;
+  onExit: () => void;
+  more?: PanelAction[];
+}) {
   const muted = useSyncExternalStore(subscribeMuted, isMuted, isMuted);
   const t = COMMON[useLang()];
   const label = (value: string) => (isTouch() ? stripKeys(value) : value);
@@ -148,7 +194,14 @@ export function Keys({ lines }: { lines: string[] }) {
   return (
     <div data-keys="" style={{ display: 'flex', flexDirection: 'column', gap: 3, padding: '4px 0' }}>
       {[...lines, t.keys.sound].map((line) => (
-        <div key={line} style={{ color: MUTED, fontSize: 12.5, fontFamily: "'JetBrains Mono', ui-monospace, Menlo, monospace" }}>
+        <div
+          key={line}
+          style={{
+            color: MUTED,
+            fontSize: 12.5,
+            fontFamily: "'JetBrains Mono', ui-monospace, Menlo, monospace",
+          }}
+        >
           {line}
         </div>
       ))}
@@ -157,7 +210,14 @@ export function Keys({ lines }: { lines: string[] }) {
 }
 
 export const panel = StyleSheet.create({
-  title: { color: ACCENT, fontSize: 26, fontWeight: 400, lineHeight: 30, fontFamily: DISPLAY, letterSpacing: 0.5 },
+  title: {
+    color: ACCENT,
+    fontSize: 26,
+    fontWeight: 400,
+    lineHeight: 30,
+    fontFamily: DISPLAY,
+    letterSpacing: 0.5,
+  },
   mode: { color: '#4cc9f0', fontSize: 15, fontWeight: 700 },
   score: { color: INK, fontSize: 26, fontFamily: DISPLAY },
   body: { color: INK, fontSize: 16, lineHeight: 23 },
@@ -174,7 +234,12 @@ export const panel = StyleSheet.create({
     backgroundColor: 'rgba(27, 37, 80, 0.8)',
     minHeight: 46,
   },
-  primary: { backgroundColor: ACCENT, borderColor: ACCENT, boxShadow: '0 5px 0 0 #b38f00', paddingHorizontal: 20 },
+  primary: {
+    backgroundColor: ACCENT,
+    borderColor: ACCENT,
+    boxShadow: '0 5px 0 0 #b38f00',
+    paddingHorizontal: 20,
+  },
   primaryText: { color: '#0b1026', fontWeight: 800, fontSize: 18 },
   buttonText: { color: INK, fontSize: 15, fontWeight: 700 },
 });

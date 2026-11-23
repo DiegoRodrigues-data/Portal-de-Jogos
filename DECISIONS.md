@@ -40,3 +40,10 @@
 - **Excluir criança** apaga as partidas dela (direito de exclusão); não há lixeira.
 - **Jogos de conteúdo para 4–6 anos** (matemática, letras, idiomas) ainda não existem: o painel mostra "sem dados"
   nessas habilidades para os menores (ROADMAP, Fase 7).
+
+## Voz falada desligada até a voz oficial (23/11/2026)
+
+A leitura em voz alta usava a voz do sistema (Web Speech), que muda de aparelho para aparelho e não combina com o
+Guará. A pedido do dono do produto, ela fica desligada em toda a plataforma até a voz oficial ser definida: uma chave
+só (`VOICE_ENABLED` em `packages/shared/src/constants.ts`) faz `speakText` (site) e `speak` (jogos) não falarem e
+esconde os botões 🔊. Os efeitos sonoros e a música dos jogos continuam.

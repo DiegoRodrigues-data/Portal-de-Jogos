@@ -14,7 +14,7 @@ seguradas + botões de toque).
   tela cheia, sair) e os botões de toque. `onGesture`, `onLook`, `onPlaceHer` e `portrait` funcionam como antes.
 - Área lógica: em paisagem o jogo sempre tem ≥ 640 px de altura, em retrato ≥ 480 px de largura; telas menores
   mostram a área reduzida (`transform: scale`). Por isso **nunca use `e.clientX/Y` direto**.
-- `Panel`/`PanelButtons`/`Keys` (`src/shared/Panel.tsx`): visual infantil, alto-falante que lê o painel em voz alta,
+- `Panel`/`PanelButtons`/`Keys` (`src/shared/Panel.tsx`): visual infantil, alto-falante que lê o painel em voz alta (desligado por `VOICE_ENABLED` até a voz oficial),
   rótulos sem "(Enter)" no toque e a lista de teclas vira uma dica dos botões.
 
 ## Lista de adaptação (por jogo, em `src/<id>/index.tsx`)

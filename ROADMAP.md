@@ -33,7 +33,7 @@ os menores).
 - [x] Núcleo `packages/games/src/core` no lugar do app de desktop (idioma, sinais, mascote, toque/escala)
 - [x] `GameHost`: tela cheia, área lógica com escala para celular, barra (pausa, som, tela cheia, sair), girar o aparelho
 - [x] Mascote Guará (lobo-guará cartoon) em SVG, com 14 caretas e 14 gestos, substituindo a personagem dos jogos originais
-- [x] Painel dos jogos infantil, com leitura em voz alta e sem atalhos de teclado no toque
+- [x] Painel dos jogos infantil, com leitura em voz alta (desligada até a voz oficial) e sem atalhos de teclado no toque
 - [x] Botões de toque que apertam teclas sintéticas (`TouchControls`)
 - [x] 23 jogos adaptados (toque, `onPhase`, `renderRatio`, `localPoint`, métricas) com testes nas 6 telas do portal
 - [x] Forca em inglês e em espanhol (idiomas)
@@ -51,6 +51,7 @@ os menores).
 ## Fase 4 — Portal e painéis ✅
 
 - [x] Área das crianças: início, idade do visitante, vitrine por idade e habilidade (carrossel de categorias com "Tudo" primeiro), "jogue de novo"
+- [x] Início animado: noite no Cerrado (estrelas, lua, vaga-lumes, ipê), Guará que pula ao toque, bolhas de jogos que estouram
 - [x] Painel da escola: números, habilidades, turmas × habilidades, faixas etárias, atenção, destaques, atividade, jogos
 - [x] Painel da turma e relatório da criança (dicas, colegas da mesma idade, recomendações, partidas)
 - [x] Gestão: turmas, crianças (uma a uma ou lista colada), senha de figuras, educadores
@@ -85,7 +86,9 @@ Hoje matemática só aparece de leve no Campo Minado (8+), idiomas só na Forca 
 **Infraestrutura para jogos de conteúdo**
 - [ ] Banco de itens por habilidade e idade (`packages/shared/src/content/`): questões com nível, resposta e áudio (TTS)
 - [ ] Telemetria por item (qual conta, qual letra, qual palavra errou) e tela "conteúdos com mais erros" no painel
-- [ ] Narração em todo enunciado (Web Speech, com botão 🔊) para quem ainda não lê
+- [ ] Definir a voz oficial do Guará (gravada ou sintetizada) e religar a narração (`VOICE_ENABLED` em
+  `packages/shared/src/constants.ts`; hoje desligada em toda a plataforma)
+- [ ] Narração em todo enunciado (botão 🔊) para quem ainda não lê, com a voz oficial
 
 **Matemática**
 - [ ] Conta Bolhas (4–6): quantos itens há? toque no número (contagem e reconhecimento de quantidade)

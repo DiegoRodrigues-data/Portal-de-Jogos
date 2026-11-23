@@ -67,7 +67,9 @@ pnpm --filter @portal/api exec vitest run -t "telemetria"   # um teste da API
 - Testes (`apps/api/test`): `setupApp()` com PGlite em memória e `ManualClock`.
 
 ### Web (`apps/web`): React 19 + Vite 6 + Tailwind 4
-- Área das crianças (`pages/kid`): botões grandes, emoji, 🔊 em tudo que é texto importante. Quem joga fica em
+- Área das crianças (`pages/kid`): botões grandes, emoji, 🔊 em tudo que é texto importante (**voz desligada** por
+  `VOICE_ENABLED = false` em `packages/shared/src/constants.ts` até a voz oficial; `SpeakButton` some, `speakText`/`speak` calam).
+  O início usa `components/CerradoNight.tsx` (fundo animado em CSS/SVG; variante `short:` para celular deitado). Quem joga fica em
   `lib/kid.ts` (criança com token ou visitante com idade). `lib/telemetry.ts`: fila no localStorage, envio em lote.
 - Painel (`pages/painel`, `components/AdultLayout.tsx`): escola escolhida em `?org=`. Gráficos próprios em
   `components/charts.tsx` (uma cor por gráfico, rampa azul validada para notas, dica no hover, números visíveis).
