@@ -8,6 +8,7 @@ import { Brand } from '../../components/Guara';
 import { playerAge, useKid } from '../../lib/kid';
 import { flush, recentGames } from '../../lib/telemetry';
 import { School } from 'lucide-react';
+import { TextSizeToggle } from '../../components/TextSize';
 import { CategoryCarousel, type Category } from '../../components/CategoryCarousel';
 import { TrailLinks } from '../../components/KidTrail';
 import { SpeakButton } from '../../components/ui';
@@ -62,6 +63,7 @@ export function Games() {
             <Brand size="lg" />
           </button>
           <div className="ml-auto flex items-center gap-2">
+            <TextSizeToggle />
             {kid.current ? (
               <span className="flex items-center gap-2 rounded-full border-2 border-line bg-night-2 py-1 pr-3 pl-1 font-extrabold">
                 <span className="grid h-8 w-8 place-items-center rounded-full bg-night-3 text-xl">

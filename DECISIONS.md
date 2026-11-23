@@ -2,24 +2,24 @@
 
 ## Decisões de arquitetura
 
-| Tema | Escolha | Motivo |
-| --- | --- | --- |
-| Nome e mascote | **GuaráGames**, em homenagem ao lobo-guará; o mascote é o Guará, um lobo-guará cartoon | Pedido do usuário |
-| Visual | Design system do Peão Brabo (../Xadrez): tema noturno, destaque dourado, Russo One + Inter, ícones lucide; jogos e habilidades com selos de ícone em gradiente (`components/icons.tsx`) | Pedido do usuário: mesma identidade e iconografia profissional |
-| Base do projeto | Mesmos padrões do Xadrez: monorepo pnpm + Turbo, Fastify + Drizzle, PGlite em dev, React + Tailwind 4, Dokploy | Pedido do usuário; reaproveita o que já foi provado em produção |
-| Jogos | Os 23 do `Char/Mini_Jogos`, com os motores intactos e uma camada de compatibilidade (`core/`, `shared/ui.tsx`) | Mantém os 500+ testes de jogabilidade e as regras afinadas; a adaptação mexe no mínimo (entrada, escala, telemetria) |
-| Personagem dos jogos | Mascote próprio **Guará** (lobo-guará cartoon, SVG; arte final pode vir da skill /DCR-equipeIA) na mesma caixa e proporção da personagem original | Vários jogos usam a personagem como parede, alvo ou chão; trocar por um mascote evita reescrever as mecânicas |
-| Celular | Área lógica mínima (640 px de altura deitado, 480 de largura em pé) mostrada com `transform: scale` | Os motores foram afinados para telas grandes (velocidades em px/s); a escala mantém a dificuldade em qualquer tela |
-| Toque | Botões que disparam teclas sintéticas, ou toque/arrasto direto no canvas | O jogo não precisa saber de toque; cada jogo escolhe o que é mais natural para crianças (arrastar a cesta, tocar a carta) |
-| Telemetria | Resumo por partida (não cada evento), gerado no aparelho, fila local + lote idempotente | Pouco tráfego, funciona sem rede, reenvio seguro; o resumo basta para as habilidades |
-| Nota de habilidade | Estimativa por idade (catálogo) até haver 20 partidas na faixa etária; depois percentil real; + precisão | Começa útil no primeiro dia e se calibra sozinha com os dados; percentil por faixa etária é justo entre idades |
-| Pesos das habilidades | Fixos por jogo no catálogo (principal = 1) | Transparente e fácil de revisar com pedagogos; calibrar com dados fica no roadmap |
-| Crianças | Sem conta: primeiro nome, mês de nascimento, avatar; entrada por código da turma + senha de figuras opcional | Crianças de 4 a 10 anos não usam e-mail/senha; minimização de dados (LGPD art. 14) |
-| Responsáveis | Código por criança entregue pela escola; família também pode ser uma "organização" própria | Cobre os dois usos: escola que acompanha a turma e família que usa em casa |
-| Visitantes | Jogam sem entrar; só a idade vai para o servidor, sem identificação | Alimenta a distribuição real por idade sem coletar dado pessoal |
-| Gráficos | Componentes próprios (SVG/HTML), rampa sequencial azul validada (daltonismo e contraste), status com ícone + rótulo | Sem dependência pesada; segue as regras da skill de visualização |
-| Idioma | Portal em português; os jogos mantêm pt-BR/en/es (Forca em inglês e espanhol usa as listas dos outros idiomas) | Público brasileiro; os textos em 3 idiomas viram matéria-prima dos jogos de idiomas |
-| Login com Google | Não nesta versão (só e-mail e senha) | Escolas costumam criar contas para educadores; Google fica para depois se for pedido |
+| Tema                  | Escolha                                                                                                                                                                                 | Motivo                                                                                                                    |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Nome e mascote        | **GuaráGames**, em homenagem ao lobo-guará; o mascote é o Guará, um lobo-guará cartoon                                                                                                  | Pedido do usuário                                                                                                         |
+| Visual                | Design system do Peão Brabo (../Xadrez): tema noturno, destaque dourado, Russo One + Inter, ícones lucide; jogos e habilidades com selos de ícone em gradiente (`components/icons.tsx`) | Pedido do usuário: mesma identidade e iconografia profissional                                                            |
+| Base do projeto       | Mesmos padrões do Xadrez: monorepo pnpm + Turbo, Fastify + Drizzle, PGlite em dev, React + Tailwind 4, Dokploy                                                                          | Pedido do usuário; reaproveita o que já foi provado em produção                                                           |
+| Jogos                 | Os 23 do `Char/Mini_Jogos`, com os motores intactos e uma camada de compatibilidade (`core/`, `shared/ui.tsx`)                                                                          | Mantém os 500+ testes de jogabilidade e as regras afinadas; a adaptação mexe no mínimo (entrada, escala, telemetria)      |
+| Personagem dos jogos  | Mascote próprio **Guará** (lobo-guará cartoon, SVG; arte final pode vir da skill /DCR-equipeIA) na mesma caixa e proporção da personagem original                                       | Vários jogos usam a personagem como parede, alvo ou chão; trocar por um mascote evita reescrever as mecânicas             |
+| Celular               | Área lógica mínima (640 px de altura deitado, 480 de largura em pé) mostrada com `transform: scale`                                                                                     | Os motores foram afinados para telas grandes (velocidades em px/s); a escala mantém a dificuldade em qualquer tela        |
+| Toque                 | Botões que disparam teclas sintéticas, ou toque/arrasto direto no canvas                                                                                                                | O jogo não precisa saber de toque; cada jogo escolhe o que é mais natural para crianças (arrastar a cesta, tocar a carta) |
+| Telemetria            | Resumo por partida (não cada evento), gerado no aparelho, fila local + lote idempotente                                                                                                 | Pouco tráfego, funciona sem rede, reenvio seguro; o resumo basta para as habilidades                                      |
+| Nota de habilidade    | Estimativa por idade (catálogo) até haver 20 partidas na faixa etária; depois percentil real; + precisão                                                                                | Começa útil no primeiro dia e se calibra sozinha com os dados; percentil por faixa etária é justo entre idades            |
+| Pesos das habilidades | Fixos por jogo no catálogo (principal = 1)                                                                                                                                              | Transparente e fácil de revisar com pedagogos; calibrar com dados fica no roadmap                                         |
+| Crianças              | Sem conta: primeiro nome, mês de nascimento, avatar; entrada por código da turma + senha de figuras opcional                                                                            | Crianças de 4 a 10 anos não usam e-mail/senha; minimização de dados (LGPD art. 14)                                        |
+| Responsáveis          | Código por criança entregue pela escola; família também pode ser uma "organização" própria                                                                                              | Cobre os dois usos: escola que acompanha a turma e família que usa em casa                                                |
+| Visitantes            | Jogam sem entrar; só a idade vai para o servidor, sem identificação                                                                                                                     | Alimenta a distribuição real por idade sem coletar dado pessoal                                                           |
+| Gráficos              | Componentes próprios (SVG/HTML), rampa sequencial azul validada (daltonismo e contraste), status com ícone + rótulo                                                                     | Sem dependência pesada; segue as regras da skill de visualização                                                          |
+| Idioma                | Portal em português; os jogos mantêm pt-BR/en/es (Forca em inglês e espanhol usa as listas dos outros idiomas)                                                                          | Público brasileiro; os textos em 3 idiomas viram matéria-prima dos jogos de idiomas                                       |
+| Login com Google      | Não nesta versão (só e-mail e senha)                                                                                                                                                    | Escolas costumam criar contas para educadores; Google fica para depois se for pedido                                      |
 
 ## Riscos e pendências
 
@@ -87,3 +87,31 @@ está aprendendo a somar até 20". Depois o detalhe por área (degraus com ícon
 "ver todos os dados". Cada informação termina numa ação (atividade de 5 minutos sem tela, jogos do conteúdo, grupo de
 reforço, tarefa). Não há ranking entre crianças. O resumo semanal por e-mail tem o consentimento gravado
 (`users.weekly_email`), mas o envio depende de configurar um servidor de e-mail (pendente).
+
+## Jogos casuais da Fase 13: um arquivo por grupo (23/11/2026)
+
+Os 22 jogos casuais novos, a Dama e o Xadrez entram no portal por arquivos de grupo, para que vários jogos possam ser
+escritos em paralelo sem conflito nos índices: a ficha fica em `packages/shared/src/catalog-arcade/<grupo>.ts`
+(`<GRUPO>_GAMES`) e o registro em `packages/games/src/novos/<grupo>.ts` (`<GRUPO>_MINI_GAMES`). Os dois `index.ts`
+juntam os grupos em `NEW_ARCADE_GAMES`/`NEW_MINI_GAMES`. Cada jogo segue `docs/PORTAR_JOGO.md` (motor puro, piloto
+automático, testes nas telas do portal), e o `prior` de cada um foi medido com um piloto que imita uma criança.
+
+- **Dama**: regras brasileiras (captura obrigatória pela maior quantidade, peça comum captura para trás, dama de longo
+  alcance). Para o empate escolhemos uma regra simples, documentada em `dama/board.ts`: N lances seguidos só de damas
+  sem captura, ou a mesma posição pela terceira vez. **Dama Rápida** usa tabuleiro 6×6.
+- **Xadrez**: o motor do Peão Brabo foi copiado para `xadrez/engine/` (cópia versionada, sem dependências), em vez de
+  virar pacote compartilhado entre dois repositórios. O Guará joga pelo Elo (`pickMove`, de 250 até ~1000) conforme a
+  idade, com dica, desfazer e o xeque explicado. **Xadrez dos Peões** é a porta de entrada para 5–7 anos.
+- **A dois no mesmo aparelho**: a partida vai com `mode: 'dois-jogadores'` e conta só para o hábito (tempo jogado). Ela
+  fica fora da nota e do desempenho (`noise`), porque o resultado depende do outro jogador.
+- **Dica não é erro** também nos casuais (Canal da Chuva): a eficiência já mede os giros.
+
+## Revisão espaçada sincronizada e itens em planilha (23/11/2026)
+
+- **Memória do jogo** (nível e caixas de revisão de cada jogo de conteúdo) continua no aparelho, mas a criança com
+  token sincroniza com a API (`learn_memory`, `GET/PUT /kids/me/learn-memory`). Em conflito, vale a versão com
+  `updatedAt` mais novo (a criança costuma usar um aparelho por vez); limite de 120 KB por jogo.
+- **Itens em planilha**: pedagogos escrevem um CSV em `content/` e `node tools/planilha-itens.mjs` gera
+  `learn/banks/<nome>.ts` com validação. O banco vira jogo de escolher por `bankGame()`. O CSV não é lido em tempo de
+  execução, para manter tudo validado e testado no build.
+- **Letra grande**: `guara:letra-grande` no aparelho aumenta a fonte da interface (112,5 %) e dos enunciados (1,2×).

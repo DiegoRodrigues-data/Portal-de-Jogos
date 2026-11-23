@@ -2,6 +2,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 
 import { isMuted } from '../../shared/audio/player';
+import { textScale } from '../store';
 import { T } from '../theme';
 import type { Item, Option } from '../types';
 import { VisualView } from '../visuals/Visual';
@@ -76,9 +77,11 @@ export function OptionFace({ o, size }: { o: Option; size: number }) {
     // palavra curta: cabe numa linha na largura do cartão; frase: quebra em linhas pela área
     const short = len <= 10;
     const room = o.emoji || o.color ? 0.55 : 1;
-    const fs = short
+    const fs0 = short
       ? Math.max(15, Math.min(size * 0.5 * room, (size * 0.86) / Math.max(1, len * 0.7)))
       : Math.max(14, Math.min(30, Math.sqrt((size * size * 0.5 * room) / (len * 0.8))));
+    // letra maior: cresce até onde o cartão deixa
+    const fs = Math.min(fs0 * textScale(), short ? (size * 0.95) / Math.max(1, len * 0.62) : fs0 * 1.25);
     parts.push(
       <span
         key="t"

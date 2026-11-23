@@ -74,7 +74,7 @@ async function scorer(ctx: Ctx) {
     return {
       gameId: r.gameId,
       startedAt: r.startedAt.getTime(),
-      performance: r.noise ? null : performance,
+      performance: r.noise || r.mode === 'dois-jogadores' ? null : performance,
       durationMs: r.durationMs,
     };
   };

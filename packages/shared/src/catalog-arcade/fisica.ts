@@ -1,0 +1,53 @@
+// Fichas dos jogos casuais novos do grupo "fisica" (Fase 13). O jogo fica em packages/games/src/<id>/.
+import type { GameMeta } from '../game-meta';
+
+export const FISICA_GAMES: GameMeta[] = [
+  {
+    id: 'estilingue-de-sementes',
+    name: 'Estilingue de Sementes',
+    pitch: 'Puxe o estilingue e solte: plante as sementes nos buracos da terra!',
+    ages: [7, 10],
+    skills: { espacial: 1, coordenacao: 0.6, ciencias: 0.4, matematica: 0.2 },
+    kind: 'casual',
+    primary: 'score',
+    prior: [1500, 3500],
+    icon: '🌱',
+    color: '#5c940d',
+  },
+  {
+    id: 'domino-de-pedras',
+    name: 'Dominó de Pedras',
+    pitch: 'Arrume as pedras e empurre: a fila tem que cair até tocar o sino!',
+    ages: [7, 10],
+    skills: { planejamento: 1, ciencias: 0.6, logica: 0.5, espacial: 0.3 },
+    kind: 'educativo',
+    primary: 'score',
+    prior: [1500, 2000],
+    icon: '🔔',
+    color: '#a9743a',
+  },
+  {
+    id: 'espelhos-de-luz',
+    name: 'Espelhos de Luz',
+    pitch: 'Gire os espelhos e leve o raio de sol até as flores.',
+    ages: [7, 10],
+    skills: { espacial: 1, logica: 0.8, planejamento: 0.4, ciencias: 0.3 },
+    kind: 'educativo',
+    primary: 'score',
+    prior: [1400, 1950],
+    icon: '🪞',
+    color: '#f59f00',
+  },
+  {
+    id: 'desliza-gelo',
+    name: 'Desliza-Gelo',
+    pitch: 'O Guará escorrega no gelo e só para na pedra. Ache o caminho até a saída!',
+    ages: [7, 10],
+    skills: { planejamento: 1, espacial: 0.7, logica: 0.5 },
+    kind: 'educativo',
+    primary: 'score',
+    prior: [1400, 1900],
+    icon: '🧊',
+    color: '#3bc9db',
+  },
+];

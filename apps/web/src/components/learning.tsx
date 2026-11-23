@@ -200,6 +200,7 @@ export function WeekCard({ week, onPlay }: { week: WeekDto; onPlay?: (gameId: st
           )}
         </div>
       </div>
+      <EffortRow week={week} />
       {week.practice && <PracticeCard objective={week.practice} onPlay={onPlay} />}
       {week.playTogether.length > 0 && (
         <div>
@@ -428,6 +429,89 @@ export function FirstVisitGuide() {
           Mais detalhes
         </Link>
       </div>
+    </div>
+  );
+}
+
+/** Esforço e tempo por área na semana: o que vale elogiar (tentar de novo, voltar no outro dia). */
+function EffortRow({ week }: { week: WeekDto }) {
+  const e = week.effort;
+  const total = week.bySkill.reduce((a, b) => a + b.minutes, 0);
+  if (!week.sessions) return null;
+  const chips: [string, string][] = [
+    [`${e.finished}`, e.finished === 1 ? 'partida até o fim' : 'partidas até o fim'],
+    [
+      `${e.retried}`,
+      e.retried === 1 ? 'vez que tentou de novo depois de errar' : 'vezes que tentou de novo depois de errar',
+    ],
+    [`${e.daysInARow}`, e.daysInARow === 1 ? 'dia seguido' : 'dias seguidos'],
+  ];
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      <div className="rounded-2xl border border-line p-4">
+        <div className="mb-2 flex items-center gap-2 text-xs font-extrabold text-muted uppercase">
+          Esforço{' '}
+          <Help text="Tentar de novo depois de errar e voltar em dias seguidos são as atitudes que mais ajudam a aprender. Partidas abandonadas no meio também aparecem aqui." />
+        </div>
+        <ul className="flex flex-col gap-1 text-sm font-semibold text-ink-2">
+          {chips.map(([n, l]) => (
+            <li key={l}>
+              <b className="text-ink tabular-nums">{n}</b> {l}
+            </li>
+          ))}
+          {e.hints > 0 && (
+            <li>
+              <b className="text-ink tabular-nums">{e.hints}</b>{' '}
+              {e.hints === 1 ? 'dica pedida' : 'dicas pedidas'}
+            </li>
+          )}
+          {e.quits > 0 && (
+            <li className="text-muted">
+              {e.quits} {e.quits === 1 ? 'partida deixada no meio' : 'partidas deixadas no meio'}
+            </li>
+          )}
+        </ul>
+      </div>
+      <div className="rounded-2xl border border-line p-4">
+        <div className="mb-2 text-xs font-extrabold text-muted uppercase">Tempo por área</div>
+        <ul className="flex flex-col gap-1.5">
+          {week.bySkill.slice(0, 6).map((b) => (
+            <li key={b.skill} className="flex items-center gap-2 text-sm">
+              <SkillIcon skill={b.skill} size={18} />
+              <span className="w-24 truncate font-bold">{SKILL_INFO[b.skill].short}</span>
+              <span className="h-2 flex-1 overflow-hidden rounded-full bg-night-3">
+                <span
+                  className="block h-full bg-[#3987e5]"
+                  style={{ width: `${total ? (b.minutes / total) * 100 : 0}%` }}
+                />
+              </span>
+              <span className="w-14 text-right text-xs font-bold text-ink-2 tabular-nums">
+                {b.minutes} min
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+/** A criança comparada com ela mesma: degraus há 30 dias e hoje. */
+export function Evolution({ evolution }: { evolution: ChildLearningDto['evolution'] }) {
+  const levels: MasteryLevel[] = ['aprendendo', 'quase', 'sabe'];
+  const changed = levels.some((l) => evolution.before[l] !== evolution.now[l]);
+  if (!changed && !evolution.now.sabe && !evolution.now.quase && !evolution.now.aprendendo) return null;
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-3 text-sm font-semibold text-ink-2">
+      <span className="text-xs font-extrabold text-muted uppercase">Há um mês → hoje</span>
+      {levels.map((l) => (
+        <span key={l} className="flex items-center gap-1.5">
+          <MasteryBadge level={l} compact />
+          <span className="tabular-nums">
+            {evolution.before[l]} → <b className="text-ink">{evolution.now[l]}</b>
+          </span>
+        </span>
+      ))}
     </div>
   );
 }

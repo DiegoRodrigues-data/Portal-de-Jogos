@@ -26,6 +26,8 @@ export type ChildLearningDto = {
   errors: ErrorCountDto[];
   reflections: { easy: number; ok: number; hard: number };
   sentence: string;
+  /** Quantos objetivos em cada degrau há 30 dias e hoje (a criança comparada com ela mesma). */
+  evolution: { before: Record<MasteryLevel, number>; now: Record<MasteryLevel, number> };
   /** Próximo objetivo a praticar (o que está em "aprendendo"/"quase" e mais perto de virar "já sabe", ou o próximo pela ordem dos pré-requisitos). */
   next: string | null;
 };
@@ -41,6 +43,10 @@ export type WeekDto = {
   conquests: ConquestDto[];
   practice: string | null;
   playTogether: string[];
+  /** Minutos da semana por área (habilidade principal de cada jogo). */
+  bySkill: { skill: SkillId; minutes: number }[];
+  /** Sinais de esforço da semana. */
+  effort: { retried: number; hints: number; quits: number; finished: number; daysInARow: number };
   sentence: string;
 };
 
@@ -112,7 +118,9 @@ export function childSentence(
     .filter((m) => m.level === 'aprendendo' || m.level === 'quase')
     .slice(0, 1)
     .map((m) => objectiveText(m.objective));
-  const inFocus = focus ? mastery.find((m) => m.objective === focus && (m.level === 'aprendendo' || m.level === 'quase')) : undefined;
+  const inFocus = focus
+    ? mastery.find((m) => m.objective === focus && (m.level === 'aprendendo' || m.level === 'quase'))
+    : undefined;
   if (inFocus) learning.splice(0, learning.length, objectiveText(inFocus.objective));
   if (!knows.length && !learning.length)
     return `${name} ainda está começando: jogando um pouco mais, aparecem aqui o que já sabe e o que está aprendendo.`;

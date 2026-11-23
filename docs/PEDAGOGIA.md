@@ -69,3 +69,16 @@ Exemplos completos de cada molde: `packages/games/src/learn/games/base/index.ts`
 A narração está desligada (`VOICE_ENABLED = false`) até a voz oficial do Guará. Todo item já traz `say` (ou usa o
 enunciado). Jogos que só funcionam ouvindo (som inicial, ditado, idiomas de ouvido) têm `needsVoice: true` na ficha
 e ficam fora da vitrine enquanto a voz estiver desligada.
+
+## Escrever itens numa planilha (sem programar)
+
+Para jogos de perguntas ("tocar na resposta"), os itens podem ser escritos numa planilha:
+
+1. Copie `content/curiosidades-do-cerrado.csv` (abre no Excel, Google Planilhas ou LibreOffice) e escreva uma
+   pergunta por linha. Colunas: `nivel` (1, 2, 3…), `objetivo` (id de um objetivo em
+   `packages/shared/src/learn/objectives/`), `enunciado`, `figura` (emoji, opcional), `resposta`, `errada1`…`errada3`
+   com o `erro1`…`erro3` (erro típico, opcional), `dica` e `explicacao`.
+2. Salve como CSV e rode `node tools/planilha-itens.mjs content/<nome>.csv`: o script confere as linhas e gera
+   `packages/games/src/learn/banks/<nome>.ts`.
+3. Registre o jogo com `bankGame({ id, name, howTo }, ROWS)` (ver "Curiosidades do Cerrado" em
+   `learn/games/base/index.ts`) e a ficha no catálogo; os testes conferem objetivos, erros típicos e itens.

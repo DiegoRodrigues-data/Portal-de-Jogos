@@ -1,6 +1,8 @@
 // Jogos-modelo (um por molde principal) e o laboratório que mostra todos os moldes.
 // Servem de exemplo para os outros grupos (ver docs/PEDAGOGIA.md).
 import { choices, int, numberChoices, pick, sample, shuffle } from '../../gen';
+import { bankGame } from '../../bank';
+import { ROWS as CURIOSIDADES } from '../../banks/curiosidades-do-cerrado';
 import type { Item, LearnGameDef, Option, RobotItem } from '../../types';
 
 const COUNT_EMOJI = ['🫧', '🐞', '⭐', '🍎', '🐟', '🌸', '🦋', '🍓', '🐣', '🎈'];
@@ -520,7 +522,19 @@ export const laboratorio: LearnGameDef = {
   },
 };
 
+/** Exemplo de jogo escrito numa planilha (content/curiosidades-do-cerrado.csv → tools/planilha-itens.mjs). */
+export const curiosidadesDoCerrado = bankGame(
+  {
+    id: 'curiosidades-do-cerrado',
+    name: 'Curiosidades do Cerrado',
+    howTo: 'Leia a pergunta e toque na resposta certa.',
+    rounds: 8,
+  },
+  CURIOSIDADES,
+);
+
 export const BASE_DEFS: LearnGameDef[] = [
+  curiosidadesDoCerrado,
   contaBolhas,
   tremDosNumeros,
   amigosDo10,

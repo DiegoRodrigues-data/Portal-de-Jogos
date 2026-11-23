@@ -4,6 +4,7 @@ import { ErrorBox, PageHeader, Section } from '../../components/ui';
 import { post, put } from '../../lib/api';
 import { useSession } from '../../lib/session';
 import { UserRound } from 'lucide-react';
+import { TextSizeToggle } from '../../components/TextSize';
 
 export function Account() {
   const me = useSession((s) => s.me)!;
@@ -54,6 +55,11 @@ export function Account() {
             Vincular
           </button>
         </form>
+      </Section>
+      <Section title="Tamanho da letra">
+        <div className="flex items-center gap-3 text-sm font-semibold text-ink-2">
+          <TextSizeToggle /> Letra maior no portal e nos jogos (vale neste aparelho).
+        </div>
       </Section>
       <Section title="Resumo semanal por e-mail">
         <label className="flex cursor-pointer items-start gap-3">

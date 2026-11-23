@@ -11,7 +11,7 @@ import { seeded } from './gen';
 import { Assemble, Choice, Match, Sort, TypeIn } from './molds/basic';
 import { Breathe, Freeze, Paint, Robot, Sudoku, Tap, Trace } from './molds/action';
 import { BigButton, type MoldProps } from './molds/common';
-import { learnPlayer, learnStore } from './store';
+import { learnPlayer, learnStore, textScale } from './store';
 import { LEARN_CSS, T } from './theme';
 import type { Item, LearnGameDef } from './types';
 import { VisualView } from './visuals/Visual';
@@ -503,10 +503,12 @@ function LearnGameView({
           display: 'flex',
           alignItems: 'center',
           fontFamily: T.display,
-          fontSize: Math.max(
-            18,
-            Math.min(plen <= 40 ? 32 : 24, (area.w * 1.6 * (plen <= 40 ? 1 : 2.4)) / Math.max(20, plen)),
-          ),
+          fontSize:
+            textScale() *
+            Math.max(
+              18,
+              Math.min(plen <= 40 ? 32 : 24, (area.w * 1.6 * (plen <= 40 ? 1 : 2.4)) / Math.max(20, plen)),
+            ),
           textAlign: 'center',
           lineHeight: 1.15,
         }}

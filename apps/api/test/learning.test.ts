@@ -232,4 +232,24 @@ describe('aprendizagem por objetivo', () => {
     const view = await t.call('GET', `/dash/networks/${net.body.id}`, { token: admin });
     expect(view.body.schools[0]).toMatchObject({ orgId: s.orgId, children: 2 });
   });
+
+  it('nível e revisão sincronizam entre aparelhos (vale o mais novo); partida a dois fica fora da nota', async () => {
+    const s = await school();
+    const put = (updatedAt: number, level: number) =>
+      t.call('PUT', '/kids/me/learn-memory/conta-bolhas', {
+        token: s.anaToken,
+        body: { data: { level, review: [], plays: 1 }, updatedAt },
+      });
+    expect((await put(2000, 3)).body.kept).toBe('device');
+    expect((await put(1000, 1)).body.kept).toBe('server');
+    const m = await t.call('GET', '/kids/me/learn-memory', { token: s.anaToken });
+    expect(m.body['conta-bolhas'].data.level).toBe(3);
+    const duo = { ...learnSession([{ correct: true }]), mode: 'dois-jogadores' };
+    await t.call('POST', '/telemetry/sessions', { token: s.anaToken, body: { sessions: [duo] } });
+    const l = await t.call('GET', `/dash/children/${s.ana.id}/learning`, { token: s.g.token });
+    expect(l.body.mastery).toHaveLength(0);
+    const w = await t.call('GET', `/dash/children/${s.ana.id}/week`, { token: s.g.token });
+    expect(w.body.effort).toMatchObject({ quits: 0, finished: 1 });
+    expect(l.body.evolution.now.sabe).toBe(0);
+  });
 });

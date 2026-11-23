@@ -15,7 +15,8 @@ export const BOX_INTERVAL = [10 * 60_000, DAY, 3 * DAY, 7 * DAY, 21 * DAY];
 export const MAX_REVIEW = 60;
 
 export type ReviewCard = { item: Item; box: number; due: number };
-export type GameMemory = { level: number; review: ReviewCard[]; plays: number };
+/** `updatedAt`: quando foi gravada (para sincronizar entre aparelhos; vale a mais nova). */
+export type GameMemory = { level: number; review: ReviewCard[]; plays: number; updatedAt?: number };
 
 /** Onde o motor guarda o nível e a revisão de cada jogo (localStorage no portal, memória nos testes). */
 export interface LearnStore {

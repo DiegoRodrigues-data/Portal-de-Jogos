@@ -265,6 +265,23 @@ export const masteryFeedback = pgTable(
   (t) => [primaryKey({ columns: [t.childId, t.objective, t.userId] })],
 );
 
+/**
+ * Nível e revisão espaçada de cada jogo de conteúdo, por criança (o motor guarda no
+ * aparelho e sincroniza aqui, para valer em qualquer aparelho).
+ */
+export const learnMemory = pgTable(
+  'learn_memory',
+  {
+    childId: uuid('child_id')
+      .notNull()
+      .references(() => children.id, { onDelete: 'cascade' }),
+    gameId: text('game_id').notNull(),
+    data: jsonb('data').notNull(),
+    updatedAt: ts('updated_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.childId, t.gameId] })],
+);
+
 /** Anotações do professor na ficha da criança. */
 export const notes = pgTable(
   'notes',

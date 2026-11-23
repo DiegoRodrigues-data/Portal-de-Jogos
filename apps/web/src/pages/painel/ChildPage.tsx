@@ -20,6 +20,7 @@ import { useSession } from '../../lib/session';
 import {
   ConquestTimeline,
   ErrorList,
+  Evolution,
   FirstVisitGuide,
   Help,
   MasteryBySkill,
@@ -112,6 +113,7 @@ export function ChildPage() {
               <PracticeCard objective={learning.data.next} onPlay={(g) => void playHere(g)} />
             </div>
           )}
+          <Evolution evolution={learning.data.evolution} />
         </SentenceCard>
       )}
 

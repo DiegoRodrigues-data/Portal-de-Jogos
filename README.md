@@ -26,24 +26,24 @@ Sem `DATABASE_URL` a API usa **PGlite** (Postgres em WASM) em `apps/api/.data/pg
 Com o banco vazio, `SEED_DEMO=true` cria uma escola de demonstração (3 turmas, 32 crianças) e uma família, com
 partidas simuladas dos últimos 60 dias:
 
-| Quem | E-mail | Senha |
-| --- | --- | --- |
-| Gestora da escola | `gestor@gestor.com` | `gestor123456` |
-| Educadora | `educadora@guaragames.local` | `guara12345` |
-| Responsável (família + 2 crianças da escola) | `familia@guaragames.local` | `guara12345` |
-| Administração da plataforma | `admin@guaragames.local` | `admin12345` (variáveis `ADMIN_EMAIL`/`ADMIN_PASSWORD`) |
+| Quem                                         | E-mail                       | Senha                                                   |
+| -------------------------------------------- | ---------------------------- | ------------------------------------------------------- |
+| Gestora da escola                            | `gestor@gestor.com`          | `gestor123456`                                          |
+| Educadora                                    | `educadora@guaragames.local` | `guara12345`                                            |
+| Responsável (família + 2 crianças da escola) | `familia@guaragames.local`   | `guara12345`                                            |
+| Administração da plataforma                  | `admin@guaragames.local`     | `admin12345` (variáveis `ADMIN_EMAIL`/`ADMIN_PASSWORD`) |
 
 Para entrar como criança: em `/`, "Entrar na minha turma", e o código da turma que aparece em Painel → Turmas e
 crianças. Ou "Jogar agora" como visitante (só a idade).
 
 ## Comandos
 
-| Comando | O que faz |
-| --- | --- |
-| `pnpm dev` | API (tsx watch) + web (Vite) |
-| `pnpm test` | testes (Vitest): motores dos jogos nas telas do portal, telemetria, API |
-| `pnpm lint` / `pnpm typecheck` / `pnpm build` | qualidade e build de produção |
-| `pnpm db:generate` | gera migração SQL a partir de `apps/api/src/db/schema.ts` |
+| Comando                                       | O que faz                                                               |
+| --------------------------------------------- | ----------------------------------------------------------------------- |
+| `pnpm dev`                                    | API (tsx watch) + web (Vite)                                            |
+| `pnpm test`                                   | testes (Vitest): motores dos jogos nas telas do portal, telemetria, API |
+| `pnpm lint` / `pnpm typecheck` / `pnpm build` | qualidade e build de produção                                           |
+| `pnpm db:generate`                            | gera migração SQL a partir de `apps/api/src/db/schema.ts`               |
 
 ## Estrutura
 
@@ -53,7 +53,7 @@ apps/
   web/        React 19 + Vite 6 + Tailwind 4 + TanStack Query + Zustand: área das crianças e painel dos adultos
 packages/
   shared/     habilidades, catálogo dos jogos, cálculo de desempenho e perfil, esquemas Zod
-  games/      os 25 jogos (motores puros + canvas), GameHost, mascote Guará, botões de toque, gravador de telemetria
+  games/      os jogos de arcade (motores puros + canvas), os de conteúdo (learn/), GameHost, mascote Guará, botões de toque, gravador de telemetria
 infra/        nginx.conf e scripts de backup
 docs/         PORTAR_JOGO.md (como adaptar ou criar um jogo)
 ```
@@ -89,7 +89,18 @@ errou (revisão espaçada), dá dicas em degraus e explica a resposta. Cada resp
 - Criança: missão do dia, mapa da aventura e álbum de figurinhas do Cerrado; aviso de pausa pelo tempo combinado.
 
 A narração está desligada até a voz oficial do Guará; os jogos que só funcionam ouvindo ficam fora da vitrine.
-Para ver todos os moldes: `/jogar/laboratorio`.
+Para ver todos os moldes: `/jogar/laboratorio`. A criança com conta continua de onde parou em outro aparelho (o nível
+e a revisão de cada jogo sincronizam com a API). "Letra grande" fica na vitrine e na conta.
+
+**Escrever perguntas sem programar:** uma planilha em `content/<nome>.csv` (colunas em `docs/PEDAGOGIA.md`) e
+`node tools/planilha-itens.mjs content/<nome>.csv` gera o banco de itens validado.
+
+## Jogos casuais (Fase 13)
+
+Além dos 25 jogos de arcade de origem, há jogos casuais para 4–5 anos (toque simples, sem perder), de arrastar,
+segurar e desenhar, de física e quebra-cabeça, de agilidade e ritmo, **a dois no mesmo aparelho** (a partida conta
+só como tempo jogado, não entra na nota) e de tabuleiro: **Dama** (regras brasileiras), **Dama Rápida** (6×6),
+**Xadrez** (o Guará joga pelo motor do Peão Brabo, com níveis por idade, dica e desfazer) e **Xadrez dos Peões**.
 
 ## Deploy (VPS com Dokploy)
 

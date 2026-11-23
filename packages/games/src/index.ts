@@ -24,13 +24,14 @@ import { pousoLunar } from './pouso-lunar';
 import { rebatedor } from './rebatedor';
 import { saltoRitmico } from './salto-ritmico';
 import { LEARN_DEFS, laboratorio, learnMiniGame } from './learn';
+import { NEW_MINI_GAMES } from './novos';
 import type { MiniGame } from './types';
 
 export * from './core';
 export * from './host';
 export { HerBoxContext, HostScaleContext, speak } from './shared/Panel';
 export { isMuted, subscribeMuted, toggleMuted } from './shared/audio/player';
-export { dueByGame, levelsByGame, setLearnPlayer } from './learn';
+export { dueByGame, levelsByGame, mergeLearnMemory, onLearnSave, setLearnPlayer } from './learn';
 export type {
   Box,
   GameEventInfo,
@@ -67,6 +68,8 @@ export const MINI_GAMES: MiniGame[] = [
   forca,
   forcaIngles,
   forcaEspanhol,
+  // jogos casuais da Fase 13
+  ...NEW_MINI_GAMES,
   // jogos de conteúdo (moldes de aprendizagem)
   ...LEARN_DEFS.map(learnMiniGame),
   // laboratório dos moldes (fora do catálogo: só em /jogar/laboratorio)

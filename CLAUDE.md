@@ -33,6 +33,7 @@ em tamanho de celular em pé e deitado.
 ## Arquitetura
 
 ### `packages/shared` (contrato, puro)
+
 - `skills.ts`: as 11 habilidades (nome, ícone, o que é, dica para casa/escola).
 - `catalog.ts`: ficha de cada jogo — idades, habilidades com pesos (a principal vale 1), `kind`, métrica principal
   (`score`/`time`/`distance`) e `prior` (valor "bom" aos 4 e aos 10 anos). **Jogo novo precisa da ficha aqui, com o
@@ -48,6 +49,7 @@ em tamanho de celular em pé e deitado.
   `PLAYABLE_GAMES` tira os que dependem de voz enquanto `VOICE_ENABLED = false`.
 
 ### `packages/games` (os jogos)
+
 - Cada jogo em `src/<id>/`: `engine.ts` (regras puras, `RULES`, `rng`), `engine.test.ts` (com piloto automático e o
   bloco "nas telas do portal": `LANDSCAPE_SCREENS`/`PORTRAIT_SCREENS` de `shared/screens.ts`), `render.ts`, `text.ts`
   (pt-BR/en/es), `index.tsx` (laço, entrada, painéis). Contrato em `types.ts` (`MiniGame`: `touch`, `orientation`,
@@ -68,7 +70,12 @@ em tamanho de celular em pé e deitado.
   pintar, respirar, estátua) e visuais em SVG (`visuals/`). `engine.ts` (`LearnRun`) faz nível adaptativo, revisão
   espaçada, intercalação, dicas e pontuação; `LearnGame.tsx` vira `MiniGame` (`learnMiniGame`); `store.ts` guarda nível e
   revisão por jogador (`setLearnPlayer`, chamado em `Play.tsx`). Todo grupo tem teste com `checkGame` (valida cada item
-  gerado em todos os níveis) e `variety`. Ver todos os moldes em `/jogar/laboratorio`.
+  gerado em todos os níveis) e `variety`. Ver todos os moldes em `/jogar/laboratorio`. Itens escritos em planilha:
+  `content/<nome>.csv` → `node tools/planilha-itens.mjs` → `learn/banks/<nome>.ts` → `bankGame()`. A memória do jogo
+  (nível e revisão) sincroniza com a API quando há criança com token (`mergeLearnMemory`/`onLearnSave`, em `Play.tsx`).
+- Casuais novos (Fase 13, inclusive Dama e Xadrez): registro em `novos/<grupo>.ts` e ficha em
+  `shared/src/catalog-arcade/<grupo>.ts`. Jogo a dois no mesmo aparelho manda `mode: 'dois-jogadores'` (fica fora do
+  desempenho). O Xadrez usa a cópia do motor do Peão Brabo em `xadrez/engine/`.
 - Os jogos são compilados junto com a web (o `tsconfig` da web desliga `noUncheckedIndexedAccess` por isso) e ficam
   num chunk à parte (`Play` em lazy). O resto do site importa só `@portal/games/mascot` (SVG) e
   `@portal/games/mascot-art` (URLs da arte), nunca `@portal/games`, para não puxar os jogos para o bundle principal.
@@ -76,6 +83,7 @@ em tamanho de celular em pé e deitado.
   a mesma chave.
 
 ### API (`apps/api`): Fastify 5 + Drizzle
+
 - `buildApp` monta o `Ctx` (config, db, `MemoryStore`, `Clock`). Módulos em `src/modules/*`; rotas validam
   (`lib/validate.ts`) e chamam serviços. Permissões em `modules/access.ts` (admin > gestor > educador; responsável só
   as crianças de `guardian_links`).
@@ -95,6 +103,7 @@ em tamanho de celular em pé e deitado.
 - Testes (`apps/api/test`): `setupApp()` com PGlite em memória e `ManualClock`.
 
 ### Web (`apps/web`): React 19 + Vite 6 + Tailwind 4
+
 - Área das crianças (`pages/kid`): botões grandes, emoji, 🔊 em tudo que é texto importante (**voz desligada** por
   `VOICE_ENABLED = false` em `packages/shared/src/constants.ts` até a voz oficial; `SpeakButton` some, `speakText`/`speak` calam).
   O início usa `components/CerradoNight.tsx` (fundo animado em CSS/SVG; variante `short:` para celular deitado). Quem joga fica em
@@ -109,6 +118,7 @@ em tamanho de celular em pé e deitado.
   (impressão: `@media print` em `styles.css`). Gráficos próprios em `components/charts.tsx`.
 
 ### Visual e arte
+
 - Interface no design system do Xadrez: tokens em `apps/web/src/styles.css` (`night*`, `gold`, Russo One + Inter),
   variantes `wide:` (paisagem larga) e `short:` (altura ≤ 520 px). Ícones lucide só na interface dos adultos e em
   controles.

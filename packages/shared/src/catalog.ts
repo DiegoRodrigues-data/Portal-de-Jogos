@@ -3,6 +3,7 @@
 // recomendações) e pela API (telemetria e painéis). O jogo em si fica em @portal/games
 // com o mesmo `id`.
 import type { SkillId } from './skills';
+import { NEW_ARCADE_GAMES } from './catalog-arcade';
 import { LEARN_GAMES } from './catalog-learn';
 import { VOICE_ENABLED } from './constants';
 import type { GameMeta } from './game-meta';
@@ -317,7 +318,7 @@ const ARCADE_GAMES: GameMeta[] = [
 ];
 
 /** Todos os jogos: os de habilidade (arcade) e os de conteúdo (catalog-learn/). */
-export const GAMES: GameMeta[] = [...ARCADE_GAMES, ...LEARN_GAMES];
+export const GAMES: GameMeta[] = [...ARCADE_GAMES, ...NEW_ARCADE_GAMES, ...LEARN_GAMES];
 
 /** Jogos que dá para jogar agora (os que dependem de narração ficam de fora com a voz desligada). */
 export const PLAYABLE_GAMES: GameMeta[] = GAMES.filter((g) => VOICE_ENABLED || !g.needsVoice);

@@ -257,6 +257,11 @@ export const SEGMENTED: Record<string, ('mode' | 'level' | 'device')[]> = {
   'campo-minado': ['mode', 'device'],
   'pintura-territorio': ['device'],
   fliperama: ['device'],
+  // jogos de tabuleiro: compara com quem jogou contra o mesmo nível do Guará
+  dama: ['mode'],
+  'dama-rapida': ['mode'],
+  xadrez: ['mode'],
+  'xadrez-dos-peoes': ['mode'],
 };
 
 export function segmentOf(

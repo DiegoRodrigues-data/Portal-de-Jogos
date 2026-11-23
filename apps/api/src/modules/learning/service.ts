@@ -24,6 +24,7 @@ import {
   type OrgLearningDto,
   type SessionInput,
   type WeekDto,
+  type SkillId,
 } from '@portal/shared';
 import { and, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import type { Ctx } from '../../context';
@@ -203,6 +204,23 @@ export async function childLearning(ctx: Ctx, child: ChildDto): Promise<ChildLea
     .map((r) => toDto(r, verdict.get(r.objective) ?? null, now))
     .sort((a, b) => (b.lastAt ?? '').localeCompare(a.lastAt ?? ''));
   const count = (v: number) => refl.find((x) => x.r === v)?.n ?? 0;
+  // degraus há 30 dias: o nível atual desfeito pelas mudanças dos últimos 30 dias
+  const allEvents = await ctx.db.select().from(masteryEvents).where(eq(masteryEvents.childId, child.id));
+  const monthAgo = now - 30 * DAY;
+  const zero = () =>
+    ({ 'nao-iniciado': 0, aprendendo: 0, quase: 0, sabe: 0 }) as Record<MasteryLevel, number>;
+  const before = zero();
+  const nowCount = zero();
+  for (const m of list) {
+    nowCount[m.level]++;
+    const evs = allEvents
+      .filter((e) => e.objective === m.objective)
+      .sort((a, b) => a.at.getTime() - b.at.getTime());
+    const lastBefore = [...evs].reverse().find((e) => e.at.getTime() <= monthAgo);
+    const firstAfter = evs.find((e) => e.at.getTime() > monthAgo);
+    const level = (lastBefore?.toLevel ?? (firstAfter ? firstAfter.fromLevel : m.level)) as MasteryLevel;
+    before[level]++;
+  }
   return {
     mastery: list,
     timeline: events
@@ -210,6 +228,7 @@ export async function childLearning(ctx: Ctx, child: ChildDto): Promise<ChildLea
       .map((e) => ({ objective: e.objective, toLevel: e.toLevel as MasteryLevel, at: e.at.toISOString() })),
     errors: errs.map((e) => ({ error: e.error!, count: e.count })),
     reflections: { easy: count(1), ok: count(2), hard: count(3) },
+    evolution: { before, now: nowCount },
     sentence: childSentence(child.name, list, nextObjective(list, child.age)),
     next: nextObjective(list, child.age),
   };
@@ -247,9 +266,14 @@ export async function setFeedback(
 export async function childWeek(ctx: Ctx, child: ChildDto): Promise<WeekDto> {
   const now = ctx.clock.now();
   const from = now - 7 * DAY;
-  const [rows, events, learning, limits] = await Promise.all([
+  const [rows, events, learning, limits, tries] = await Promise.all([
     ctx.db
-      .select({ at: sessions.startedAt, ms: sessions.durationMs })
+      .select({
+        at: sessions.startedAt,
+        ms: sessions.durationMs,
+        gameId: sessions.gameId,
+        result: sessions.result,
+      })
       .from(sessions)
       .where(and(eq(sessions.childId, child.id), gte(sessions.startedAt, new Date(from)))),
     ctx.db
@@ -262,6 +286,13 @@ export async function childWeek(ctx: Ctx, child: ChildDto): Promise<WeekDto> {
       .from(children)
       .innerJoin(orgs, eq(orgs.id, children.orgId))
       .where(eq(children.id, child.id)),
+    ctx.db
+      .select({
+        retried: sql<number>`sum(case when ${itemAttempts.tries} > 1 then 1 else 0 end)::int`,
+        hints: sql<number>`sum(case when ${itemAttempts.hints} > 0 then 1 else 0 end)::int`,
+      })
+      .from(itemAttempts)
+      .where(and(eq(itemAttempts.childId, child.id), gte(itemAttempts.at, new Date(from)))),
   ]);
   const days = Array.from({ length: 7 }, (_, i) => dayKey(now - (6 - i) * DAY));
   const perDay = days.map((d) => ({
@@ -288,6 +319,33 @@ export async function childWeek(ctx: Ctx, child: ChildDto): Promise<WeekDto> {
     .filter((g) => g.together || (practice && g.objectives?.includes(practice)))
     .slice(0, 3)
     .map((g) => g.id);
+  // minutos por área: a habilidade principal (peso 1) de cada jogo
+  const bySkillMap = new Map<SkillId, number>();
+  for (const r of rows) {
+    const g = GAME_BY_ID[r.gameId];
+    const main = g
+      ? (Object.entries(g.skills).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))[0]?.[0] as SkillId | undefined)
+      : undefined;
+    if (main) bySkillMap.set(main, (bySkillMap.get(main) ?? 0) + r.ms / 60_000);
+  }
+  const bySkill = [...bySkillMap.entries()]
+    .map(([skill, m]) => ({ skill, minutes: Math.round(m) }))
+    .filter((x) => x.minutes > 0)
+    .sort((a, b) => b.minutes - a.minutes);
+  // dias seguidos com jogo, contando de hoje (ou ontem) para trás
+  let daysInARow = 0;
+  for (let i = perDay.length - 1; i >= 0; i--) {
+    const played = rows.some((r) => dayKey(r.at.getTime()) === perDay[i]!.day);
+    if (played) daysInARow++;
+    else if (i < perDay.length - 1 || daysInARow > 0) break;
+  }
+  const effort = {
+    retried: tries[0]?.retried ?? 0,
+    hints: tries[0]?.hints ?? 0,
+    quits: rows.filter((r) => r.result === 'quit').length,
+    finished: rows.filter((r) => r.result !== 'quit').length,
+    daysInARow,
+  };
   const parts: string[] = [];
   parts.push(
     daysActive === 0
@@ -306,6 +364,8 @@ export async function childWeek(ctx: Ctx, child: ChildDto): Promise<WeekDto> {
     conquests,
     practice,
     playTogether,
+    bySkill,
+    effort,
     sentence: `${listPt(parts)}.`,
   };
 }

@@ -75,4 +75,13 @@ export const BASE_GAMES: GameMeta[] = [
     objectives: ['emo-acalmar'],
     together: true,
   }),
+  learnGame({
+    id: 'curiosidades-do-cerrado',
+    name: 'Curiosidades do Cerrado',
+    pitch: 'Descubra os bichos, as plantas e os segredos do Cerrado.',
+    ages: [8, 10],
+    skills: { ciencias: 1, linguagem: 0.4 },
+    color: '#5c940d',
+    objectives: ['cie-f2-biomas', 'cie-f2-cadeia-alimentar', 'cie-f2-equilibrio-teia'],
+  }),
 ];

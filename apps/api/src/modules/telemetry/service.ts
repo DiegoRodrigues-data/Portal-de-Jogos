@@ -130,7 +130,8 @@ export async function ingest(
     const years = Math.floor(ageMonths / 12);
     const band = ageBand(years);
     // tocou ao acaso: fica registrada, mas fora da nota e do domínio
-    const noise = isNoise(s.items);
+    // partida a dois no mesmo aparelho também não mede a criança sozinha
+    const noise = isNoise(s.items) || s.mode === 'dois-jogadores';
     const performance = noise ? null : sessionPerformance(s, years, decilesFor(deciles, s.gameId, band, s));
     const reflection = [1, 2, 3].includes(s.metrics.reflection ?? 0) ? s.metrics.reflection! : null;
     rows.push({

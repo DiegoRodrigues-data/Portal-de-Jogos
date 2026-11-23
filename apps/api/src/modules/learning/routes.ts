@@ -5,7 +5,7 @@ import { and, eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Ctx } from '../../context';
-import { assignments, children, mastery, notes, orgs, users } from '../../db/schema';
+import { assignments, children, learnMemory, mastery, notes, orgs, users } from '../../db/schema';
 import { requireAdmin, requireAuth, requireKid } from '../../lib/auth';
 import { parse } from '../../lib/validate';
 import { assertManage, assertViewChild, assertViewOrg, orgRole } from '../access';
@@ -22,6 +22,10 @@ const assignmentSchema = z.object({
   dueAt: z.string().datetime().nullable().default(null),
 });
 const prefsSchema = z.object({ weeklyEmail: z.boolean() });
+const memorySchema = z.object({
+  data: z.record(z.string(), z.unknown()),
+  updatedAt: z.number().int().positive(),
+});
 const networkSchema = z.object({ name: z.string().trim().min(2).max(120) });
 const linkSchema = z.object({ parentId: z.string().uuid().nullable() });
 
@@ -231,6 +235,34 @@ export function learningRoutes(app: FastifyInstance, ctx: Ctx) {
     return { ok: true };
   });
   app.get('/kids/me/assignments', async (req) => svc.openAssignmentsFor(ctx, requireKid(req).id));
+
+  // Nível e revisão dos jogos de conteúdo (o aparelho manda; vale a versão mais nova)
+  app.get('/kids/me/learn-memory', async (req) => {
+    const k = requireKid(req);
+    const rows = await ctx.db.select().from(learnMemory).where(eq(learnMemory.childId, k.id));
+    return Object.fromEntries(
+      rows.map((r) => [r.gameId, { data: r.data, updatedAt: r.updatedAt.getTime() }]),
+    );
+  });
+  app.put('/kids/me/learn-memory/:gameId', async (req) => {
+    const k = requireKid(req);
+    const { gameId } = req.params as { gameId: string };
+    if (!GAME_BY_ID[gameId]) throw new AppError('NOT_FOUND', 'Jogo não encontrado.');
+    const b = parse(memorySchema, req.body);
+    if (JSON.stringify(b.data).length > 120_000)
+      throw new AppError('VALIDATION_ERROR', 'Dados grandes demais.');
+    const [cur] = await ctx.db
+      .select()
+      .from(learnMemory)
+      .where(and(eq(learnMemory.childId, k.id), eq(learnMemory.gameId, gameId)));
+    if (cur && cur.updatedAt.getTime() >= b.updatedAt) return { ok: true, kept: 'server' };
+    const values = { childId: k.id, gameId, data: b.data, updatedAt: new Date(b.updatedAt) };
+    await ctx.db
+      .insert(learnMemory)
+      .values(values)
+      .onConflictDoUpdate({ target: [learnMemory.childId, learnMemory.gameId], set: values });
+    return { ok: true, kept: 'device' };
+  });
   app.get('/kids/me/learning', async (req) => {
     const k = requireKid(req);
     const [c] = await ctx.db
