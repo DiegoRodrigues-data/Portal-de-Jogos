@@ -3,8 +3,8 @@
 import type { KidDto, KidLoginResponse } from '@portal/shared';
 import { create } from 'zustand';
 
-const KEY = 'lumi:kid';
-const GUEST_KEY = 'lumi:visitante';
+const KEY = 'guara:kid';
+const GUEST_KEY = 'guara:visitante';
 
 type Stored = { token: string; kid: KidDto } | null;
 

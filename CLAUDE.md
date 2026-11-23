@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-**Lumi** (pacotes `@portal/*`) é um portal de jogos para crianças de 4 a 10 anos, no computador e no celular, com
+**GuaráGames** (pacotes `@portal/*`; nome em homenagem ao lobo-guará) é um portal de jogos para crianças de 4 a 10 anos, no computador e no celular, com
 telemetria de habilidades e painéis para escolas e famílias. Código, comentários, mensagens e documentação em
 português. Segue os padrões do projeto `../Xadrez`; os jogos vieram de `../Char/Mini_Jogos`.
 
@@ -56,8 +56,8 @@ pnpm --filter @portal/api exec vitest run -t "telemetria"   # um teste da API
 - `buildApp` monta o `Ctx` (config, db, `MemoryStore`, `Clock`). Módulos em `src/modules/*`; rotas validam
   (`lib/validate.ts`) e chamam serviços. Permissões em `modules/access.ts` (admin > gestor > educador; responsável só
   as crianças de `guardian_links`).
-- Tokens: adulto = JWT 15 min + cookie `lumi_rt` rotativo com detecção de reuso (modelo do Xadrez); mutações com
-  cookie exigem `x-lumi-csrf: 1`. Criança = JWT 60 dias (`typ: 'kid'`) guardado no aparelho, invalidado ao subir
+- Tokens: adulto = JWT 15 min + cookie `guara_rt` rotativo com detecção de reuso (modelo do Xadrez); mutações com
+  cookie exigem `x-guara-csrf: 1`. Criança = JWT 60 dias (`typ: 'kid'`) guardado no aparelho, invalidado ao subir
   `children.token_version` ("desconectar dos aparelhos").
 - Telemetria (`modules/telemetry`): lote de até 50 partidas, id gerado no aparelho (`onConflictDoNothing`), descarta
   jogo desconhecido e datas absurdas; visitante manda só a idade. `getDeciles` (cache 10 min) calcula os percentis por
@@ -77,7 +77,7 @@ pnpm --filter @portal/api exec vitest run -t "telemetria"   # um teste da API
 - `infra/nginx.conf`: `index.html` (inclusive o fallback) com `Cache-Control: no-cache`; `/assets/` com
   `public, max-age=31536000, immutable`; proxy de `/api` (prefixo removido, `proxy_cookie_path /auth /api/auth`).
   Mexeu? Confira com `curl -I`.
-- Dokploy **Compose** com `docker-compose.prod.yml` (web nginx, api, postgres, backup). Aliases de rede `lumi-api` e
-  `lumi-db` (outros projetos rodam na mesma VPS). `SEED_DEMO` fica desligado em produção.
+- Dokploy **Compose** com `docker-compose.prod.yml` (web nginx, api, postgres, backup). Aliases de rede `guara-api` e
+  `guara-db` (outros projetos rodam na mesma VPS). `SEED_DEMO` fica desligado em produção.
 - Depois do push com autodeploy, só diga que publicou depois de conferir: hash do bundle no HTML do domínio = build
   local, `/api/health` respondendo e cabeçalhos de cache certos.

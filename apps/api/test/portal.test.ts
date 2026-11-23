@@ -141,7 +141,7 @@ describe('painel da escola', () => {
   });
 
   it('admin da plataforma vê o resumo geral', async () => {
-    const login = await t.call('POST', '/auth/login', { body: { email: 'admin@lumi.local', password: 'admin12345' } });
+    const login = await t.call('POST', '/auth/login', { body: { email: 'admin@guaragames.local', password: 'admin12345' } });
     const r = await t.call('GET', '/admin/overview', { token: login.body.accessToken });
     expect(r.status).toBe(200);
     expect(r.body.totals.orgs).toBeGreaterThan(0);

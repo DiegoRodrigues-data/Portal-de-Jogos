@@ -13,6 +13,6 @@ const deps = Object.fromEntries(
 const out = process.argv[2] ?? 'dist/package.json';
 writeFileSync(
   out,
-  JSON.stringify({ name: 'lumi-api-runtime', private: true, type: 'module', dependencies: deps }, null, 2),
+  JSON.stringify({ name: 'guaragames-api-runtime', private: true, type: 'module', dependencies: deps }, null, 2),
 );
 console.log(`runtime package.json → ${out}`, deps);

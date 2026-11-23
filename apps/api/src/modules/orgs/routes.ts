@@ -145,7 +145,7 @@ export function orgRoutes(app: FastifyInstance, ctx: Ctx) {
     const u = requireAuth(req);
     const { child } = await assertViewChild(ctx, u, (req.params as { id: string }).id);
     const list = await ctx.db.select().from(sessions).where(eq(sessions.childId, child.id));
-    reply.header('content-disposition', `attachment; filename="lumi-${child.id}.json"`);
+    reply.header('content-disposition', `attachment; filename="guaragames-${child.id}.json"`);
     return {
       child: { id: child.id, name: child.name, birthMonth: child.birthMonth, avatar: child.avatar, createdAt: child.createdAt },
       sessions: list.map(({ childId: _c, orgId: _o, ...s }) => s),

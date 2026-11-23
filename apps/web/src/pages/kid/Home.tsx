@@ -10,11 +10,11 @@ export function Home() {
   const { current, signOut } = useKid();
   const me = useSession((s) => s.me);
   const navigate = useNavigate();
-  const hello = current ? `Oi, ${current.kid.name}! Vamos brincar?` : 'Oi! Eu sou a Lumi. Vamos brincar e aprender?';
+  const hello = current ? `Oi, ${current.kid.name}! Vamos brincar?` : 'Oi! Eu sou a Lumi. Bem-vindo ao GuaráGames! Vamos brincar e aprender?';
   return (
     <div className="kid-bg flex min-h-dvh flex-col">
       <header className="flex items-center justify-between px-5 pt-4">
-        <div className="font-display text-2xl font-extrabold text-violet">Lumi</div>
+        <div className="font-display text-2xl font-extrabold text-violet">GuaráGames</div>
         <Link to={me ? '/painel' : '/entrar'} className="btn-ghost !py-1.5 text-xs">
           {me ? 'Painel' : 'Sou adulto'}
         </Link>

@@ -4,6 +4,7 @@
 
 | Tema | Escolha | Motivo |
 | --- | --- | --- |
+| Nome | **GuaráGames**, em homenagem ao lobo-guará; o mascote dos jogos continua sendo a Lumi | Pedido do usuário |
 | Base do projeto | Mesmos padrões do Xadrez: monorepo pnpm + Turbo, Fastify + Drizzle, PGlite em dev, React + Tailwind 4, Dokploy | Pedido do usuário; reaproveita o que já foi provado em produção |
 | Jogos | Os 23 do `Char/Mini_Jogos`, com os motores intactos e uma camada de compatibilidade (`core/`, `shared/ui.tsx`) | Mantém os 500+ testes de jogabilidade e as regras afinadas; a adaptação mexe no mínimo (entrada, escala, telemetria) |
 | Personagem dos jogos | Mascote próprio **Lumi** (SVG) na mesma caixa e proporção da personagem original | Vários jogos usam a personagem como parede, alvo ou chão; trocar por um mascote evita reescrever as mecânicas |

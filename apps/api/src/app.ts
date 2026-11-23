@@ -46,7 +46,7 @@ export async function buildApp(opts: BuildOptions): Promise<{ app: FastifyInstan
     origin: config.WEB_ORIGIN.split(',').map((s) => s.trim()),
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['content-type', 'authorization', 'x-lumi-csrf', 'x-request-id'],
+    allowedHeaders: ['content-type', 'authorization', 'x-guara-csrf', 'x-request-id'],
   });
   await app.register(cookie);
   await app.register(compress, { global: true, threshold: 2048, encodings: ['gzip', 'deflate'] });

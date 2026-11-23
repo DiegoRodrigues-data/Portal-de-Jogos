@@ -5,7 +5,7 @@ import { requireAuth } from '../../lib/auth';
 import { parse } from '../../lib/validate';
 import * as svc from './service';
 
-export const REFRESH_COOKIE = 'lumi_rt';
+export const REFRESH_COOKIE = 'guara_rt';
 
 export function setRefreshCookie(ctx: Ctx, reply: FastifyReply, token: string) {
   reply.setCookie(REFRESH_COOKIE, token, {
@@ -19,7 +19,7 @@ export function setRefreshCookie(ctx: Ctx, reply: FastifyReply, token: string) {
 
 /** Rotas que usam o cookie exigem um cabeçalho customizado (bloqueia CSRF simples entre sites). */
 export const csrf = (req: FastifyRequest) => {
-  if (req.headers['x-lumi-csrf'] !== '1') throw new AppError('FORBIDDEN', 'Cabeçalho CSRF ausente.');
+  if (req.headers['x-guara-csrf'] !== '1') throw new AppError('FORBIDDEN', 'Cabeçalho CSRF ausente.');
 };
 
 export function authRoutes(app: FastifyInstance, ctx: Ctx) {

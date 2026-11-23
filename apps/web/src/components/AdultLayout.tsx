@@ -11,7 +11,7 @@ export function useOrgId(): string | null {
   const me = useSession((s) => s.me);
   const [params] = useSearchParams();
   const fromUrl = params.get('org');
-  const stored = localStorage.getItem('lumi:org');
+  const stored = localStorage.getItem('guara:org');
   const ids = me?.memberships.map((m) => m.orgId) ?? [];
   return (fromUrl && ids.includes(fromUrl) ? fromUrl : stored && ids.includes(stored) ? stored : ids[0]) ?? (fromUrl || null);
 }
@@ -22,7 +22,7 @@ export function AdultLayout() {
   const navigate = useNavigate();
   const orgId = useOrgId();
   useEffect(() => {
-    if (orgId) localStorage.setItem('lumi:org', orgId);
+    if (orgId) localStorage.setItem('guara:org', orgId);
   }, [orgId]);
   if (!ready) return <Spinner />;
   if (!me) return <Navigate to={`/entrar?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
@@ -35,7 +35,7 @@ export function AdultLayout() {
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
           <Link to="/" className="flex items-center gap-2">
             <Lumi size={38} />
-            <span className="font-display text-xl font-extrabold text-violet">Lumi</span>
+            <span className="font-display text-xl font-extrabold text-violet">GuaráGames</span>
             <span className="hidden text-xs font-extrabold tracking-wider text-muted uppercase sm:inline">painel</span>
           </Link>
           {me.memberships.length > 1 && (

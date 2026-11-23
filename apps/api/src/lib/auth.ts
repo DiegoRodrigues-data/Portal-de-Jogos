@@ -23,7 +23,7 @@ declare module 'fastify' {
 }
 
 const enc = (s: string) => new TextEncoder().encode(s);
-const ISSUER = 'lumi';
+const ISSUER = 'guaragames';
 
 export async function signAccessToken(secret: string, user: AuthUser, now: number): Promise<string> {
   return new SignJWT({ roles: user.roles, typ: 'adult' })

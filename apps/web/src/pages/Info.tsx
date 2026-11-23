@@ -10,7 +10,7 @@ function Page({ title, children }: { title: string; children: ReactNode }) {
       <article className="card mx-auto max-w-3xl">
         <Link to="/" className="mb-4 flex items-center gap-2">
           <Lumi size={44} />
-          <span className="font-display text-xl font-extrabold text-violet">Lumi</span>
+          <span className="font-display text-xl font-extrabold text-violet">GuaráGames</span>
         </Link>
         <h1 className="mb-4 font-display text-3xl font-extrabold">{title}</h1>
         <div className="flex flex-col gap-3 text-[15px] leading-relaxed font-semibold text-ink-2 [&_h2]:mt-3 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-extrabold [&_h2]:text-ink [&_li]:ml-5 [&_li]:list-disc">
@@ -24,7 +24,7 @@ function Page({ title, children }: { title: string; children: ReactNode }) {
 export function Privacy() {
   return (
     <Page title="Privacidade">
-      <p>O Lumi foi feito para crianças. Por isso coletamos o mínimo e só para mostrar a escolas e famílias como cada criança está indo.</p>
+      <p>O GuaráGames foi feito para crianças. Por isso coletamos o mínimo e só para mostrar a escolas e famílias como cada criança está indo.</p>
       <h2>O que guardamos da criança</h2>
       <ul>
         <li>Primeiro nome ou apelido, mês e ano de nascimento (para a idade) e um avatar de bichinho. Nada de sobrenome, foto, documento, e-mail ou localização.</li>
@@ -49,7 +49,7 @@ export function Privacy() {
 
 export function About() {
   return (
-    <Page title="Sobre o Lumi">
+    <Page title="Sobre o GuaráGames">
       <p>
         Portal de jogos para crianças de 4 a 10 anos que funciona no computador, no tablet e no celular. São {GAMES.length} jogos casuais, educativos e de
         aprendizagem, e cada partida vira telemetria: o painel mostra a escolas e famílias os pontos fortes de cada criança e o que vale praticar.

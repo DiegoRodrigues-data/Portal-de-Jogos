@@ -35,7 +35,7 @@ export function Games() {
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           <button onClick={() => navigate('/')} className="flex items-center gap-2" aria-label="Início">
             <Lumi size={44} />
-            <span className="font-display text-2xl font-extrabold text-violet">Lumi</span>
+            <span className="font-display text-2xl font-extrabold text-violet">GuaráGames</span>
           </button>
           <div className="ml-auto flex items-center gap-2">
             {kid.current ? (

@@ -11,7 +11,7 @@ import { useKid } from '../../lib/kid';
 export function ClassLogin() {
   const navigate = useNavigate();
   const signIn = useKid((s) => s.signIn);
-  const [code, setCode] = useState(() => localStorage.getItem('lumi:turma') ?? '');
+  const [code, setCode] = useState(() => localStorage.getItem('guara:turma') ?? '');
   const [roster, setRoster] = useState<RosterDto | null>(null);
   const [chosen, setChosen] = useState<RosterDto['children'][number] | null>(null);
   const [pin, setPin] = useState<number[]>([]);
@@ -23,7 +23,7 @@ export function ClassLogin() {
     setError(null);
     try {
       const r = await api<RosterDto>(`/kids/groups/${encodeURIComponent(c.trim().toUpperCase())}`, { token: null });
-      localStorage.setItem('lumi:turma', c.trim().toUpperCase());
+      localStorage.setItem('guara:turma', c.trim().toUpperCase());
       setRoster(r);
     } catch (e) {
       setError(e);

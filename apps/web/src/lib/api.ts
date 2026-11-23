@@ -35,7 +35,7 @@ export async function refreshSession(): Promise<AuthResponse | null> {
       const res = await fetch(`${API_BASE}/auth/refresh`, {
         method: 'POST',
         credentials: 'include',
-        headers: { 'x-lumi-csrf': '1' },
+        headers: { 'x-guara-csrf': '1' },
       });
       if (!res.ok) {
         accessToken = null;
@@ -68,7 +68,7 @@ export async function api<T>(
       headers: {
         ...(init.body !== undefined ? { 'content-type': 'application/json' } : {}),
         ...(bearer ? { authorization: `Bearer ${bearer}` } : {}),
-        'x-lumi-csrf': '1',
+        'x-guara-csrf': '1',
       },
       ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
     });

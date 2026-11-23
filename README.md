@@ -1,4 +1,6 @@
-# Lumi · Portal de Jogos
+# GuaráGames · Portal de Jogos
+
+O nome homenageia o **lobo-guará**, o maior canídeo da América do Sul e símbolo do Cerrado.
 
 Portal de jogos para crianças de **4 a 10 anos**, no computador, tablet ou celular. Os jogos (casuais, educativos e
 de aprendizagem) são organizados por **idade** e por **habilidade** — coordenação motora, agilidade, atenção,
@@ -27,9 +29,9 @@ partidas simuladas dos últimos 60 dias:
 | Quem | E-mail | Senha |
 | --- | --- | --- |
 | Gestora da escola | `gestor@gestor.com` | `gestor123456` |
-| Educadora | `educadora@lumi.local` | `lumi12345` |
-| Responsável (família + 2 crianças da escola) | `familia@lumi.local` | `lumi12345` |
-| Administração da plataforma | `admin@lumi.local` | `admin12345` (variáveis `ADMIN_EMAIL`/`ADMIN_PASSWORD`) |
+| Educadora | `educadora@guaragames.local` | `guara12345` |
+| Responsável (família + 2 crianças da escola) | `familia@guaragames.local` | `guara12345` |
+| Administração da plataforma | `admin@guaragames.local` | `admin12345` (variáveis `ADMIN_EMAIL`/`ADMIN_PASSWORD`) |
 
 Para entrar como criança: em `/`, "Entrar na minha turma", e o código da turma que aparece em Painel → Turmas e
 crianças. Ou "Jogar agora" como visitante (só a idade).
@@ -92,4 +94,4 @@ curl -sI https://SEU_DOMINIO/assets/<arquivo>.js | grep -i cache-control   # pub
 ```
 
 Backups diários do Postgres no volume `backups` (14 dias); para restaurar, pare a `api` e rode
-`infra/backup/restore.sh /backups/lumi-<data>.sql.gz` no container `backup`.
+`infra/backup/restore.sh /backups/guara-<data>.sql.gz` no container `backup`.

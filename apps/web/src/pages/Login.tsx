@@ -21,7 +21,7 @@ function AuthShell({ children, title }: { children: React.ReactNode; title: stri
       <div className="card w-full max-w-lg">
         <Link to="/" className="mb-4 flex items-center gap-2">
           <Lumi size={48} />
-          <span className="font-display text-2xl font-extrabold text-violet">Lumi</span>
+          <span className="font-display text-2xl font-extrabold text-violet">GuaráGames</span>
         </Link>
         <h1 className="mb-4 font-display text-2xl font-extrabold">{title}</h1>
         {children}
@@ -76,7 +76,7 @@ export function Login() {
         </p>
         {import.meta.env.DEV && (
           <p className="rounded-xl bg-soft p-2 text-center text-xs text-ink-2">
-            Demonstração: gestora <b>gestor@gestor.com</b> / <b>gestor123456</b> · educadora <b>educadora@lumi.local</b> ou responsável <b>familia@lumi.local</b> / <b>lumi12345</b>
+            Demonstração: gestora <b>gestor@gestor.com</b> / <b>gestor123456</b> · educadora <b>educadora@guaragames.local</b> ou responsável <b>familia@guaragames.local</b> / <b>guara12345</b>
           </p>
         )}
       </form>

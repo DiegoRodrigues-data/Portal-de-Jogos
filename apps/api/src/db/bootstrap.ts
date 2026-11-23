@@ -32,10 +32,10 @@ export async function ensureAdmin(db: Db, cfg: Config) {
 }
 
 /** Senha das contas de educadora e responsável da demonstração. */
-export const DEMO_PASSWORD = 'lumi12345';
+export const DEMO_PASSWORD = 'guara12345';
 /** Conta da gestora da demonstração (login pedido pelo dono do projeto). */
 export const DEMO_GESTOR = { email: 'gestor@gestor.com', password: 'gestor123456' };
-export const DEMO = { gestor: DEMO_GESTOR.email, educadora: 'educadora@lumi.local', familia: 'familia@lumi.local' };
+export const DEMO = { gestor: DEMO_GESTOR.email, educadora: 'educadora@guaragames.local', familia: 'familia@guaragames.local' };
 
 function mulberry32(seed: number) {
   let a = seed >>> 0;
@@ -137,7 +137,7 @@ export async function seedDemo(ctx: Ctx, log: (m: string) => void) {
   const [educ] = await ctx.db.insert(users).values({ email: DEMO.educadora, name: 'Paula (educadora)', passwordHash: hash }).returning();
   const [fam] = await ctx.db.insert(users).values({ email: DEMO.familia, name: 'Carlos (responsável)', passwordHash: hash }).returning();
 
-  const [school] = await ctx.db.insert(orgs).values({ name: 'Escola Lumi (demonstração)', kind: 'school' }).returning();
+  const [school] = await ctx.db.insert(orgs).values({ name: 'Escola Guará (demonstração)', kind: 'school' }).returning();
   await ctx.db.insert(memberships).values([
     { userId: gestor!.id, orgId: school!.id, role: 'gestor' },
     { userId: educ!.id, orgId: school!.id, role: 'educador' },

@@ -16,7 +16,7 @@ export async function setupApp() {
     const res = await app.inject({
       method: method as 'GET',
       url,
-      headers: { 'x-lumi-csrf': '1', ...(opts.token ? { authorization: `Bearer ${opts.token}` } : {}) },
+      headers: { 'x-guara-csrf': '1', ...(opts.token ? { authorization: `Bearer ${opts.token}` } : {}) },
       ...(opts.body !== undefined ? { payload: opts.body as object } : {}),
     });
     return { status: res.statusCode, body: (res.body ? JSON.parse(res.body) : null) as T, res };

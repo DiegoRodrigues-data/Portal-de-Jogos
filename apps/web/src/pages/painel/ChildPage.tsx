@@ -35,7 +35,7 @@ export function ChildPage() {
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = `lumi-${c.name}.json`;
+    a.download = `guaragames-${c.name}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };

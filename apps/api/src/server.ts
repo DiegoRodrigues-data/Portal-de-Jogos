@@ -14,7 +14,7 @@ const { app, ctx } = await buildApp({ config, dbHandle, clock });
 if (config.SEED_DEMO) await seedDemo(ctx, (m) => app.log.info(m));
 
 await app.listen({ port: config.PORT, host: config.HOST });
-app.log.info(`API Lumi em http://${config.HOST}:${config.PORT} (db=${dbHandle.kind})`);
+app.log.info(`API GuaráGames em http://${config.HOST}:${config.PORT} (db=${dbHandle.kind})`);
 
 let closing = false;
 async function shutdown(signal: string) {

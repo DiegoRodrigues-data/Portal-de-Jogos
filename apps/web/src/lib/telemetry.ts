@@ -5,7 +5,7 @@ import type { SessionInput } from '@portal/shared';
 import { api } from './api';
 import { useKid } from './kid';
 
-const QUEUE = 'lumi:fila';
+const QUEUE = 'guara:fila';
 const MAX = 300;
 
 type Item = { s: SessionInput; kidToken: string | null; guestAge: number | null };
@@ -27,7 +27,7 @@ function write(items: Item[]) {
 }
 
 /** Últimas partidas neste aparelho (para "jogue de novo" e recordes da criança). */
-const HISTORY = 'lumi:historico';
+const HISTORY = 'guara:historico';
 export function recentGames(): { gameId: string; at: string; score: number }[] {
   try {
     return JSON.parse(localStorage.getItem(HISTORY) ?? '[]');

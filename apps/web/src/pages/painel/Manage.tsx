@@ -179,7 +179,7 @@ export function Manage() {
 
       <Section
         title={school ? 'Turmas' : 'Código para as crianças entrarem'}
-        aside={<span className="text-xs font-bold text-muted">a criança abre o Lumi, toca em “Entrar na minha turma” e digita o código</span>}
+        aside={<span className="text-xs font-bold text-muted">a criança abre o GuaráGames, toca em “Entrar na minha turma” e digita o código</span>}
       >
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {gs.map((g) => (

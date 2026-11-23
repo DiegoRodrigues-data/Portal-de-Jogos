@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* Lumi: área das crianças (cores fortes, botões grandes) e painel dos adultos (claro e sóbrio). */
+/* GuaráGames: área das crianças (cores fortes, botões grandes) e painel dos adultos (claro e sóbrio). */
 @theme {
   --color-cream: #fff9ef;
   --color-paper: #ffffff;

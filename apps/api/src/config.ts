@@ -14,7 +14,7 @@ const schema = z.object({
   PUBLIC_WEB_URL: z.string().default('http://localhost:5173'),
   COOKIE_SECURE: bool.default(false),
   /** Conta de administração da plataforma (senha fica só na variável). */
-  ADMIN_EMAIL: z.string().trim().toLowerCase().email().default('admin@lumi.local'),
+  ADMIN_EMAIL: z.string().trim().toLowerCase().email().default('admin@guaragames.local'),
   ADMIN_PASSWORD: z.string().min(8).default('admin12345'),
   /** Novos cadastros de escolas/famílias pelo site (desligue para só a administração criar). */
   SIGNUP_OPEN: bool.default(true),

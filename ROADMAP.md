@@ -1,4 +1,4 @@
-# ROADMAP — Lumi · Portal de Jogos
+# ROADMAP — GuaráGames · Portal de Jogos
 
 Acompanhamento da implementação completa e funcional do projeto.
 Marque cada item conforme for concluído: `[ ]` → `[x]`.

@@ -21,7 +21,7 @@ services:
     stop_grace_period: 20s
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgres://lumi:${POSTGRES_PASSWORD}@lumi-db:5432/lumi
+      DATABASE_URL: postgres://guara:${POSTGRES_PASSWORD}@guara-db:5432/guara
       JWT_SECRET: ${JWT_SECRET}
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
@@ -39,21 +39,21 @@ services:
     # Nome exclusivo na rede: outros projetos no mesmo Dokploy também têm um serviço "api".
     networks:
       default:
-        aliases: [lumi-api]
+        aliases: [guara-api]
 
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: lumi
+      POSTGRES_USER: guara
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: lumi
+      POSTGRES_DB: guara
     volumes: [pgdata:/var/lib/postgresql/data]
     networks:
       default:
-        aliases: [lumi-db]
+        aliases: [guara-db]
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U lumi -d lumi']
+      test: ['CMD-SHELL', 'pg_isready -U guara -d guara']
       interval: 5s
       retries: 20
 
@@ -62,10 +62,10 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      PGHOST: lumi-db
-      PGUSER: lumi
+      PGHOST: guara-db
+      PGUSER: guara
       PGPASSWORD: ${POSTGRES_PASSWORD}
-      PGDATABASE: lumi
+      PGDATABASE: guara
       RETENTION_DAYS: 14
     volumes:
       - backups:/backups
