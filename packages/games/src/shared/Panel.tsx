@@ -1,7 +1,9 @@
 // Painel dos minijogos (início, pausa, fim de jogo): no lado da tela oposto ao mascote,
-// para não ficar atrás dele. Visual infantil, botões grandes e um alto-falante que lê o
-// texto do painel em voz alta (para quem ainda não lê). Fica do mesmo tamanho na tela
-// qualquer que seja a escala do jogo (o GameHost reduz a área em celulares).
+// para não ficar atrás dele. Visual do GuaráGames (o mesmo do Peão Brabo: cartão noturno,
+// destaque dourado, ícones lucide), botões grandes e um alto-falante que lê o texto do
+// painel em voz alta (para quem ainda não lê). Fica do mesmo tamanho na tela qualquer
+// que seja a escala do jogo (o GameHost reduz a área em celulares).
+import { LogOut, Play, Volume2, VolumeX } from 'lucide-react';
 import { createContext, ReactNode, useContext, useRef, useSyncExternalStore } from 'react';
 
 import { isTouch } from '../core/device';
@@ -12,8 +14,10 @@ import { COMMON, stripKeys } from './text';
 import { Pressable, StyleSheet, Text, View } from './ui';
 
 const PANEL_WIDTH = 360;
-const INK = '#2a1f4a';
-const ACCENT = '#6c4cf5';
+const INK = '#eef2ff';
+const ACCENT = '#ffcc00';
+const MUTED = '#aab4dc';
+const DISPLAY = "'Russo One', system-ui, sans-serif";
 
 /** Onde o mascote está: com ele no meio da tela, o painel precisa do tamanho dele para não ficar atrás. */
 export const HerBoxContext = createContext<Box | null>(null);
@@ -75,11 +79,13 @@ export function Panel({ width, herX, children }: { width: number; herX: number; 
           display: 'flex',
           flexDirection: 'column',
           gap: 10,
-          borderRadius: 28,
-          background: 'linear-gradient(180deg, #fffdf6 0%, #fff3d6 100%)',
-          border: '4px solid #ffffff',
-          boxShadow: '0 10px 0 0 rgba(108, 76, 245, 0.35), 0 24px 40px -12px rgba(20, 10, 60, 0.55)',
-          fontFamily: "'Nunito', 'Baloo 2', system-ui, sans-serif",
+          borderRadius: 20,
+          background: 'rgba(18, 26, 58, 0.94)',
+          border: '1px solid #2c3a78',
+          boxShadow: '0 10px 30px -12px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06)',
+          backdropFilter: 'blur(6px)',
+          color: INK,
+          fontFamily: "'Inter', system-ui, sans-serif",
         }}
       >
         <button
@@ -88,9 +94,9 @@ export function Panel({ width, herX, children }: { width: number; herX: number; 
           title="Ouvir"
           onMouseDown={(e) => e.preventDefault()}
           onClick={read}
-          style={{ position: 'absolute', top: 10, right: 10, width: 44, height: 44, borderRadius: 22, border: 'none', background: '#ffe066', fontSize: 22, cursor: 'pointer', boxShadow: '0 3px 0 0 #e0b400' }}
+          style={{ position: 'absolute', top: 12, right: 12, width: 40, height: 40, borderRadius: 20, border: 'none', background: ACCENT, color: '#0b1026', display: 'grid', placeItems: 'center', cursor: 'pointer', boxShadow: '0 3px 0 0 #b38f00' }}
         >
-          🔊
+          <Volume2 size={20} strokeWidth={2.5} />
         </button>
         <div ref={box} style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingRight: 34 }}>
           {children}
@@ -110,7 +116,8 @@ export function PanelButtons({ primary, onPrimary, onExit, more = [] }: { primar
   return (
     <View style={panel.buttons}>
       <Pressable style={[panel.button, panel.primary]} onPress={onPrimary}>
-        <Text style={panel.primaryText}>▶ {label(primary)}</Text>
+        <Play size={18} fill="currentColor" style={{ marginRight: 6, color: '#0b1026' }} />
+        <Text style={panel.primaryText}>{label(primary)}</Text>
       </Pressable>
       {more.map((a) => (
         <Pressable key={a.label} style={panel.button} onPress={a.onPress}>
@@ -118,10 +125,11 @@ export function PanelButtons({ primary, onPrimary, onExit, more = [] }: { primar
         </Pressable>
       ))}
       <Pressable style={panel.button} onPress={toggleMuted} label={muted ? t.soundOff : t.soundOn}>
-        <Text style={panel.buttonText}>{muted ? '🔇' : '🔈'}</Text>
+        {muted ? <VolumeX size={18} color={INK} /> : <Volume2 size={18} color={INK} />}
       </Pressable>
       <Pressable style={panel.button} onPress={onExit} label={t.exit}>
-        <Text style={panel.buttonText}>✖ {t.exit}</Text>
+        <LogOut size={16} color={MUTED} style={{ marginRight: 6 }} />
+        <Text style={panel.buttonText}>{t.exit}</Text>
       </Pressable>
     </View>
   );
@@ -132,7 +140,7 @@ export function Keys({ lines }: { lines: string[] }) {
   const t = COMMON[useLang()];
   if (isTouch()) {
     return (
-      <div data-keys="" style={{ color: 'rgba(42, 31, 74, 0.7)', fontSize: 14 }}>
+      <div data-keys="" style={{ color: MUTED, fontSize: 14 }}>
         {t.touchHint}
       </div>
     );
@@ -140,7 +148,7 @@ export function Keys({ lines }: { lines: string[] }) {
   return (
     <div data-keys="" style={{ display: 'flex', flexDirection: 'column', gap: 3, padding: '4px 0' }}>
       {[...lines, t.keys.sound].map((line) => (
-        <div key={line} style={{ color: 'rgba(42, 31, 74, 0.75)', fontSize: 13, fontFamily: 'ui-monospace, Menlo, Consolas, monospace' }}>
+        <div key={line} style={{ color: MUTED, fontSize: 12.5, fontFamily: "'JetBrains Mono', ui-monospace, Menlo, monospace" }}>
           {line}
         </div>
       ))}
@@ -149,24 +157,24 @@ export function Keys({ lines }: { lines: string[] }) {
 }
 
 export const panel = StyleSheet.create({
-  title: { color: ACCENT, fontSize: 28, fontWeight: 800, lineHeight: 32 },
-  mode: { color: '#e8590c', fontSize: 16, fontWeight: 700 },
-  score: { color: INK, fontSize: 26, fontWeight: 800 },
-  body: { color: INK, fontSize: 17, lineHeight: 23 },
-  hint: { color: 'rgba(42, 31, 74, 0.65)', fontSize: 14 },
+  title: { color: ACCENT, fontSize: 26, fontWeight: 400, lineHeight: 30, fontFamily: DISPLAY, letterSpacing: 0.5 },
+  mode: { color: '#4cc9f0', fontSize: 15, fontWeight: 700 },
+  score: { color: INK, fontSize: 26, fontFamily: DISPLAY },
+  body: { color: INK, fontSize: 16, lineHeight: 23 },
+  hint: { color: MUTED, fontSize: 14 },
   keys: { gap: 3, paddingVertical: 4 },
-  key: { color: 'rgba(42, 31, 74, 0.75)', fontSize: 13 },
+  key: { color: MUTED, fontSize: 13 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 8 },
   button: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 16,
-    borderWidth: 0,
-    backgroundColor: '#ece6ff',
-    boxShadow: '0 4px 0 0 #c9bdf5',
-    minHeight: 48,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#2c3a78',
+    backgroundColor: 'rgba(27, 37, 80, 0.8)',
+    minHeight: 46,
   },
-  primary: { backgroundColor: '#2ec27e', boxShadow: '0 5px 0 0 #1f8f5c', paddingHorizontal: 22 },
-  primaryText: { color: '#ffffff', fontWeight: 800, fontSize: 20 },
-  buttonText: { color: INK, fontSize: 16, fontWeight: 700 },
+  primary: { backgroundColor: ACCENT, borderColor: ACCENT, boxShadow: '0 5px 0 0 #b38f00', paddingHorizontal: 20 },
+  primaryText: { color: '#0b1026', fontWeight: 800, fontSize: 18 },
+  buttonText: { color: INK, fontSize: 15, fontWeight: 700 },
 });

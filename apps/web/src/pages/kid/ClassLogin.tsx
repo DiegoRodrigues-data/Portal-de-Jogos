@@ -3,7 +3,7 @@ import { PIN_FIGURES, type KidLoginResponse, type RosterDto } from '@portal/shar
 import clsx from 'clsx';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Lumi } from '../../components/Lumi';
+import { Guara } from '../../components/Guara';
 import { ErrorBox, SpeakButton } from '../../components/ui';
 import { api } from '../../lib/api';
 import { useKid } from '../../lib/kid';
@@ -49,14 +49,14 @@ export function ClassLogin() {
 
   const title = !roster ? 'Qual é o código da sua turma?' : !chosen ? 'Quem é você?' : 'Toque nas suas duas figuras';
   return (
-    <div className="kid-bg flex min-h-dvh flex-col items-center gap-5 p-5 pt-16 text-center">
+    <div className="flex min-h-dvh flex-col items-center gap-5 p-5 pt-16 text-center">
       <button
         onClick={() => (chosen ? (setChosen(null), setPin([])) : roster ? setRoster(null) : navigate('/'))}
         className="btn-ghost absolute top-4 left-4 !py-1.5 text-xs"
       >
         ← Voltar
       </button>
-      <Lumi size={100} expression={chosen ? 'wink' : 'joy'} />
+      <Guara size={100} expression={chosen ? 'wink' : 'joy'} />
       <div className="flex items-center gap-3">
         <h1 className="font-display text-3xl font-extrabold text-ink sm:text-4xl">{title}</h1>
         <SpeakButton text={title} />
@@ -95,7 +95,7 @@ export function ClassLogin() {
               key={c.id}
               disabled={busy}
               onClick={() => (c.hasPin || roster.group.pinRequired ? setChosen(c) : void login(c.id))}
-              className="flex flex-col items-center gap-1 rounded-3xl border-4 border-white bg-paper p-3 shadow-[0_5px_0_0_rgb(42_31_74/0.12)] active:translate-y-1 active:shadow-none"
+              className="flex flex-col items-center gap-1 rounded-3xl border-4 border-line bg-night-2 p-3 shadow-[0_5px_0_0_rgb(0_0_0/0.35)] active:translate-y-1 active:shadow-none"
             >
               <span className="text-5xl" aria-hidden>
                 {c.avatar}
@@ -109,12 +109,12 @@ export function ClassLogin() {
 
       {chosen && (
         <div className="flex flex-col items-center gap-4">
-          <div className="flex items-center gap-3 rounded-full bg-paper px-4 py-2 font-display text-2xl font-extrabold">
+          <div className="flex items-center gap-3 rounded-full bg-night-2 px-4 py-2 font-display text-2xl font-extrabold">
             <span aria-hidden>{chosen.avatar}</span> {chosen.name}
           </div>
           <div className="flex gap-3" aria-live="polite">
             {[0, 1].map((i) => (
-              <div key={i} className={clsx('grid h-16 w-16 place-items-center rounded-2xl border-4 text-4xl', pin[i] !== undefined ? 'border-violet bg-paper' : 'border-dashed border-line bg-soft')}>
+              <div key={i} className={clsx('grid h-16 w-16 place-items-center rounded-2xl border-4 text-4xl', pin[i] !== undefined ? 'border-gold bg-night-2' : 'border-dashed border-line bg-night-3')}>
                 {pin[i] !== undefined ? PIN_FIGURES[pin[i]!] : ''}
               </div>
             ))}
@@ -129,7 +129,7 @@ export function ClassLogin() {
                   setPin(next);
                   if (next.length === 2) void login(chosen.id, next);
                 }}
-                className="grid h-20 w-20 place-items-center rounded-3xl border-4 border-white bg-paper text-5xl shadow-[0_5px_0_0_rgb(42_31_74/0.12)] active:translate-y-1 active:shadow-none"
+                className="grid h-20 w-20 place-items-center rounded-3xl border-4 border-line bg-night-2 text-5xl shadow-[0_5px_0_0_rgb(0_0_0/0.35)] active:translate-y-1 active:shadow-none"
               >
                 {f}
               </button>

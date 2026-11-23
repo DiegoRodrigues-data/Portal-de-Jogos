@@ -1,4 +1,4 @@
-// O mascote do portal (Lumi) faz o papel da personagem dos jogos originais: fica num
+// O mascote do portal (o Guará, um lobo-guará) faz o papel da personagem dos jogos originais: fica num
 // canto da tela, faz parte da cena (parede, alvo, chão) e reage com gestos e caretas.
 
 /** Gestos que os jogos pedem com `onGesture`. */

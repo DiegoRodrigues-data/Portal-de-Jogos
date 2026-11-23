@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { ErrorBox, PageHeader, Section } from '../../components/ui';
 import { post, put } from '../../lib/api';
 import { useSession } from '../../lib/session';
+import { UserRound } from 'lucide-react';
 
 export function Account() {
   const me = useSession((s) => s.me)!;
@@ -22,8 +23,8 @@ export function Account() {
   };
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-5">
-      <PageHeader icon="👤" title={me.name} sub={me.email} />
-      {msg && <div className="rounded-2xl bg-go/10 p-3 font-bold text-go-2">{msg}</div>}
+      <PageHeader icon={<UserRound size={28} />} title={me.name} sub={me.email} />
+      {msg && <div className="rounded-2xl bg-go/10 p-3 font-bold text-go">{msg}</div>}
       {error != null && <ErrorBox error={error} />}
       <Section title="Acompanhar uma criança">
         <p className="mb-3 text-sm font-semibold text-muted">A escola entrega um código de 8 letras para cada criança. Com ele, você vê o relatório dela aqui.</p>

@@ -9,4 +9,4 @@ export const AVATARS = ['🦊', '🐼', '🐸', '🦁', '🐯', '🐨', '🐵', 
  */
 export const PIN_FIGURES = ['🍎', '⭐', '🚗', '🌈', '🐟', '🎈', '🌻', '⚽', '🍦'];
 
-export const MASCOT_NAME = 'Lumi';
+export const MASCOT_NAME = 'Guará';

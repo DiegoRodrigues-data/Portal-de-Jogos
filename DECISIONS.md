@@ -4,10 +4,11 @@
 
 | Tema | Escolha | Motivo |
 | --- | --- | --- |
-| Nome | **GuaráGames**, em homenagem ao lobo-guará; o mascote dos jogos continua sendo a Lumi | Pedido do usuário |
+| Nome e mascote | **GuaráGames**, em homenagem ao lobo-guará; o mascote é o Guará, um lobo-guará cartoon | Pedido do usuário |
+| Visual | Design system do Peão Brabo (../Xadrez): tema noturno, destaque dourado, Russo One + Inter, ícones lucide; jogos e habilidades com selos de ícone em gradiente (`components/icons.tsx`) | Pedido do usuário: mesma identidade e iconografia profissional |
 | Base do projeto | Mesmos padrões do Xadrez: monorepo pnpm + Turbo, Fastify + Drizzle, PGlite em dev, React + Tailwind 4, Dokploy | Pedido do usuário; reaproveita o que já foi provado em produção |
 | Jogos | Os 23 do `Char/Mini_Jogos`, com os motores intactos e uma camada de compatibilidade (`core/`, `shared/ui.tsx`) | Mantém os 500+ testes de jogabilidade e as regras afinadas; a adaptação mexe no mínimo (entrada, escala, telemetria) |
-| Personagem dos jogos | Mascote próprio **Lumi** (SVG) na mesma caixa e proporção da personagem original | Vários jogos usam a personagem como parede, alvo ou chão; trocar por um mascote evita reescrever as mecânicas |
+| Personagem dos jogos | Mascote próprio **Guará** (lobo-guará cartoon, SVG; arte final pode vir da skill /DCR-equipeIA) na mesma caixa e proporção da personagem original | Vários jogos usam a personagem como parede, alvo ou chão; trocar por um mascote evita reescrever as mecânicas |
 | Celular | Área lógica mínima (640 px de altura deitado, 480 de largura em pé) mostrada com `transform: scale` | Os motores foram afinados para telas grandes (velocidades em px/s); a escala mantém a dificuldade em qualquer tela |
 | Toque | Botões que disparam teclas sintéticas, ou toque/arrasto direto no canvas | O jogo não precisa saber de toque; cada jogo escolhe o que é mais natural para crianças (arrastar a cesta, tocar a carta) |
 | Telemetria | Resumo por partida (não cada evento), gerado no aparelho, fila local + lote idempotente | Pouco tráfego, funciona sem rede, reenvio seguro; o resumo basta para as habilidades |

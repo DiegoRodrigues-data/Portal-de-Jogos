@@ -3,7 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { StatTile } from '../../components/charts';
 import { ErrorBox, PageHeader, Section, Spinner } from '../../components/ui';
 import { get } from '../../lib/api';
-import { fmtDate, fmtMinutes, gameIcon, gameName } from '../../lib/format';
+import { fmtDate, fmtMinutes, gameName } from '../../lib/format';
+import { House, School, ShieldCheck } from 'lucide-react';
+import { GameBadge } from '../../components/icons';
 
 type Norm = { gameId: string; band: string; count: number; p: number[] };
 
@@ -15,7 +17,7 @@ export function Admin() {
   const d = q.data!;
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader icon="🛰️" title="Plataforma" sub="Escolas, famílias e uso dos jogos" />
+      <PageHeader icon={<ShieldCheck size={28} />} title="Plataforma" sub="Escolas, famílias e uso dos jogos" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <StatTile label="Adultos" value={d.totals.users} />
         <StatTile label="Escolas e famílias" value={d.totals.orgs} />
@@ -30,7 +32,9 @@ export function Admin() {
               {d.orgs.map((o) => (
                 <tr key={o.id} className="border-t border-line">
                   <td className="py-1.5 font-bold">
-                    {o.kind === 'school' ? '🏫' : '🏠'} {o.name}
+                    <span className="inline-flex items-center gap-2">
+                      {o.kind === 'school' ? <School size={16} className="text-gold" /> : <House size={16} className="text-gold" />} {o.name}
+                    </span>
                   </td>
                   <td className="tabular-nums">{o.children} crianças</td>
                   <td className="tabular-nums">{o.sessions} partidas</td>
@@ -46,7 +50,9 @@ export function Admin() {
               {d.games.map((g) => (
                 <tr key={g.gameId} className="border-t border-line">
                   <td className="py-1.5 font-bold">
-                    {gameIcon(g.gameId)} {gameName(g.gameId)}
+                    <span className="inline-flex items-center gap-2">
+                      <GameBadge gameId={g.gameId} size={24} /> {gameName(g.gameId)}
+                    </span>
                   </td>
                   <td className="tabular-nums">{g.sessions} partidas</td>
                   <td className="tabular-nums">{fmtMinutes(g.minutes)}</td>

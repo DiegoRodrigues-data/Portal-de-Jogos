@@ -1,0 +1,131 @@
+// Iconografia do GuaráGames: ícones de traço (lucide, como no Peão Brabo) dentro de selos
+// com gradiente, no estilo de ícone de aplicativo. Cada jogo e cada habilidade tem o seu;
+// emoji ficam só no conteúdo das crianças (avatares e figuras da senha).
+import { GAME_BY_ID, SKILL_INFO, type SkillId } from '@portal/shared';
+import clsx from 'clsx';
+import {
+  Blocks,
+  Bomb,
+  Brain,
+  Calculator,
+  CaseSensitive,
+  Castle,
+  Compass,
+  Crosshair,
+  Eye,
+  Flashlight,
+  Footprints,
+  Gamepad2,
+  Gem,
+  Gift,
+  Globe,
+  Joystick,
+  KeyRound,
+  Languages,
+  Layers,
+  Moon,
+  Music,
+  Orbit,
+  Paintbrush,
+  PenLine,
+  Puzzle,
+  Rocket,
+  Route,
+  Satellite,
+  ShieldHalf,
+  Sparkles,
+  Type,
+  Volleyball,
+  Worm,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react';
+
+export const GAME_ICONS: Record<string, LucideIcon> = {
+  'siga-o-mestre': Music,
+  memoria: Layers,
+  'pega-presente': Gift,
+  'limpa-tela': Sparkles,
+  'esconde-esconde': Flashlight,
+  'labirinto-cronometrado': KeyRound,
+  'duelo-reflexo': Zap,
+  'salto-ritmico': Footprints,
+  guardia: ShieldHalf,
+  'serpente-orbital': Worm,
+  rebatedor: Volleyball,
+  'pintura-territorio': Paintbrush,
+  'desvio-infinito': Rocket,
+  forca: Type,
+  'forca-ingles': Languages,
+  'forca-espanhol': Globe,
+  noteco: CaseSensitive,
+  'blocos-caindo': Blocks,
+  'coleta-orbital': Gem,
+  fliperama: Joystick,
+  'campo-minado': Bomb,
+  'astro-defensor': Orbit,
+  'defesa-de-base': Castle,
+  'pouso-lunar': Moon,
+  'lancamento-orbital': Satellite,
+};
+
+export const SKILL_ICONS: Record<SkillId, LucideIcon> = {
+  coordenacao: Crosshair,
+  agilidade: Zap,
+  atencao: Eye,
+  memoria: Brain,
+  logica: Puzzle,
+  espacial: Compass,
+  ritmo: Music,
+  planejamento: Route,
+  linguagem: PenLine,
+  matematica: Calculator,
+  idiomas: Languages,
+};
+
+/** Mistura uma cor hex com branco (t > 0) ou preto (t < 0). */
+export function shade(hex: string, t: number) {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => Math.round(t >= 0 ? c + (255 - c) * t : c * (1 + t)));
+  return `#${ch.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** Gradiente do selo de uma cor: claro no alto, escuro embaixo. */
+export const badgeGradient = (color: string) => `linear-gradient(150deg, ${shade(color, 0.28)} 0%, ${color} 52%, ${shade(color, -0.32)} 100%)`;
+
+/** Selo de um jogo (ícone branco sobre gradiente da cor do jogo). `size` em px. */
+export function GameBadge({ gameId, size = 40, className }: { gameId: string; size?: number; className?: string }) {
+  const game = GAME_BY_ID[gameId];
+  const Icon = GAME_ICONS[gameId] ?? Gamepad2;
+  const color = game?.color ?? '#4cc9f0';
+  return (
+    <span
+      aria-hidden
+      className={clsx('relative inline-grid shrink-0 place-items-center overflow-hidden text-white', className)}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size * 0.28,
+        background: badgeGradient(color),
+        boxShadow: `inset 0 ${size * 0.04}px 0 rgb(255 255 255 / 0.35), inset 0 -${size * 0.06}px 0 rgb(0 0 0 / 0.18), 0 ${size * 0.08}px ${size * 0.2}px -${size * 0.06}px rgb(0 0 0 / 0.5)`,
+      }}
+    >
+      <Icon size={size * 0.52} strokeWidth={2.25} style={{ filter: 'drop-shadow(0 1px 1px rgb(0 0 0 / 0.25))' }} />
+    </span>
+  );
+}
+
+/** Ícone de uma habilidade num círculo com a cor dela (a cor só identifica; o texto fica em tinta). */
+export function SkillIcon({ skill, size = 22, className }: { skill: SkillId; size?: number; className?: string }) {
+  const Icon = SKILL_ICONS[skill];
+  const color = SKILL_INFO[skill].color;
+  return (
+    <span
+      aria-hidden
+      className={clsx('inline-grid shrink-0 place-items-center rounded-full text-white', className)}
+      style={{ width: size, height: size, background: badgeGradient(color), boxShadow: 'inset 0 1px 0 rgb(255 255 255 / 0.3)' }}
+    >
+      <Icon size={size * 0.58} strokeWidth={2.4} />
+    </span>
+  );
+}

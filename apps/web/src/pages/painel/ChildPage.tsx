@@ -7,9 +7,11 @@ import { useNavigate, useParams } from 'react-router';
 import { ActivityColumns, SkillBars, StatTile, StatusBadge } from '../../components/charts';
 import { ErrorBox, PageHeader, Section, Segmented, Spinner } from '../../components/ui';
 import { api, get, post } from '../../lib/api';
-import { fmtDate, fmtDateTime, fmtMinutes, fmtValue, gameIcon, gameName } from '../../lib/format';
+import { fmtDate, fmtDateTime, fmtMinutes, fmtValue, gameName } from '../../lib/format';
 import { useKid } from '../../lib/kid';
 import { PERIODS } from './Overview';
+import { CalendarDays, Clock, Download, Gamepad2, Lightbulb, Shapes } from 'lucide-react';
+import { GameBadge, SkillIcon } from '../../components/icons';
 
 const RESULT = { win: 'completou', over: 'terminou', quit: 'saiu antes' };
 
@@ -43,24 +45,24 @@ export function ChildPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        icon={<span className="grid h-16 w-16 place-items-center rounded-3xl bg-paper text-5xl shadow">{c.avatar}</span>}
+        icon={c.avatar}
         title={c.name}
         sub={`${c.age} anos${c.groupName ? ` · ${c.groupName}` : ''}${c.lastPlayedAt ? ` · jogou por último em ${fmtDate(c.lastPlayedAt)}` : ' · ainda não jogou'}`}
         actions={
           <>
             <Segmented label="Período" value={days} options={PERIODS} onChange={setDays} />
-            <button className="btn-sun" onClick={() => void playHere()}>
-              🎮 Jogar neste aparelho
+            <button className="btn-primary" onClick={() => void playHere()}>
+              <Gamepad2 size={18} /> Jogar neste aparelho
             </button>
           </>
         }
       />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon="🎮" label="Partidas" value={d.totals.sessions} hint={`em ${days} dias`} />
-        <StatTile icon="⏱️" label="Tempo de jogo" value={fmtMinutes(d.totals.minutes)} hint={`em ${days} dias`} />
-        <StatTile icon="📅" label="Dias com jogo" value={d.totals.days} hint={`de ${days}`} />
-        <StatTile icon="🕹️" label="Jogos diferentes" value={d.games.length} hint="nos últimos 4 meses" />
+        <StatTile icon={<Gamepad2 size={16} />} label="Partidas" value={d.totals.sessions} hint={`em ${days} dias`} />
+        <StatTile icon={<Clock size={16} />} label="Tempo de jogo" value={fmtMinutes(d.totals.minutes)} hint={`em ${days} dias`} />
+        <StatTile icon={<CalendarDays size={16} />} label="Dias com jogo" value={d.totals.days} hint={`de ${days}`} />
+        <StatTile icon={<Shapes size={16} />} label="Jogos diferentes" value={d.games.length} hint="nos últimos 4 meses" />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
@@ -71,7 +73,7 @@ export function ChildPage() {
             <ul className="flex flex-col gap-3">
               {d.strengths.map((s) => (
                 <li key={s} className="flex gap-3">
-                  <span className="text-3xl">{SKILL_INFO[s].icon}</span>
+                  <SkillIcon skill={s} size={40} />
                   <div>
                     <div className="font-extrabold">
                       {SKILL_INFO[s].name} <span className="tabular-nums text-ink-2">· {byScore[s]?.score}</span>
@@ -85,17 +87,19 @@ export function ChildPage() {
         </Section>
         <Section title="O que melhorar" aside={<StatusBadge kind="warning">com dicas</StatusBadge>}>
           {d.needs.length === 0 ? (
-            <p className="font-semibold text-muted">Nenhuma habilidade abaixo de 50 com dados suficientes. 👏</p>
+            <p className="font-semibold text-muted">Nenhuma habilidade abaixo de 50 com dados suficientes.</p>
           ) : (
             <ul className="flex flex-col gap-3">
               {d.needs.map((s) => (
                 <li key={s} className="flex gap-3">
-                  <span className="text-3xl">{SKILL_INFO[s].icon}</span>
+                  <SkillIcon skill={s} size={40} />
                   <div>
                     <div className="font-extrabold">
                       {SKILL_INFO[s].name} <span className="tabular-nums text-ink-2">· {byScore[s]?.score}</span>
                     </div>
-                    <div className="text-sm font-semibold text-ink-2">💡 {SKILL_INFO[s].tip}</div>
+                    <div className="flex gap-1.5 text-sm font-medium text-ink-2">
+                      <Lightbulb size={16} className="mt-0.5 shrink-0 text-gold" /> {SKILL_INFO[s].tip}
+                    </div>
                   </div>
                 </li>
               ))}
@@ -121,12 +125,14 @@ export function ChildPage() {
               {d.recommendations.map((r) => (
                 <li key={r.skill}>
                   <div className="mb-1.5 text-sm font-extrabold text-ink-2">
-                    Para {SKILL_INFO[r.skill].icon} {SKILL_INFO[r.skill].short.toLowerCase()}
+                    <span className="inline-flex items-center gap-1.5">
+                      Para <SkillIcon skill={r.skill} size={18} /> {SKILL_INFO[r.skill].short.toLowerCase()}
+                    </span>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {r.games.map((g) => (
-                      <button key={g} onClick={() => void playHere(g)} className="flex items-center gap-2 rounded-2xl border-2 border-line px-3 py-2 text-sm font-bold hover:bg-soft" title={GAME_BY_ID[g]?.pitch}>
-                        <span className="text-xl">{gameIcon(g)}</span>
+                      <button key={g} onClick={() => void playHere(g)} className="flex items-center gap-2 rounded-2xl border-2 border-line px-3 py-2 text-sm font-bold hover:bg-night-3" title={GAME_BY_ID[g]?.pitch}>
+                        <GameBadge gameId={g} size={28} />
                         {gameName(g)}
                       </button>
                     ))}
@@ -156,7 +162,9 @@ export function ChildPage() {
               {d.games.slice(0, 8).map((g) => (
                 <tr key={g.gameId} className="border-t border-line">
                   <td className="py-1.5 font-bold">
-                    {gameIcon(g.gameId)} {gameName(g.gameId)}
+                    <span className="inline-flex items-center gap-2">
+                      <GameBadge gameId={g.gameId} size={24} /> {gameName(g.gameId)}
+                    </span>
                   </td>
                   <td className="tabular-nums">{g.sessions}</td>
                   <td className="tabular-nums">{fmtValue(g.gameId, g.best)}</td>
@@ -187,7 +195,9 @@ export function ChildPage() {
                 <tr key={s.id} className="border-t border-line">
                   <td className="py-1.5 whitespace-nowrap">{fmtDateTime(s.startedAt)}</td>
                   <td className="font-bold whitespace-nowrap">
-                    {gameIcon(s.gameId)} {gameName(s.gameId)}
+                    <span className="inline-flex items-center gap-2">
+                      <GameBadge gameId={s.gameId} size={22} /> {gameName(s.gameId)}
+                    </span>
                   </td>
                   <td className="whitespace-nowrap">
                     {fmtValue(s.gameId, s.value)} <span className="text-xs text-muted">({RESULT[s.result]})</span>
@@ -204,7 +214,7 @@ export function ChildPage() {
 
       <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-muted">
         <button className="btn-ghost !py-1.5 text-xs" onClick={() => void exportData()}>
-          ⬇️ Baixar dados (JSON)
+          <Download size={14} /> Baixar dados (JSON)
         </button>
         {c.guardianCode && (
           <span>

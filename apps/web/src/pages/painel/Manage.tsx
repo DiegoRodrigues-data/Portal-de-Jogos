@@ -9,6 +9,7 @@ import { Link } from 'react-router';
 import { useOrgId } from '../../components/AdultLayout';
 import { ErrorBox, PageHeader, Section, Spinner } from '../../components/ui';
 import { del, get, patch, post } from '../../lib/api';
+import { Lock, Settings2 } from 'lucide-react';
 
 const thisYear = new Date().getFullYear();
 const YEARS = Array.from({ length: 9 }, (_, i) => thisYear - 3 - i);
@@ -21,7 +22,7 @@ function ChildEditor({ initial, groups, onSave, onCancel, busy }: { initial: Chi
   const [pinOn, setPinOn] = useState(!!initial.pin);
   return (
     <form
-      className="flex flex-col gap-3 rounded-2xl border-2 border-violet/30 bg-soft/50 p-4"
+      className="flex flex-col gap-3 rounded-2xl border-2 border-gold/30 bg-night-3/50 p-4"
       onSubmit={(e) => {
         e.preventDefault();
         onSave({ ...f, pin: pinOn && f.pin?.length === 2 ? f.pin : null });
@@ -70,7 +71,7 @@ function ChildEditor({ initial, groups, onSave, onCancel, busy }: { initial: Chi
         <span className="label">Avatar</span>
         <div className="flex flex-wrap gap-1">
           {AVATARS.map((a) => (
-            <button type="button" key={a} onClick={() => setF({ ...f, avatar: a })} className={clsx('grid h-10 w-10 place-items-center rounded-xl text-2xl', f.avatar === a ? 'bg-violet' : 'bg-paper')}>
+            <button type="button" key={a} onClick={() => setF({ ...f, avatar: a })} className={clsx('grid h-10 w-10 place-items-center rounded-xl text-2xl', f.avatar === a ? 'bg-gold' : 'bg-night-2')}>
               {a}
             </button>
           ))}
@@ -89,13 +90,13 @@ function ChildEditor({ initial, groups, onSave, onCancel, busy }: { initial: Chi
                   type="button"
                   key={p}
                   onClick={() => setF({ ...f, pin: [...(f.pin && f.pin.length < 2 ? f.pin : []), i] })}
-                  className="grid h-10 w-10 place-items-center rounded-xl bg-paper text-2xl"
+                  className="grid h-10 w-10 place-items-center rounded-xl bg-night-2 text-2xl"
                 >
                   {p}
                 </button>
               ))}
             </div>
-            <span className="rounded-xl bg-paper px-3 py-1.5 text-2xl" aria-label="Senha escolhida">
+            <span className="rounded-xl bg-night-2 px-3 py-1.5 text-2xl" aria-label="Senha escolhida">
               {f.pin?.map((i) => PIN_FIGURES[i]).join(' → ') || '—'}
             </span>
           </div>
@@ -174,7 +175,7 @@ export function Manage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader icon="🛠️" title={school ? 'Turmas e crianças' : 'Crianças da família'} sub={o.name} />
+      <PageHeader icon={<Settings2 size={28} />} title={school ? 'Turmas e crianças' : 'Crianças da família'} sub={o.name} />
       {error != null && <ErrorBox error={error} />}
 
       <Section
@@ -185,13 +186,13 @@ export function Manage() {
           {gs.map((g) => (
             <div key={g.id} className="rounded-2xl border-2 border-line p-3">
               <div className="flex items-center justify-between gap-2">
-                <Link to={`/painel/turma/${g.id}?org=${orgId}`} className="font-display text-lg font-extrabold hover:text-violet">
+                <Link to={`/painel/turma/${g.id}?org=${orgId}`} className="font-display text-lg font-extrabold hover:text-gold">
                   {g.name}
                 </Link>
                 <span className="text-xs font-bold text-muted">{g.children} crianças</span>
               </div>
               <div className="mt-2 flex items-center gap-2">
-                <span className="rounded-xl bg-soft px-3 py-1 font-mono text-2xl font-extrabold tracking-[0.2em]">{g.code}</span>
+                <span className="rounded-xl bg-night-3 px-3 py-1 font-mono text-2xl font-extrabold tracking-[0.2em]">{g.code}</span>
                 <button className="btn-ghost !px-2 !py-1 text-xs" onClick={() => void navigator.clipboard?.writeText(g.code)}>
                   Copiar
                 </button>
@@ -267,7 +268,7 @@ export function Manage() {
         }
       >
         {bulk !== null && (
-          <div className="mb-4 flex flex-col gap-2 rounded-2xl border-2 border-violet/30 bg-soft/50 p-4">
+          <div className="mb-4 flex flex-col gap-2 rounded-2xl border-2 border-gold/30 bg-night-3/50 p-4">
             <p className="text-sm font-semibold text-ink-2">
               Uma criança por linha: <b>Nome; AAAA-MM</b> ou <b>Nome, MM/AAAA</b> (mês e ano de nascimento). Entram na turma{' '}
               <b>{gs.find((g) => g.id === defaultGroup)?.name ?? 'sem turma'}</b>.
@@ -333,11 +334,11 @@ export function Manage() {
             ) : (
               <li key={c.id} className="flex flex-wrap items-center gap-3 py-2">
                 <span className="text-3xl">{c.avatar}</span>
-                <Link to={`/painel/crianca/${c.id}?org=${orgId}`} className="font-extrabold hover:text-violet">
+                <Link to={`/painel/crianca/${c.id}?org=${orgId}`} className="font-extrabold hover:text-gold">
                   {c.name}
                 </Link>
                 <span className="text-xs font-semibold text-muted">
-                  {c.age} anos{c.groupName ? ` · ${c.groupName}` : ''} · {c.sessions} partidas {c.hasPin ? '· 🔒 figuras' : ''}
+                  {c.age} anos{c.groupName ? ` · ${c.groupName}` : ''} · {c.sessions} partidas {c.hasPin && <Lock size={12} className="inline" aria-label="senha de figuras" />}
                 </span>
                 {c.guardianCode && (
                   <span className="text-xs font-semibold text-muted" title="Entregue à família para acompanhar no painel">

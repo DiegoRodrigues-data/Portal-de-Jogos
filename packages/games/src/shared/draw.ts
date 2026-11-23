@@ -12,8 +12,8 @@ export const COLORS = {
   dim: 'rgba(232, 246, 255, 0.6)',
 };
 
-export const HUD_FONT = "800 18px 'Nunito', system-ui, sans-serif";
-export const BANNER_FONT = '700 34px ui-monospace, Menlo, Consolas, monospace';
+export const HUD_FONT = "700 17px 'Inter', system-ui, sans-serif";
+export const BANNER_FONT = "400 34px 'Russo One', system-ui, sans-serif";
 
 /** Estrelas em posições relativas (0..1), fixas durante o jogo. */
 export type Star = { x: number; y: number; size: number };

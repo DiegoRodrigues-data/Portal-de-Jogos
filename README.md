@@ -9,7 +9,7 @@ telemetria**: um painel mostra a gestores de escola e às famílias os pontos fo
 praticar, com dicas e jogos recomendados.
 
 Segue a arquitetura do projeto `../Xadrez` (Peão Brabo). Os jogos vieram de `../Char/Mini_Jogos`, adaptados para o
-navegador e para o toque, com o mascote **Lumi** no lugar da personagem original.
+navegador e para o toque, com o mascote **Guará** (um lobo-guará cartoon) no lugar da personagem original.
 
 ## Como rodar localmente
 
@@ -53,7 +53,7 @@ apps/
   web/        React 19 + Vite 6 + Tailwind 4 + TanStack Query + Zustand: área das crianças e painel dos adultos
 packages/
   shared/     habilidades, catálogo dos jogos, cálculo de desempenho e perfil, esquemas Zod
-  games/      os 25 jogos (motores puros + canvas), GameHost, mascote Lumi, botões de toque, gravador de telemetria
+  games/      os 25 jogos (motores puros + canvas), GameHost, mascote Guará, botões de toque, gravador de telemetria
 infra/        nginx.conf e scripts de backup
 docs/         PORTAR_JOGO.md (como adaptar ou criar um jogo)
 ```

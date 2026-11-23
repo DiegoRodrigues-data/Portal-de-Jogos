@@ -31,7 +31,7 @@ export const TEXT: Localized<AstroText> = {
     modes: { classic: 'Classic', defend: 'Defense' },
     goal: {
       classic: () => 'Destroy the asteroids and clear the screen.',
-      defend: (name) => `The asteroids are coming for ${name}. Protect her!`,
+      defend: (name) => `The asteroids are coming for ${name}. Protect him!`,
     },
     banner: { classic: () => 'DESTROY THE ASTEROIDS!', defend: (name) => `PROTECT ${name.toUpperCase()}!` },
     nextMode: 'The next match draws the mode again.',

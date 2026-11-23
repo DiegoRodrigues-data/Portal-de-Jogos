@@ -8,6 +8,7 @@ import { ErrorBox, PageHeader, Section, Segmented, SkillChip, Spinner } from '..
 import { get } from '../../lib/api';
 import { fmtMinutes } from '../../lib/format';
 import { PERIODS } from './Overview';
+import { TriangleAlert, Users } from 'lucide-react';
 
 export function GroupPage() {
   const { id = '' } = useParams();
@@ -23,7 +24,7 @@ export function GroupPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        icon="👩‍🏫"
+        icon={<Users size={28} />}
         title={d.group.name}
         sub={`${d.group.children} crianças · código para entrar: ${d.group.code}`}
         actions={<Segmented label="Período" value={days} options={PERIODS} onChange={setDays} />}
@@ -36,7 +37,7 @@ export function GroupPage() {
           <ul className="divide-y divide-line">
             {d.children.map((c) => (
               <li key={c.child.id}>
-                <button onClick={() => navigate(`/painel/crianca/${c.child.id}${org ? `?org=${org}` : ''}`)} className="flex w-full flex-wrap items-center gap-2 py-2 text-left hover:bg-soft">
+                <button onClick={() => navigate(`/painel/crianca/${c.child.id}${org ? `?org=${org}` : ''}`)} className="flex w-full flex-wrap items-center gap-2 py-2 text-left hover:bg-night-3">
                   <span className="text-2xl">{c.child.avatar}</span>
                   <span className="font-extrabold">{c.child.name}</span>
                   <span className="text-xs font-semibold text-muted">
@@ -47,8 +48,8 @@ export function GroupPage() {
                       <SkillChip key={s} skill={s} />
                     ))}
                     {c.needs.slice(0, 1).map((s) => (
-                      <span key={s} className="chip !border-[#fab219] !bg-[#fff6dd]">
-                        ⚠ {SKILL_INFO[s].short}
+                      <span key={s} className="chip !border-[#fab219]/60 !bg-[#fab219]/15">
+                        <TriangleAlert size={12} className="text-[#fab219]" /> {SKILL_INFO[s].short}
                       </span>
                     ))}
                   </span>

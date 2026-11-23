@@ -4,9 +4,11 @@ import clsx from 'clsx';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { GameCard } from '../../components/GameCard';
-import { Lumi } from '../../components/Lumi';
+import { Brand } from '../../components/Guara';
 import { playerAge, useKid } from '../../lib/kid';
 import { flush, recentGames } from '../../lib/telemetry';
+import { School, Sparkles } from 'lucide-react';
+import { SkillIcon } from '../../components/icons';
 
 export function Games() {
   const kid = useKid();
@@ -30,22 +32,21 @@ export function Games() {
   const usedSkills = SKILLS.filter((s) => GAMES.some((g) => (g.skills[s] ?? 0) >= 0.5));
 
   return (
-    <div className="kid-bg min-h-dvh pb-10">
-      <header className="sticky top-0 z-10 border-b border-line/60 bg-cream/85 backdrop-blur">
+    <div className="min-h-dvh pb-10">
+      <header className="sticky top-0 z-10 border-b border-line/70 bg-night/85 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           <button onClick={() => navigate('/')} className="flex items-center gap-2" aria-label="Início">
-            <Lumi size={44} />
-            <span className="font-display text-2xl font-extrabold text-violet">GuaráGames</span>
+            <Brand size="lg" />
           </button>
           <div className="ml-auto flex items-center gap-2">
             {kid.current ? (
-              <span className="flex items-center gap-2 rounded-full border-2 border-line bg-paper py-1 pr-3 pl-1 font-extrabold">
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-soft text-xl">{kid.current.kid.avatar}</span>
+              <span className="flex items-center gap-2 rounded-full border-2 border-line bg-night-2 py-1 pr-3 pl-1 font-extrabold">
+                <span className="grid h-8 w-8 place-items-center rounded-full bg-night-3 text-xl">{kid.current.kid.avatar}</span>
                 {kid.current.kid.name}
               </span>
             ) : (
               <Link to="/turma" className="btn-ghost !py-1.5 text-xs">
-                🏫 Entrar na turma
+                <School size={16} /> Entrar na turma
               </Link>
             )}
           </div>
@@ -54,26 +55,26 @@ export function Games() {
       <main className="mx-auto max-w-6xl px-4 pt-4">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <span className="mr-1 text-sm font-extrabold text-muted">Idade</span>
-          <button onClick={() => setAge(null)} className={clsx('rounded-full px-3 py-1.5 text-sm font-extrabold', age === null ? 'bg-ink text-white' : 'bg-paper text-ink-2')}>
+          <button onClick={() => setAge(null)} className={clsx('rounded-full px-3 py-1.5 text-sm font-extrabold', age === null ? 'bg-ink text-white' : 'bg-night-2 text-ink-2')}>
             Todas
           </button>
           {AGES.map((a) => (
-            <button key={a} onClick={() => setAge(a)} className={clsx('h-9 min-w-9 rounded-full px-2 text-sm font-extrabold', age === a ? 'bg-violet text-white' : 'bg-paper text-ink-2')}>
+            <button key={a} onClick={() => setAge(a)} className={clsx('h-9 min-w-9 rounded-full px-2 text-sm font-extrabold', age === a ? 'bg-gold text-night' : 'bg-night-2 text-ink-2')}>
               {a}
             </button>
           ))}
         </div>
         <div className="mb-5 flex gap-2 overflow-x-auto pb-1">
-          <button onClick={() => setSkill(null)} className={clsx('shrink-0 rounded-2xl border-2 px-3 py-2 text-sm font-extrabold', !skill ? 'border-violet bg-violet text-white' : 'border-line bg-paper text-ink-2')}>
-            ✨ Tudo
+          <button onClick={() => setSkill(null)} className={clsx('flex shrink-0 items-center gap-1.5 rounded-2xl border-2 px-3 py-2 text-sm font-extrabold', !skill ? 'border-gold bg-gold text-night' : 'border-line bg-night-2 text-ink-2')}>
+            <Sparkles size={16} /> Tudo
           </button>
           {usedSkills.map((s) => (
             <button
               key={s}
               onClick={() => setSkill(skill === s ? null : s)}
-              className={clsx('shrink-0 rounded-2xl border-2 px-3 py-2 text-sm font-extrabold whitespace-nowrap', skill === s ? 'border-violet bg-violet text-white' : 'border-line bg-paper text-ink-2')}
+              className={clsx('flex shrink-0 items-center gap-1.5 rounded-2xl border-2 py-1.5 pr-3 pl-1.5 text-sm font-extrabold whitespace-nowrap', skill === s ? 'border-gold bg-gold text-night' : 'border-line bg-night-2 text-ink-2')}
             >
-              {SKILL_INFO[s].icon} {SKILL_INFO[s].short}
+              <SkillIcon skill={s} size={20} /> {SKILL_INFO[s].short}
             </button>
           ))}
         </div>

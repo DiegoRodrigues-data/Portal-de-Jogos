@@ -40,7 +40,7 @@ export const GAMES: GameMeta[] = [
   {
     id: 'siga-o-mestre',
     name: 'Siga o Mestre',
-    pitch: 'A Lumi faz uma sequência de gestos. Repita na mesma ordem!',
+    pitch: 'O Guará faz uma sequência de gestos. Repita na mesma ordem!',
     ages: [4, 10],
     skills: { memoria: 1, atencao: 0.7, ritmo: 0.3 },
     kind: 'educativo',
@@ -64,7 +64,7 @@ export const GAMES: GameMeta[] = [
   {
     id: 'pega-presente',
     name: 'Pega-Presente',
-    pitch: 'A Lumi joga presentes. Pegue com a cesta e fuja das bombas!',
+    pitch: 'O Guará joga presentes. Pegue com a cesta e fuja das bombas!',
     ages: [4, 10],
     skills: { coordenacao: 1, agilidade: 0.7, atencao: 0.4 },
     kind: 'casual',
@@ -88,7 +88,7 @@ export const GAMES: GameMeta[] = [
   {
     id: 'esconde-esconde',
     name: 'Esconde-Esconde',
-    pitch: 'A Lumi se escondeu! Use a lanterna e siga a pista quente ou fria.',
+    pitch: 'O Guará se escondeu! Use a lanterna e siga a pista quente ou fria.',
     ages: [4, 10],
     skills: { espacial: 1, atencao: 0.7, logica: 0.4 },
     kind: 'educativo',
@@ -112,7 +112,7 @@ export const GAMES: GameMeta[] = [
   {
     id: 'duelo-reflexo',
     name: 'Duelo de Reflexo',
-    pitch: 'Espere o sinal e toque mais rápido que a Lumi. Cuidado com o blefe!',
+    pitch: 'Espere o sinal e toque mais rápido que o Guará. Cuidado com o blefe!',
     ages: [5, 10],
     skills: { agilidade: 1, atencao: 0.8 },
     kind: 'casual',
@@ -136,7 +136,7 @@ export const GAMES: GameMeta[] = [
   {
     id: 'guardia',
     name: 'Guardiã',
-    pitch: 'Monstrinhos querem chegar na Lumi. Proteja ela com o orbe!',
+    pitch: 'Monstrinhos querem chegar no Guará. Proteja ele com o orbe!',
     ages: [6, 10],
     skills: { coordenacao: 1, agilidade: 0.8, atencao: 0.5 },
     kind: 'casual',

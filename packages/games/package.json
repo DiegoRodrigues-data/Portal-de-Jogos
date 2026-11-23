@@ -14,7 +14,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@portal/shared": "workspace:*"
+    "@portal/shared": "workspace:*",
+    "lucide-react": "^0.474.0"
   },
   "peerDependencies": {
     "react": "^19.0.0"

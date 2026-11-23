@@ -9,9 +9,11 @@ import { useOrgId } from '../../components/AdultLayout';
 import { ActivityColumns, Heatmap, SkillBars, StatTile, StatusBadge } from '../../components/charts';
 import { ErrorBox, PageHeader, Section, Segmented, SkillChip, Spinner } from '../../components/ui';
 import { get } from '../../lib/api';
-import { fmtMinutes, gameIcon, gameName } from '../../lib/format';
+import { fmtMinutes, gameName } from '../../lib/format';
 import { useSession } from '../../lib/session';
 import { MyChildren } from './MyChildren';
+import { Clock, Gamepad2, House, School, TrendingUp, Users } from 'lucide-react';
+import { GameBadge } from '../../components/icons';
 
 export const PERIODS = [
   { value: 7, label: '7 dias' },
@@ -56,7 +58,7 @@ function OrgOverview({ orgId }: { orgId: string }) {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        icon={school ? '🏫' : '🏠'}
+        icon={school ? <School size={28} /> : <House size={28} />}
         title={d.org.name}
         sub={school ? 'Como as crianças estão indo, habilidade por habilidade' : 'Como as crianças da família estão indo'}
         actions={<Segmented label="Período" value={days} options={PERIODS} onChange={setDays} />}
@@ -74,10 +76,10 @@ function OrgOverview({ orgId }: { orgId: string }) {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatTile icon="🧒" label="Crianças ativas" value={`${d.kpis.activeChildren}/${d.kpis.children}`} hint={`jogaram nos últimos ${days} dias`} />
-            <StatTile icon="🎮" label="Partidas" value={d.kpis.sessions.toLocaleString('pt-BR')} hint={`em ${days} dias`} />
-            <StatTile icon="⏱️" label="Tempo de jogo" value={fmtMinutes(d.kpis.minutes)} hint="soma do período" />
-            <StatTile icon="📈" label="Por criança ativa" value={fmtMinutes(d.kpis.avgMinutesPerChild)} hint={`média em ${days} dias`} />
+            <StatTile icon={<Users size={16} />} label="Crianças ativas" value={`${d.kpis.activeChildren}/${d.kpis.children}`} hint={`jogaram nos últimos ${days} dias`} />
+            <StatTile icon={<Gamepad2 size={16} />} label="Partidas" value={d.kpis.sessions.toLocaleString('pt-BR')} hint={`em ${days} dias`} />
+            <StatTile icon={<Clock size={16} />} label="Tempo de jogo" value={fmtMinutes(d.kpis.minutes)} hint="soma do período" />
+            <StatTile icon={<TrendingUp size={16} />} label="Por criança ativa" value={fmtMinutes(d.kpis.avgMinutesPerChild)} hint={`média em ${days} dias`} />
           </div>
 
           <div className="grid gap-5 lg:grid-cols-5">
@@ -106,12 +108,12 @@ function OrgOverview({ orgId }: { orgId: string }) {
           <div className="grid gap-5 lg:grid-cols-2">
             <Section title="Precisam de atenção" aside={<StatusBadge kind="critical">nota abaixo de 35</StatusBadge>}>
               {d.attention.length === 0 ? (
-                <p className="font-semibold text-muted">Ninguém com habilidade muito abaixo no momento. 🎉</p>
+                <p className="font-semibold text-muted">Ninguém com habilidade muito abaixo no momento.</p>
               ) : (
                 <ul className="divide-y divide-line">
                   {d.attention.map((a) => (
                     <li key={a.childId}>
-                      <Link to={`/painel/crianca/${a.childId}?org=${orgId}`} className="flex flex-wrap items-center gap-2 py-2 hover:bg-soft">
+                      <Link to={`/painel/crianca/${a.childId}?org=${orgId}`} className="flex flex-wrap items-center gap-2 py-2 hover:bg-night-3">
                         <span className="font-extrabold">{a.name}</span>
                         <span className="text-xs font-semibold text-muted">
                           {a.age} anos{a.groupName ? ` · ${a.groupName}` : ''}
@@ -134,7 +136,7 @@ function OrgOverview({ orgId }: { orgId: string }) {
                 <ul className="divide-y divide-line">
                   {d.highlights.map((a) => (
                     <li key={a.childId}>
-                      <Link to={`/painel/crianca/${a.childId}?org=${orgId}`} className="flex flex-wrap items-center gap-2 py-2 hover:bg-soft">
+                      <Link to={`/painel/crianca/${a.childId}?org=${orgId}`} className="flex flex-wrap items-center gap-2 py-2 hover:bg-night-3">
                         <span className="font-extrabold">{a.name}</span>
                         <span className="text-xs font-semibold text-muted">
                           {a.age} anos{a.groupName ? ` · ${a.groupName}` : ''}
@@ -169,11 +171,12 @@ function OrgOverview({ orgId }: { orgId: string }) {
                   const max = d.topGames[0]!.sessions;
                   return (
                     <li key={g.gameId} className="grid grid-cols-[10rem_1fr_auto] items-center gap-2 text-sm">
-                      <span className="truncate font-bold">
-                        {gameIcon(g.gameId)} {gameName(g.gameId)}
+                      <span className="flex min-w-0 items-center gap-2 font-bold">
+                        <GameBadge gameId={g.gameId} size={26} />
+                        <span className="truncate">{gameName(g.gameId)}</span>
                       </span>
-                      <div className="h-3 rounded-md bg-soft">
-                        <div className="h-full rounded-r-[4px] bg-[#2a78d6]" style={{ width: `${(g.sessions / max) * 100}%` }} />
+                      <div className="h-3 rounded-md bg-night-3">
+                        <div className="h-full rounded-r-[4px] bg-series" style={{ width: `${(g.sessions / max) * 100}%` }} />
                       </div>
                       <span className="text-xs font-bold whitespace-nowrap text-ink-2 tabular-nums">
                         {g.sessions} partidas · {g.children} crianças
@@ -190,8 +193,8 @@ function OrgOverview({ orgId }: { orgId: string }) {
             <Section title="Crianças">
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {kids.data.map((c) => (
-                  <Link key={c.id} to={`/painel/crianca/${c.id}?org=${orgId}`} className="flex items-center gap-3 rounded-2xl border-2 border-line p-3 hover:bg-soft">
-                    <span className="text-4xl">{c.avatar}</span>
+                  <Link key={c.id} to={`/painel/crianca/${c.id}?org=${orgId}`} className="flex items-center gap-3 rounded-2xl border-2 border-line p-3 hover:bg-night-3">
+                    <span className="grid size-12 place-items-center rounded-full border border-line bg-night-3 text-3xl">{c.avatar}</span>
                     <span>
                       <span className="block font-display text-lg font-extrabold">{c.name}</span>
                       <span className="text-xs font-semibold text-muted">

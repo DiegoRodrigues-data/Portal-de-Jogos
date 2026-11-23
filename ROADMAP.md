@@ -10,7 +10,7 @@ Marque cada item conforme for concluído: `[ ]` → `[x]`.
 ## Estado atual (23/11/2026)
 
 **Funcional e testado localmente:** monorepo no padrão do Xadrez; 23 jogos do `Char/Mini_Jogos` adaptados para
-navegador, toque e celular (+ Forca em inglês e em espanhol = 25 no catálogo), com o mascote Lumi; telemetria de cada
+navegador, toque e celular (+ Forca em inglês e em espanhol = 25 no catálogo), com o mascote Guará; telemetria de cada
 partida (fila no aparelho, envio em lote, idempotente); API com escolas, famílias, turmas, crianças (código da turma +
 senha de figuras), responsáveis por código, educadores; painéis da escola, da turma e da criança; administração da
 plataforma; demonstração com 2.231 partidas simuladas.
@@ -32,7 +32,7 @@ os menores).
 
 - [x] Núcleo `packages/games/src/core` no lugar do app de desktop (idioma, sinais, mascote, toque/escala)
 - [x] `GameHost`: tela cheia, área lógica com escala para celular, barra (pausa, som, tela cheia, sair), girar o aparelho
-- [x] Mascote Lumi em SVG (14 caretas, 14 gestos), substituindo a personagem dos jogos originais
+- [x] Mascote Guará (lobo-guará cartoon) em SVG, com 14 caretas e 14 gestos, substituindo a personagem dos jogos originais
 - [x] Painel dos jogos infantil, com leitura em voz alta e sem atalhos de teclado no toque
 - [x] Botões de toque que apertam teclas sintéticas (`TouchControls`)
 - [x] 23 jogos adaptados (toque, `onPhase`, `renderRatio`, `localPoint`, métricas) com testes nas 6 telas do portal
@@ -90,7 +90,7 @@ Hoje matemática só aparece de leve no Campo Minado (8+), idiomas só na Forca 
 **Matemática**
 - [ ] Conta Bolhas (4–6): quantos itens há? toque no número (contagem e reconhecimento de quantidade)
 - [ ] Trem dos Números (5–7): complete o vagão que falta na sequência (sequência numérica, antes/depois)
-- [ ] Balança da Lumi (6–8): mais, menos ou igual; somar dos dois lados para equilibrar
+- [ ] Balança do Guará (6–8): mais, menos ou igual; somar dos dois lados para equilibrar
 - [ ] Mercadinho (7–10): pagar e dar troco com moedas e cédulas
 - [ ] Corrida da Tabuada (8–10): corredor com portas de resposta (multiplicação e divisão)
 - [ ] Pizzaria das Frações (8–10): montar pedidos com frações
@@ -99,8 +99,8 @@ Hoje matemática só aparece de leve no Campo Minado (8+), idiomas só na Forca 
 - [ ] Letra Inicial (4–6): ouve a palavra e toca a letra com que ela começa
 - [ ] Traçado de Letras (4–6): seguir o contorno da letra com o dedo (também coordenação fina)
 - [ ] Sílabas Mágicas (6–8): juntar sílabas para formar a palavra da figura
-- [ ] Rimas da Lumi (5–7): qual palavra rima? (consciência fonológica)
-- [ ] Ditado da Lumi (7–10): ouvir e escrever no teclado da tela
+- [ ] Rimas do Guará (5–7): qual palavra rima? (consciência fonológica)
+- [ ] Ditado do Guará (7–10): ouvir e escrever no teclado da tela
 - [ ] Caça-Palavras (7–10)
 
 **Idiomas**
@@ -111,7 +111,7 @@ Hoje matemática só aparece de leve no Campo Minado (8+), idiomas só na Forca 
 **Lógica, atenção e espacial para os menores**
 - [ ] Padrões e Sequências (4–7): qual vem depois? (cor, forma, tamanho)
 - [ ] Encontre a Diferença (5–9)
-- [ ] Tangram da Lumi (6–10)
+- [ ] Tangram do Guará (6–10)
 
 ---
 

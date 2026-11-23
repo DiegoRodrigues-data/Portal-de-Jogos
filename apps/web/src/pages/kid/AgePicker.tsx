@@ -1,6 +1,6 @@
 import { AGES } from '@portal/shared';
 import { useNavigate } from 'react-router';
-import { Lumi } from '../../components/Lumi';
+import { Guara } from '../../components/Guara';
 import { SpeakButton } from '../../components/ui';
 import { useKid } from '../../lib/kid';
 
@@ -11,11 +11,11 @@ export function AgePicker() {
   const navigate = useNavigate();
   const q = 'Quantos anos você tem?';
   return (
-    <div className="kid-bg flex min-h-dvh flex-col items-center justify-center gap-6 p-5 text-center">
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-5 text-center">
       <button onClick={() => navigate('/')} className="btn-ghost absolute top-4 left-4 !py-1.5 text-xs">
         ← Voltar
       </button>
-      <Lumi size={120} expression="surprise" />
+      <Guara size={120} expression="surprise" />
       <div className="flex items-center gap-3">
         <h1 className="font-display text-4xl font-extrabold text-ink">{q}</h1>
         <SpeakButton text={q} />
@@ -28,7 +28,7 @@ export function AgePicker() {
               setGuestAge(a);
               navigate('/jogos');
             }}
-            className="grid h-20 w-20 place-items-center rounded-3xl border-4 border-white font-display text-4xl font-extrabold text-white shadow-[0_6px_0_0_rgb(42_31_74/0.2)] active:translate-y-1 active:shadow-none"
+            className="grid h-20 w-20 place-items-center rounded-3xl border-4 border-line font-display text-4xl font-extrabold text-white shadow-[0_6px_0_0_rgb(0_0_0/0.35)] active:translate-y-1 active:shadow-none"
             style={{ background: COLORS[i] }}
             aria-label={`${a} anos`}
           >

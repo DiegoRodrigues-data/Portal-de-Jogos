@@ -2,26 +2,26 @@ import type { AuthResponse } from '@portal/shared';
 import clsx from 'clsx';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { Lumi } from '../components/Lumi';
+import { Brand } from '../components/Guara';
 import { ErrorBox } from '../components/ui';
 import { post } from '../lib/api';
 import { useSession } from '../lib/session';
+import { House, KeyRound, School, type LucideIcon } from 'lucide-react';
 
 type Kind = 'school' | 'family' | 'guardian';
 
-const KINDS: { kind: Kind; icon: string; title: string; text: string }[] = [
-  { kind: 'school', icon: '🏫', title: 'Sou de uma escola', text: 'Cadastre turmas e crianças e acompanhe a escola toda.' },
-  { kind: 'family', icon: '🏠', title: 'Sou de uma família', text: 'Cadastre seus filhos e acompanhe cada um em casa.' },
-  { kind: 'guardian', icon: '🔑', title: 'Tenho um código da escola', text: 'A escola me deu o código do meu filho.' },
+const KINDS: { kind: Kind; icon: LucideIcon; title: string; text: string }[] = [
+  { kind: 'school', icon: School, title: 'Sou de uma escola', text: 'Cadastre turmas e crianças e acompanhe a escola toda.' },
+  { kind: 'family', icon: House, title: 'Sou de uma família', text: 'Cadastre seus filhos e acompanhe cada um em casa.' },
+  { kind: 'guardian', icon: KeyRound, title: 'Tenho um código da escola', text: 'A escola me deu o código do meu filho.' },
 ];
 
 function AuthShell({ children, title }: { children: React.ReactNode; title: string }) {
   return (
-    <div className="kid-bg flex min-h-dvh items-center justify-center p-4">
+    <div className="flex min-h-dvh items-center justify-center p-4">
       <div className="card w-full max-w-lg">
         <Link to="/" className="mb-4 flex items-center gap-2">
-          <Lumi size={48} />
-          <span className="font-display text-2xl font-extrabold text-violet">GuaráGames</span>
+          <Brand size="lg" />
         </Link>
         <h1 className="mb-4 font-display text-2xl font-extrabold">{title}</h1>
         {children}
@@ -70,12 +70,12 @@ export function Login() {
         </button>
         <p className="text-center text-sm font-semibold text-muted">
           Ainda não tem conta?{' '}
-          <Link to="/cadastro" className="font-extrabold text-violet">
+          <Link to="/cadastro" className="font-extrabold text-gold">
             Cadastre-se grátis
           </Link>
         </p>
         {import.meta.env.DEV && (
-          <p className="rounded-xl bg-soft p-2 text-center text-xs text-ink-2">
+          <p className="rounded-xl bg-night-3 p-2 text-center text-xs text-ink-2">
             Demonstração: gestora <b>gestor@gestor.com</b> / <b>gestor123456</b> · educadora <b>educadora@guaragames.local</b> ou responsável <b>familia@guaragames.local</b> / <b>guara12345</b>
           </p>
         )}
@@ -101,9 +101,11 @@ export function Signup() {
             key={k.kind}
             type="button"
             onClick={() => setKind(k.kind)}
-            className={clsx('flex items-center gap-3 rounded-2xl border-2 p-3 text-left', kind === k.kind ? 'border-violet bg-soft' : 'border-line bg-paper')}
+            className={clsx('flex items-center gap-3 rounded-2xl border-2 p-3 text-left', kind === k.kind ? 'border-gold bg-night-3' : 'border-line bg-night-2')}
           >
-            <span className="text-3xl">{k.icon}</span>
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-night-3 text-gold">
+              <k.icon size={22} />
+            </span>
             <span>
               <span className="block font-extrabold">{k.title}</span>
               <span className="text-xs font-semibold text-muted">{k.text}</span>
@@ -164,7 +166,7 @@ export function Signup() {
           <input type="checkbox" className="mt-1 h-4 w-4" checked={consent} onChange={(e) => setConsent(e.target.checked)} required />
           <span>
             Sou responsável pelas crianças que vou cadastrar (ou a escola tem a autorização das famílias) e li a{' '}
-            <Link to="/privacidade" className="font-extrabold text-violet" target="_blank">
+            <Link to="/privacidade" className="font-extrabold text-gold" target="_blank">
               política de privacidade
             </Link>
             .
@@ -176,7 +178,7 @@ export function Signup() {
         </button>
         <p className="text-center text-sm font-semibold text-muted">
           Já tem conta?{' '}
-          <Link to="/entrar" className="font-extrabold text-violet">
+          <Link to="/entrar" className="font-extrabold text-gold">
             Entrar
           </Link>
         </p>

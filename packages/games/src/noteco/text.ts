@@ -26,7 +26,7 @@ export const TEXT: Localized<NotEcoText> = {
   'pt-BR': {
     name: 'NotEco',
     goal: (last, penalty, name) =>
-      `Corrida pelo alfabeto: saia do A e passe pelas letras em ordem (B, C, D…) até o ${last}, o mais rápido que puder. Bater num obstáculo te leva de volta à última letra, com +${penalty} s. ${name} é parede: o foguete quica nela.`,
+      `Corrida pelo alfabeto: saia do A e passe pelas letras em ordem (B, C, D…) até o ${last}, o mais rápido que puder. Bater num obstáculo te leva de volta à última letra, com +${penalty} s. ${name} é parede: o foguete quica nele.`,
     brakeKey: 'S / ↓  frear',
     noRecord: 'Ainda sem recorde.',
     progress: (time, reached, total) => `${time} · ${reached}/${total} letras`,
@@ -41,7 +41,7 @@ export const TEXT: Localized<NotEcoText> = {
   en: {
     name: 'NotEco',
     goal: (last, penalty, name) =>
-      `Alphabet race: leave A and fly through the letters in order (B, C, D…) up to ${last}, as fast as you can. Hitting an obstacle sends you back to the last letter, with +${penalty} s. ${name} is a wall: the rocket bounces off her.`,
+      `Alphabet race: leave A and fly through the letters in order (B, C, D…) up to ${last}, as fast as you can. Hitting an obstacle sends you back to the last letter, with +${penalty} s. ${name} is a wall: the rocket bounces off him.`,
     brakeKey: 'S / ↓  brake',
     noRecord: 'No record yet.',
     progress: (time, reached, total) => `${time} · ${reached}/${total} letters`,
@@ -56,7 +56,7 @@ export const TEXT: Localized<NotEcoText> = {
   es: {
     name: 'NotEco',
     goal: (last, penalty, name) =>
-      `Carrera por el alfabeto: sal de la A y pasa por las letras en orden (B, C, D…) hasta la ${last}, lo más rápido que puedas. Chocar con un obstáculo te regresa a la última letra, con +${penalty} s. ${name} es una pared: el cohete rebota en ella.`,
+      `Carrera por el alfabeto: sal de la A y pasa por las letras en orden (B, C, D…) hasta la ${last}, lo más rápido que puedas. Chocar con un obstáculo te regresa a la última letra, con +${penalty} s. ${name} es una pared: el cohete rebota en él.`,
     brakeKey: 'S / ↓  frenar',
     noRecord: 'Aún sin récord.',
     progress: (time, reached, total) => `${time} · ${reached}/${total} letras`,

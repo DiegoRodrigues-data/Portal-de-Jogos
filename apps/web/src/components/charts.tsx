@@ -7,16 +7,21 @@ import clsx from 'clsx';
 import { useState, type ReactNode } from 'react';
 
 import { fmtDay, fmtMinutes } from '../lib/format';
+import { SkillIcon } from './icons';
 
-/** Rampa sequencial azul (validada para daltonismo e contraste na skill de visualização). */
-const RAMP = ['#cde2fb', '#b7d3f6', '#9ec5f4', '#86b6ef', '#6da7ec', '#5598e7', '#3987e5', '#2a78d6', '#256abf', '#1c5cab', '#184f95', '#104281'];
-export const SERIES = '#2a78d6';
-const INK = '#2a1f4a';
+/**
+ * Rampa sequencial azul (da skill de visualização) no modo escuro: nota baixa = tom escuro,
+ * perto da superfície; nota alta = tom claro, que se destaca no fundo noturno.
+ */
+const RAMP = ['#0d366b', '#104281', '#184f95', '#1c5cab', '#256abf', '#2a78d6', '#3987e5', '#5598e7', '#6da7ec', '#86b6ef', '#9ec5f4', '#cde2fb'];
+/** Cor da série no fundo escuro (slot 1 do modo escuro). */
+export const SERIES = '#3987e5';
+const DARK_TEXT = '#0b1026';
 
 /** Cor de uma nota 0..100 na rampa; texto claro nos tons escuros. */
 export function scoreColor(score: number) {
   const i = Math.max(0, Math.min(RAMP.length - 1, Math.floor((score / 100) * RAMP.length)));
-  return { bg: RAMP[i]!, fg: i >= 7 ? '#ffffff' : INK };
+  return { bg: RAMP[i]!, fg: i >= 8 ? DARK_TEXT : '#ffffff' };
 }
 
 // ------------------------------------------------------------------ dica
@@ -28,7 +33,7 @@ export function useTip() {
   const node = tip ? (
     <div
       role="tooltip"
-      className="pointer-events-none fixed z-50 max-w-64 rounded-xl border border-line bg-paper px-3 py-2 text-xs font-semibold text-ink shadow-lg"
+      className="pointer-events-none fixed z-50 max-w-64 rounded-xl border border-line bg-night-2 px-3 py-2 text-xs font-semibold text-ink shadow-lg"
       style={{ left: Math.min(tip.x + 14, window.innerWidth - 260), top: tip.y + 14 }}
     >
       {tip.content}
@@ -39,14 +44,18 @@ export function useTip() {
 
 // ------------------------------------------------------------------ número em destaque
 
-export function StatTile({ label, value, hint, icon }: { label: string; value: ReactNode; hint?: ReactNode; icon?: string }) {
+export function StatTile({ label, value, hint, icon }: { label: string; value: ReactNode; hint?: ReactNode; icon?: ReactNode }) {
   return (
     <div className="card flex flex-col gap-1 !p-4">
       <div className="flex items-center gap-2 text-xs font-extrabold tracking-wide text-muted uppercase">
-        {icon && <span aria-hidden>{icon}</span>}
+        {icon && (
+          <span aria-hidden className="grid size-7 place-items-center rounded-lg bg-night-3 text-gold">
+            {icon}
+          </span>
+        )}
         {label}
       </div>
-      <div className="font-display text-3xl leading-none font-extrabold text-ink">{value}</div>
+      <div className="font-display text-3xl leading-none text-ink">{value}</div>
       {hint && <div className="text-xs text-muted">{hint}</div>}
     </div>
   );
@@ -98,9 +107,7 @@ export function SkillBars({
                 tip.show(
                   e,
                   <div>
-                    <div className="font-extrabold">
-                      {info.icon} {info.name}
-                    </div>
+                    <div className="font-extrabold">{info.name}</div>
                     <div>{p.score === null ? 'Ainda sem partidas suficientes' : `${seriesLabel}: ${p.score}`}</div>
                     {ref !== undefined && (
                       <div>
@@ -114,10 +121,11 @@ export function SkillBars({
               }
               onPointerLeave={tip.hide}
             >
-              <span className="truncate text-sm font-bold text-ink-2">
-                <span aria-hidden>{info.icon}</span> {info.short}
+              <span className="flex min-w-0 items-center gap-2 text-sm font-bold text-ink-2">
+                <SkillIcon skill={p.skill} size={22} />
+                <span className="truncate">{info.short}</span>
               </span>
-              <div className="relative h-5 rounded-md bg-soft" role="img" aria-label={`${info.name}: ${p.score ?? 'sem dados'}${ref !== undefined ? `, referência ${ref}` : ''}`}>
+              <div className="relative h-5 rounded-md bg-night-3" role="img" aria-label={`${info.name}: ${p.score ?? 'sem dados'}${ref !== undefined ? `, referência ${ref}` : ''}`}>
                 {p.score !== null && (
                   <div className="absolute inset-y-0 left-0 rounded-r-[4px]" style={{ width: `${Math.max(1.5, p.score)}%`, background: SERIES, opacity: p.confidence === 'baixa' ? 0.45 : 1 }} />
                 )}
@@ -226,8 +234,8 @@ export function Heatmap({
             <th />
             {skills.map((s) => (
               <th key={s} className="min-w-11 px-0.5 pb-1 text-center align-bottom text-[11px] font-extrabold text-ink-2" title={SKILL_INFO[s].name}>
-                <div aria-hidden className="text-base">
-                  {SKILL_INFO[s].icon}
+                <div aria-hidden className="mb-1 flex justify-center">
+                  <SkillIcon skill={s} size={24} />
                 </div>
                 <div className="leading-tight">{SKILL_INFO[s].short}</div>
               </th>
@@ -248,14 +256,14 @@ export function Heatmap({
                   <td
                     key={s}
                     className="h-9 rounded-md text-center text-xs font-extrabold tabular-nums"
-                    style={c ? { background: c.bg, color: c.fg } : { background: '#f4f0ff', color: '#7a7398' }}
+                    style={c ? { background: c.bg, color: c.fg } : { background: '#1b2550', color: '#aab4dc' }}
                     onPointerMove={(e) =>
                       tip.show(
                         e,
                         <div>
                           <div className="font-extrabold">{typeof r.label === 'string' ? r.label : r.sub ?? ''}</div>
                           <div>
-                            {SKILL_INFO[s].icon} {SKILL_INFO[s].name}: {v ?? 'sem dados'}
+                            {SKILL_INFO[s].name}: {v ?? 'sem dados'}
                           </div>
                         </div>,
                       )
@@ -296,7 +304,7 @@ const STATUS = {
 export function StatusBadge({ kind, children }: { kind: keyof typeof STATUS; children?: ReactNode }) {
   const s = STATUS[kind];
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-line bg-paper px-2 py-0.5 text-xs font-bold text-ink">
+    <span className="inline-flex items-center gap-1 rounded-full border border-line bg-night-2 px-2 py-0.5 text-xs font-bold text-ink">
       <span className="inline-grid h-4 min-w-4 place-items-center rounded-full px-0.5 text-[9px] text-white" style={{ background: s.color }} aria-hidden>
         {s.icon}
       </span>

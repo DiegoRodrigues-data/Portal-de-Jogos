@@ -2,15 +2,14 @@
 import { GAMES, SKILL_INFO, SKILLS } from '@portal/shared';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Lumi } from '../components/Lumi';
+import { Brand } from '../components/Guara';
 
 function Page({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="kid-bg min-h-dvh px-4 py-8">
+    <div className="min-h-dvh px-4 py-8">
       <article className="card mx-auto max-w-3xl">
         <Link to="/" className="mb-4 flex items-center gap-2">
-          <Lumi size={44} />
-          <span className="font-display text-xl font-extrabold text-violet">GuaráGames</span>
+          <Brand size="lg" />
         </Link>
         <h1 className="mb-4 font-display text-3xl font-extrabold">{title}</h1>
         <div className="flex flex-col gap-3 text-[15px] leading-relaxed font-semibold text-ink-2 [&_h2]:mt-3 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-extrabold [&_h2]:text-ink [&_li]:ml-5 [&_li]:list-disc">
@@ -58,7 +57,7 @@ export function About() {
       <ul>
         {SKILLS.map((s) => (
           <li key={s}>
-            {SKILL_INFO[s].icon} <b>{SKILL_INFO[s].name}</b>: {SKILL_INFO[s].about}
+            <b>{SKILL_INFO[s].name}</b>: {SKILL_INFO[s].about}
           </li>
         ))}
       </ul>

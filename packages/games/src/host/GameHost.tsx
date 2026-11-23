@@ -1,5 +1,5 @@
 // Tela de jogo do portal: mostra um MiniGame em tela cheia sobre um cenário colorido,
-// com a Lumi no canto, a barra (pausa, som, tela cheia, sair), os botões de toque nos
+// com o Guará no canto, a barra (pausa, som, tela cheia, sair), os botões de toque nos
 // celulares e a telemetria de cada partida (SessionRecorder → onSession).
 //
 // Escala: o jogo trabalha numa área de pelo menos 640 px de altura (paisagem) ou 480 px
@@ -7,7 +7,8 @@
 // menores a área é desenhada reduzida (transform: scale), e o painel e os botões de
 // toque ficam do tamanho certo para o dedo.
 import type { SessionInput } from '@portal/shared';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { LogOut, Maximize, Pause, RotateCw, Smartphone, Volume2, VolumeX } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 import { isTouch, setRenderRatio } from '../core/device';
 import type { Lang } from '../core/i18n';
@@ -25,17 +26,18 @@ import { pressKey, TouchControls } from './TouchControls';
 
 export { hostLayout };
 
+/** Cenário atrás dos jogos: uma noite no Cerrado (o lobo-guará é noturno), no tom "night" do portal. */
 const SCENE = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900' preserveAspectRatio='xMidYMid slice'>
-<defs><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#5b7cfa'/><stop offset='.55' stop-color='#9775fa'/><stop offset='1' stop-color='#f783ac'/></linearGradient>
-<radialGradient id='sun'><stop offset='0' stop-color='#fff3bf'/><stop offset='.6' stop-color='#ffd43b'/><stop offset='1' stop-color='#ffd43b' stop-opacity='0'/></radialGradient></defs>
+<defs><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#070b1f'/><stop offset='.6' stop-color='#121a3a'/><stop offset='1' stop-color='#24306a'/></linearGradient>
+<radialGradient id='m'><stop offset='0' stop-color='#fff6d6'/><stop offset='.35' stop-color='#ffe9a8' stop-opacity='.55'/><stop offset='1' stop-color='#ffcc00' stop-opacity='0'/></radialGradient></defs>
 <rect width='1600' height='900' fill='url(#s)'/>
-<circle cx='1240' cy='210' r='150' fill='url(#sun)'/>
-<g fill='#fff' opacity='.75'><ellipse cx='260' cy='170' rx='110' ry='38'/><ellipse cx='330' cy='150' rx='70' ry='40'/><ellipse cx='820' cy='110' rx='90' ry='30'/><ellipse cx='880' cy='95' rx='55' ry='32'/></g>
-<path d='M0 640 Q260 520 520 610 T1040 600 T1600 560 V900 H0Z' fill='#63e6be'/>
-<path d='M0 720 Q300 640 640 710 T1260 690 T1600 680 V900 H0Z' fill='#38d9a9'/>
-<path d='M0 800 Q400 740 800 790 T1600 770 V900 H0Z' fill='#20c997'/>
-<g fill='#ffe066'><circle cx='180' cy='770' r='9'/><circle cx='420' cy='812' r='7'/><circle cx='980' cy='800' r='8'/><circle cx='1380' cy='760' r='9'/></g>
-<g fill='#ff8787'><circle cx='300' cy='830' r='8'/><circle cx='1150' cy='840' r='7'/><circle cx='700' cy='760' r='6'/></g>
+<circle cx='1260' cy='170' r='170' fill='url(#m)'/><circle cx='1260' cy='170' r='46' fill='#fff3cf'/>
+<g fill='#fff' opacity='.7'><circle cx='120' cy='90' r='1.6'/><circle cx='260' cy='200' r='1.2'/><circle cx='420' cy='70' r='1.8'/><circle cx='610' cy='160' r='1.2'/><circle cx='760' cy='60' r='1.5'/><circle cx='900' cy='210' r='1.1'/><circle cx='1030' cy='110' r='1.7'/><circle cx='1440' cy='300' r='1.3'/><circle cx='1520' cy='90' r='1.5'/><circle cx='330' cy='330' r='1'/><circle cx='980' cy='330' r='1.2'/><circle cx='60' cy='280' r='1.4'/></g>
+<path d='M0 650 Q300 560 620 630 T1240 610 T1600 590 V900 H0Z' fill='#1b2550'/>
+<path d='M0 740 Q360 680 760 730 T1600 720 V900 H0Z' fill='#151d42'/>
+<g stroke='#0e1433' stroke-width='9' stroke-linecap='round' fill='none'><path d='M210 700 q-10 -60 20 -110 q20 -30 -10 -70'/><path d='M230 600 q40 -20 60 -60'/><path d='M1380 690 q15 -70 -15 -120 q-20 -35 10 -80'/><path d='M1370 580 q-45 -15 -70 -50'/></g>
+<g fill='#0e1433'><ellipse cx='225' cy='520' rx='70' ry='34'/><ellipse cx='292' cy='540' rx='44' ry='22'/><ellipse cx='1375' cy='500' rx='74' ry='34'/><ellipse cx='1300' cy='525' rx='46' ry='22'/></g>
+<path d='M0 820 Q420 780 820 815 T1600 805 V900 H0Z' fill='#0e1433'/>
 </svg>`)}")`;
 
 function useViewport() {
@@ -62,7 +64,7 @@ export type GameHostProps = {
   mascotName?: string;
 };
 
-function RoundButton({ label, onPress, children }: { label: string; onPress: () => void; children: string }) {
+function RoundButton({ label, onPress, children }: { label: string; onPress: () => void; children: ReactNode }) {
   return (
     <button
       type="button"
@@ -70,14 +72,14 @@ function RoundButton({ label, onPress, children }: { label: string; onPress: () 
       title={label}
       onMouseDown={(e) => e.preventDefault()}
       onClick={onPress}
-      style={{ width: 46, height: 46, borderRadius: 23, border: '3px solid #fff', background: 'rgba(42, 31, 74, 0.55)', color: '#fff', fontSize: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', backdropFilter: 'blur(4px)', pointerEvents: 'auto' }}
+      style={{ width: 44, height: 44, borderRadius: 14, border: '1px solid #2c3a78', background: 'rgba(18, 26, 58, 0.78)', color: '#eef2ff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', backdropFilter: 'blur(6px)', boxShadow: '0 4px 12px -4px rgba(0,0,0,0.6)', pointerEvents: 'auto' }}
     >
       {children}
     </button>
   );
 }
 
-export function GameHost({ game, onExit, onSession, lang = 'pt-BR', mascotName = 'Lumi' }: GameHostProps) {
+export function GameHost({ game, onExit, onSession, lang = 'pt-BR', mascotName = 'Guará' }: GameHostProps) {
   const { w, h } = useViewport();
   const layout = useMemo(() => hostLayout(w, h), [w, h]);
   const [placed, setPlaced] = useState<{ x: number; y: number } | null | undefined>(undefined);
@@ -181,7 +183,7 @@ export function GameHost({ game, onExit, onSession, lang = 'pt-BR', mascotName =
   const needsRotate = game.orientation === 'landscape' && layout.portrait && !rotateOk;
 
   return (
-    <div style={{ position: 'fixed', inset: 0, overflow: 'hidden', background: '#5b7cfa', backgroundImage: SCENE, backgroundSize: 'cover', backgroundPosition: 'center', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
+    <div style={{ position: 'fixed', inset: 0, overflow: 'hidden', background: '#0b1026', backgroundImage: SCENE, backgroundSize: 'cover', backgroundPosition: 'center', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
       <div style={{ position: 'absolute', left: 0, top: 0, width: layout.width, height: layout.height, transform: `scale(${layout.scale})`, transformOrigin: '0 0' }}>
         <HostScaleContext.Provider value={layout.scale}>
           <HerBoxContext.Provider value={box}>
@@ -210,30 +212,33 @@ export function GameHost({ game, onExit, onSession, lang = 'pt-BR', mascotName =
             pressKey(game.pauseKey ?? 'KeyP', 'keyup');
           }}
         >
-          ⏸
+          <Pause size={20} fill="currentColor" />
         </RoundButton>
         <RoundButton label={muted ? 'Ligar o som' : 'Desligar o som'} onPress={toggleMuted}>
-          {muted ? '🔇' : '🔊'}
+          {muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
         </RoundButton>
         {touch && (
           <RoundButton label="Tela cheia" onPress={fullscreen}>
-            ⛶
+            <Maximize size={19} />
           </RoundButton>
         )}
         <RoundButton label="Sair do jogo" onPress={exit}>
-          ✖
+          <LogOut size={19} />
         </RoundButton>
       </div>
       {touch && game.touch && <TouchControls layout={game.touch} size={Math.max(56, Math.min(76, Math.min(w, h) * 0.17))} />}
       {needsRotate && (
-        <div style={{ position: 'absolute', inset: 0, zIndex: 40, background: 'rgba(42, 31, 74, 0.92)', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18, padding: 24, textAlign: 'center', fontFamily: "'Nunito', system-ui, sans-serif" }}>
-          <div style={{ fontSize: 72, animation: 'lumi-tilt 1.6s ease-in-out infinite' }}>📱↻</div>
-          <div style={{ fontSize: 24, fontWeight: 800 }}>Gire o aparelho para jogar deitado</div>
+        <div style={{ position: 'absolute', inset: 0, zIndex: 40, background: 'rgba(11, 16, 38, 0.95)', color: '#eef2ff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18, padding: 24, textAlign: 'center', fontFamily: "'Inter', system-ui, sans-serif" }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#ffcc00', animation: 'guara-tilt 1.6s ease-in-out infinite' }}>
+            <Smartphone size={64} strokeWidth={1.8} />
+            <RotateCw size={40} strokeWidth={2.2} />
+          </div>
+          <div style={{ fontSize: 22, fontFamily: "'Russo One', system-ui, sans-serif" }}>Gire o aparelho para jogar deitado</div>
           <div style={{ display: 'flex', gap: 12 }}>
-            <button type="button" onClick={() => setRotateOk(true)} style={{ padding: '12px 18px', borderRadius: 16, border: 'none', background: '#ece6ff', color: '#2a1f4a', fontWeight: 800, fontSize: 16 }}>
+            <button type="button" onClick={() => setRotateOk(true)} style={{ padding: '12px 18px', borderRadius: 12, border: 'none', background: '#ffcc00', color: '#0b1026', fontWeight: 800, fontSize: 16, boxShadow: '0 5px 0 0 #b38f00' }}>
               Jogar assim mesmo
             </button>
-            <button type="button" onClick={exit} style={{ padding: '12px 18px', borderRadius: 16, border: '2px solid #fff', background: 'transparent', color: '#fff', fontWeight: 800, fontSize: 16 }}>
+            <button type="button" onClick={exit} style={{ padding: '12px 18px', borderRadius: 12, border: '1px solid #2c3a78', background: '#1b2550', color: '#eef2ff', fontWeight: 800, fontSize: 16 }}>
               Voltar
             </button>
           </div>

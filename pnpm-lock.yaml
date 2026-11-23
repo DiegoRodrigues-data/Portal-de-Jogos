@@ -169,6 +169,9 @@ importers:
       '@portal/shared':
         specifier: workspace:*
         version: link:../shared
+      lucide-react:
+        specifier: ^0.474.0
+        version: 0.474.0(react@19.3.1)
     devDependencies:
       '@types/react':
         specifier: ^19.0.8

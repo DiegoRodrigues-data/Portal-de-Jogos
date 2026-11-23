@@ -46,7 +46,7 @@ pnpm --filter @portal/api exec vitest run -t "telemetria"   # um teste da API
   `herBody`: o mascote é parte da cena), `screens.ts` (`hostLayout`: área lógica ≥ 640 px de altura em paisagem,
   ≥ 480 de largura em retrato; mascote embaixo à direita), `audio/` (MIDI embutido, sintetizador WebAudio).
 - `host/`: `GameHost` (tela cheia, escala, barra, botões de toque, girar o aparelho), `Mascot` + `mascot-svg.ts`
-  (Lumi em SVG; `portrait()` dá as caretas como imagem), `TouchControls` (botões que disparam `KeyboardEvent`
+  (o Guará, lobo-guará cartoon em SVG; `portrait()` dá as caretas como imagem), `TouchControls` (botões que disparam `KeyboardEvent`
   sintético — o jogo só escuta o teclado), `recorder.ts` (`SessionRecorder`: fases → tempo jogado sem pausas; eventos →
   acertos/erros; fecha a partida em `over`/`won`/sair).
 - Os jogos são compilados junto com a web (o `tsconfig` da web desliga `noUncheckedIndexedAccess` por isso) e ficam

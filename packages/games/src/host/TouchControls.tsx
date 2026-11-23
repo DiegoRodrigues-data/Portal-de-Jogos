@@ -1,9 +1,26 @@
 // Botões de toque dos jogos de teclado: cada botão aperta uma tecla (KeyboardEvent
 // sintético na janela), e o jogo, que já escuta o teclado (useGameKeys), não precisa
 // saber de toque. `hold` segura a tecla enquanto o dedo estiver no botão.
+import { ArrowDownToLine, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronsDown, ChevronUp, Crosshair, Flag, RotateCw, Scissors, Sparkles, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 
 import type { TouchButton, TouchLayout } from '../types';
+
+/** Os rótulos dos botões (símbolos curtos definidos pelos jogos) viram ícones lucide. */
+const GLYPHS: Record<string, LucideIcon> = {
+  '◀': ChevronLeft,
+  '▶': ChevronRight,
+  '▲': ChevronUp,
+  '▼': ChevronDown,
+  '●': Crosshair,
+  '★': Sparkles,
+  '✔': Check,
+  '↻': RotateCw,
+  '⇓': ChevronsDown,
+  '⬇': ArrowDownToLine,
+  '✂': Scissors,
+  '🚩': Flag,
+};
 
 export function pressKey(code: string, type: 'keydown' | 'keyup') {
   window.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true, cancelable: true }));
@@ -11,6 +28,7 @@ export function pressKey(code: string, type: 'keydown' | 'keyup') {
 
 function Button({ b, size }: { b: TouchButton; size: number }) {
   const held = useRef(false);
+  const Icon = GLYPHS[b.label];
   const release = () => {
     if (held.current) {
       held.current = false;
@@ -43,16 +61,17 @@ function Button({ b, size }: { b: TouchButton; size: number }) {
         width: size,
         height: size,
         borderRadius: size / 2,
-        border: '3px solid rgba(255,255,255,0.85)',
-        background: b.color ?? 'rgba(108, 76, 245, 0.55)',
-        color: '#fff',
+        border: `2px solid ${b.color ? 'rgba(255,255,255,0.55)' : 'rgba(255, 204, 0, 0.75)'}`,
+        background: b.color ?? 'rgba(18, 26, 58, 0.62)',
+        color: b.color ? '#fff' : '#ffcc00',
         fontSize: size * 0.42,
         fontWeight: 800,
         lineHeight: 1,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        boxShadow: '0 4px 0 rgba(0,0,0,0.25)',
+        backdropFilter: 'blur(4px)',
+        boxShadow: '0 4px 0 rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.12)',
         touchAction: 'none',
         userSelect: 'none',
         WebkitUserSelect: 'none',
@@ -61,7 +80,7 @@ function Button({ b, size }: { b: TouchButton; size: number }) {
         cursor: 'pointer',
       }}
     >
-      {b.label}
+      {Icon ? <Icon size={size * 0.5} strokeWidth={2.6} /> : b.label}
     </button>
   );
 }

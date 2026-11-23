@@ -18,7 +18,7 @@ export const TEXT: Localized<FliperamaText> = {
   'pt-BR': {
     name: 'Fliperama',
     goal: (name, balls, touch) =>
-      `${touch ? 'Segure o botão ⬇' : 'Segure espaço'} para puxar a mola e solte para lançar a bola. Use os flippers para a bola não cair: na ponta eles chutam mais forte. Derrube todos os alvos para passar de nível. ${name} é o rebatedor gigante: bater nela vale pontos. Você tem ${balls} bolas.`,
+      `${touch ? 'Segure o botão ⬇' : 'Segure espaço'} para puxar a mola e solte para lançar a bola. Use os flippers para a bola não cair: na ponta eles chutam mais forte. Derrube todos os alvos para passar de nível. ${name} é o rebatedor gigante: bater nele vale pontos. Você tem ${balls} bolas.`,
     keys: { flippers: 'A D / ← →  flipper esq. e dir.', launch: 'espaço  segure e solte: lançar' },
     noRecord: 'Ainda sem recorde.',
     reached: (level) => `Chegou ao nível ${level}`,
@@ -28,7 +28,7 @@ export const TEXT: Localized<FliperamaText> = {
   en: {
     name: 'Pinball',
     goal: (name, balls, touch) =>
-      `${touch ? 'Hold the ⬇ button' : 'Hold space'} to pull the plunger and let go to launch the ball. Use the flippers to keep the ball in play: their tips kick hardest. Knock down every target to clear a level. ${name} is the giant bumper: hitting her scores points. You have ${balls} balls.`,
+      `${touch ? 'Hold the ⬇ button' : 'Hold space'} to pull the plunger and let go to launch the ball. Use the flippers to keep the ball in play: their tips kick hardest. Knock down every target to clear a level. ${name} is the giant bumper: hitting him scores points. You have ${balls} balls.`,
     keys: { flippers: 'A D / ← →  left and right flipper', launch: 'space  hold and release: launch' },
     noRecord: 'No record yet.',
     reached: (level) => `Reached level ${level}`,

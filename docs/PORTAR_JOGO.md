@@ -1,7 +1,7 @@
 # Como adaptar (ou criar) um jogo para o portal
 
 Os jogos vieram do app de desktop `Char/Mini_Jogos` (só teclado, com a personagem na área de trabalho). No portal eles
-rodam no navegador, no computador e no celular, com o mascote **Lumi** no lugar da personagem e telemetria de cada
+rodam no navegador, no computador e no celular, com o mascote **Guará** no lugar da personagem e telemetria de cada
 partida. Referências já adaptadas: `packages/games/src/memoria` (só toque/clique) e `src/astro-defensor` (teclas
 seguradas + botões de toque).
 
@@ -9,8 +9,8 @@ seguradas + botões de toque).
 
 - `react-native` virou `../shared/ui` (View/Text/Pressable/StyleSheet em DOM); `src/i18n`, `src/brain/signals` e
   `src/rig/*` viraram `../core/*`.
-- O `GameHost` (`src/host/GameHost.tsx`) mostra o jogo em tela cheia sobre um cenário colorido (o "papel de parede"
-  que o véu do jogo cobre), com a Lumi numa caixa no canto de baixo à direita (`character`), a barra (pausa, som,
+- O `GameHost` (`src/host/GameHost.tsx`) mostra o jogo em tela cheia sobre um cenário noturno do Cerrado (o "papel de parede"
+  que o véu do jogo cobre), com o Guará numa caixa no canto de baixo à direita (`character`), a barra (pausa, som,
   tela cheia, sair) e os botões de toque. `onGesture`, `onLook`, `onPlaceHer` e `portrait` funcionam como antes.
 - Área lógica: em paisagem o jogo sempre tem ≥ 640 px de altura, em retrato ≥ 480 px de largura; telas menores
   mostram a área reduzida (`transform: scale`). Por isso **nunca use `e.clientX/Y` direto**.
@@ -39,7 +39,7 @@ seguradas + botões de toque).
    - `pauseKey` se a pausa não for `KeyP` (ex.: Forca usa `Tab`).
 8. **Toda ação essencial precisa existir no toque**: escolher opções, virar, marcar bandeira (toque longo ou botão de
    modo), digitar letras (teclado na tela), etc. Iniciar/Jogar de novo já vêm do painel.
-9. **Textos** (`text.ts`, três idiomas): o mascote é a Lumi (`characterName`); troque menções à área de trabalho,
+9. **Textos** (`text.ts`, três idiomas): o mascote é o Guará (`characterName`, masculino: "o Guará", "nele"); troque menções à área de trabalho,
    janela, papel de parede e teclas ditas como única forma de jogar. Frases curtas e diretas (crianças de 4 a 10).
 10. **Testes** (`engine.test.ts`): manter os existentes e acrescentar um bloco "nas telas do portal" com
     `LANDSCAPE_SCREENS` (e `PORTRAIT_SCREENS` se `orientation: 'any'`) de `../shared/screens`, rodando o piloto
