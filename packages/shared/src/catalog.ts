@@ -3,40 +3,14 @@
 // recomendações) e pela API (telemetria e painéis). O jogo em si fica em @portal/games
 // com o mesmo `id`.
 import type { SkillId } from './skills';
+import { LEARN_GAMES } from './catalog-learn';
+import { VOICE_ENABLED } from './constants';
+import type { GameMeta } from './game-meta';
 
-/** casual: arcade de habilidade; educativo: treina um conteúdo de leve; aprendizagem: ensina um conteúdo. */
-export type GameKind = 'casual' | 'educativo' | 'aprendizagem';
+export * from './game-meta';
+export { LEARN_GAMES };
 
-/**
- * Métrica principal de uma partida: `score` (pontos, maior é melhor), `time` (segundos
- * para completar, menor é melhor, só vale quando venceu) ou `distance` (metros).
- */
-export type PrimaryMetric = 'score' | 'time' | 'distance';
-
-export type GameMeta = {
-  id: string;
-  name: string;
-  /** Uma frase para a criança (o portal lê em voz alta). */
-  pitch: string;
-  /** Idade mínima e máxima recomendadas (anos). */
-  ages: [number, number];
-  skills: Partial<Record<SkillId, number>>;
-  kind: GameKind;
-  primary: PrimaryMetric;
-  /**
-   * Valor "bom" esperado da métrica principal aos 4 e aos 10 anos (interpolado entre eles).
-   * Só vale até haver dados: com 20 partidas por faixa etária, o portal passa a comparar
-   * com a distribuição real (percentis).
-   */
-  prior: [number, number];
-  /** Emoji e cor do cartão. */
-  icon: string;
-  color: string;
-  /** Idioma das palavras (jogos de idiomas). */
-  wordLang?: 'pt-BR' | 'en' | 'es';
-};
-
-export const GAMES: GameMeta[] = [
+const ARCADE_GAMES: GameMeta[] = [
   {
     id: 'siga-o-mestre',
     name: 'Siga o Mestre',
@@ -342,6 +316,12 @@ export const GAMES: GameMeta[] = [
   },
 ];
 
+/** Todos os jogos: os de habilidade (arcade) e os de conteúdo (catalog-learn/). */
+export const GAMES: GameMeta[] = [...ARCADE_GAMES, ...LEARN_GAMES];
+
+/** Jogos que dá para jogar agora (os que dependem de narração ficam de fora com a voz desligada). */
+export const PLAYABLE_GAMES: GameMeta[] = GAMES.filter((g) => VOICE_ENABLED || !g.needsVoice);
+
 export const GAME_BY_ID: Record<string, GameMeta> = Object.fromEntries(GAMES.map((g) => [g.id, g]));
 
 export const AGES = [4, 5, 6, 7, 8, 9, 10] as const;
@@ -362,7 +342,7 @@ export function ageBand(ageYears: number): AgeBandId {
 /** Jogos indicados para uma idade (as idades fora de 4..10 usam a mais próxima). */
 export function gamesForAge(age: number): GameMeta[] {
   const a = Math.max(4, Math.min(10, age));
-  return GAMES.filter((g) => a >= g.ages[0] && a <= g.ages[1]);
+  return PLAYABLE_GAMES.filter((g) => a >= g.ages[0] && a <= g.ages[1]);
 }
 
 /** Peso de uma habilidade num jogo (0 quando ele não treina). */

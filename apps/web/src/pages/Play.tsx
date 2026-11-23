@@ -1,14 +1,18 @@
 // Tela de jogo: o GameHost em tela cheia. A partida que termina vai para a fila da
 // telemetria (lib/telemetry.ts), enviada quando houver criança identificada e rede.
-import { GAME_COMPONENTS, GameHost } from '@portal/games';
+import { GAME_COMPONENTS, GameHost, setLearnPlayer } from '@portal/games';
 import { useNavigate, useParams } from 'react-router';
 
+import { playerAge, useKid } from '../lib/kid';
 import { recordSession } from '../lib/telemetry';
 
 export function Play() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const game = GAME_COMPONENTS[id];
+  const kid = useKid();
+  // nível e revisão dos jogos de conteúdo ficam guardados por jogador neste aparelho
+  setLearnPlayer(kid.current?.kid.id ?? 'visitante', playerAge(kid) ?? 7, kid.current?.kid.name);
   if (!game) {
     return (
       <div className="grid min-h-dvh place-items-center p-6 text-center">

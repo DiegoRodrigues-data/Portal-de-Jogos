@@ -24,6 +24,7 @@ type Open = {
   mode: string | null;
   ended: 'win' | 'over' | null;
   result: string | undefined;
+  items: SessionInput['items'];
 };
 
 /** Fases em que o relógio não corre. 'won' (Labirinto, Lançamento) é um fim de partida vencida. */
@@ -70,7 +71,7 @@ export class SessionRecorder {
     if (active) {
       if (!o || o.ended) {
         if (o) {
-          this.close('over');
+          this.close(o.ended ?? 'over');
         }
         this.begin();
       } else if (o.runningSince === null) {
@@ -107,6 +108,9 @@ export class SessionRecorder {
     o.mode = info.mode || o.mode;
     if (info.result !== undefined) {
       o.result = info.result;
+    }
+    if (info.items) {
+      o.items = info.items.slice(0, 200);
     }
     if (info.metrics) {
       Object.assign(o.metrics, info.metrics);
@@ -170,6 +174,7 @@ export class SessionRecorder {
       mode: null,
       ended: null,
       result: undefined,
+      items: [],
     };
     this.inputs = { touch: 0, mouse: 0, keyboard: 0 };
     return this.open;
@@ -198,6 +203,7 @@ export class SessionRecorder {
       mode: o.mode,
       device: device && device[1] > 0 ? device[0] : 'mouse',
       lang: this.opts.lang?.() ?? 'pt-BR',
+      items: o.items,
     };
     // partida que nem começou de verdade (abriu e saiu) não vira registro
     if (session.durationMs < 1000 && result === 'quit') {

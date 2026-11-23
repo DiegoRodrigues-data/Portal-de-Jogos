@@ -19,6 +19,10 @@ import {
   Gamepad2,
   Gem,
   Gift,
+  Heart,
+  Map as MapIcon,
+  Microscope,
+  Palette,
   Globe,
   Joystick,
   KeyRound,
@@ -82,6 +86,10 @@ export const SKILL_ICONS: Record<SkillId, LucideIcon> = {
   linguagem: PenLine,
   matematica: Calculator,
   idiomas: Languages,
+  ciencias: Microscope,
+  sociedade: MapIcon,
+  socioemocional: Heart,
+  artes: Palette,
 };
 
 /** Mistura uma cor hex com branco (t > 0) ou preto (t < 0). */

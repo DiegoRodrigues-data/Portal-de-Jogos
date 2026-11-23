@@ -154,6 +154,22 @@ export interface KidLoginResponse {
 
 const count = z.number().int().min(0).max(100_000);
 
+/** Uma resposta num jogo de conteúdo: a base do domínio por objetivo. */
+export const itemResultSchema = z.object({
+  objective: z.string().min(1).max(60),
+  /** Identifica o item (ex.: "soma:3+4"), para achar os conteúdos com mais erros. */
+  item: z.string().min(1).max(80),
+  /** Acertou de primeira. */
+  correct: z.boolean(),
+  tries: z.number().int().min(1).max(20),
+  /** Tempo até a primeira resposta. */
+  ms: z.number().int().min(0).max(600_000),
+  hints: z.number().int().min(0).max(3),
+  /** Erro típico da primeira resposta errada (ERROR_TAGS). */
+  error: z.string().max(40).nullable().default(null),
+});
+export type ItemResult = z.infer<typeof itemResultSchema>;
+
 export const sessionInputSchema = z.object({
   /** Gerado no aparelho: reenviar a mesma partida não duplica. */
   id: z.string().uuid(),
@@ -171,6 +187,8 @@ export const sessionInputSchema = z.object({
   mode: z.string().max(40).nullable().default(null),
   device: z.enum(['touch', 'mouse', 'keyboard']),
   lang: z.enum(['pt-BR', 'en', 'es']).default('pt-BR'),
+  /** Respostas item a item (jogos de conteúdo). */
+  items: z.array(itemResultSchema).max(200).default([]),
 });
 export type SessionInput = z.infer<typeof sessionInputSchema>;
 

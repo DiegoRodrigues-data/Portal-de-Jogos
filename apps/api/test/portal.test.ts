@@ -25,6 +25,7 @@ const session = (over: Partial<SessionInput> = {}): SessionInput => ({
   mode: null,
   device: 'touch',
   lang: 'pt-BR',
+  items: [],
   ...over,
 });
 

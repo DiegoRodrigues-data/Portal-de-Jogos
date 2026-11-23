@@ -13,6 +13,10 @@ export const SKILLS = [
   'linguagem',
   'matematica',
   'idiomas',
+  'ciencias',
+  'sociedade',
+  'socioemocional',
+  'artes',
 ] as const;
 
 export type SkillId = (typeof SKILLS)[number];
@@ -130,5 +134,41 @@ export const SKILL_INFO: Record<SkillId, SkillInfo> = {
     color: '#1098ad',
     about: 'Vocabulário e escrita em inglês e espanhol.',
     tip: 'Músicas e desenhos no idioma, rotular objetos da casa em inglês/espanhol.',
+  },
+  ciencias: {
+    id: 'ciencias',
+    name: 'Ciências e natureza',
+    short: 'Ciências',
+    icon: '🔬',
+    color: '#37b24d',
+    about: 'Observar a natureza, o corpo e os materiais; levantar hipóteses e conferir.',
+    tip: 'Perguntar "o que você acha que vai acontecer?" antes de experiências simples: plantar feijão, misturar água e óleo.',
+  },
+  sociedade: {
+    id: 'sociedade',
+    name: 'Mundo e sociedade',
+    short: 'Mundo',
+    icon: '🗺️',
+    color: '#d9480f',
+    about: 'Lugares, mapas, tempo e história; regras de convivência e cidadania.',
+    tip: 'Desenhar juntos o caminho de casa até a escola, ver fotos antigas da família, conversar sobre regras da casa.',
+  },
+  socioemocional: {
+    id: 'socioemocional',
+    name: 'Emoções e convivência',
+    short: 'Emoções',
+    icon: '💛',
+    color: '#e64980',
+    about: 'Reconhecer e nomear o que sente, acalmar-se, entender o outro e resolver conflitos.',
+    tip: 'Nomear as emoções no dia a dia ("você ficou frustrado") e combinar juntos um jeito de se acalmar.',
+  },
+  artes: {
+    id: 'artes',
+    name: 'Artes e música',
+    short: 'Artes',
+    icon: '🎨',
+    color: '#9c36b5',
+    about: 'Cores, formas, padrões, ritmo e melodia; criar e apreciar.',
+    tip: 'Desenhar, cantar e batucar juntos; visitar e conversar sobre obras de arte e músicas.',
   },
 };

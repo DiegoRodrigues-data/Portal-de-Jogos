@@ -23,12 +23,14 @@ import { notEco } from './noteco';
 import { pousoLunar } from './pouso-lunar';
 import { rebatedor } from './rebatedor';
 import { saltoRitmico } from './salto-ritmico';
+import { LEARN_DEFS, laboratorio, learnMiniGame } from './learn';
 import type { MiniGame } from './types';
 
 export * from './core';
 export * from './host';
 export { HerBoxContext, HostScaleContext, speak } from './shared/Panel';
 export { isMuted, subscribeMuted, toggleMuted } from './shared/audio/player';
+export { dueByGame, levelsByGame, setLearnPlayer } from './learn';
 export type { Box, GameEventInfo, MiniGame, MiniGameProps, Portrait, TouchButton, TouchLayout } from './types';
 
 export const MINI_GAMES: MiniGame[] = [
@@ -57,6 +59,10 @@ export const MINI_GAMES: MiniGame[] = [
   forca,
   forcaIngles,
   forcaEspanhol,
+  // jogos de conteúdo (moldes de aprendizagem)
+  ...LEARN_DEFS.map(learnMiniGame),
+  // laboratório dos moldes (fora do catálogo: só em /jogar/laboratorio)
+  learnMiniGame(laboratorio),
 ];
 
 export const GAME_COMPONENTS: Record<string, MiniGame> = Object.fromEntries(MINI_GAMES.map((g) => [g.id, g]));

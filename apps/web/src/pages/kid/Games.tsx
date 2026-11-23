@@ -1,5 +1,5 @@
 // Vitrine dos jogos: filtro por idade (começa na idade de quem joga) e por habilidade.
-import { AGES, GAMES, SKILL_INFO, SKILLS, type SkillId } from '@portal/shared';
+import { AGES, PLAYABLE_GAMES as GAMES, SKILL_INFO, SKILLS, type SkillId } from '@portal/shared';
 import clsx from 'clsx';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';

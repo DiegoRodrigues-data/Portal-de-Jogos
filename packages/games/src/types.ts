@@ -12,7 +12,14 @@ import type { GameEvent, GamePhase } from './core/signals';
 export type Box = { x: number; y: number; width: number; height: number };
 
 /** Detalhes de um acontecimento. `metrics` são números do jogo que vão para a telemetria (ex.: `{ reactionMs: 312 }`). */
-export type GameEventInfo = { mode: string; score: number; result?: string; metrics?: Record<string, number> };
+export type GameEventInfo = {
+  mode: string;
+  score: number;
+  result?: string;
+  metrics?: Record<string, number>;
+  /** Respostas item a item (jogos de conteúdo): substitui a lista da partida. */
+  items?: { objective: string; item: string; correct: boolean; tries: number; ms: number; hints: number; error: string | null }[];
+};
 
 export type MiniGameProps = {
   /** Tamanho da área de jogo, em pixels do jogo (o GameHost pode mostrá-la reduzida). */

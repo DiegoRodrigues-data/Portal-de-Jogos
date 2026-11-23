@@ -42,7 +42,8 @@ describe('catálogo', () => {
       expect(gamesForAge(a).length).toBeGreaterThanOrEqual(5);
     }
     expect(gamesForAge(4).some((g) => g.id === 'astro-defensor')).toBe(false);
-    expect(gamesForAge(10).length).toBe(GAMES.length);
+    const at10 = new Set(gamesForAge(10).map((g) => g.id));
+    expect(GAMES.filter((g) => !g.objectives && g.ages[1] === 10).every((g) => at10.has(g.id))).toBe(true);
   });
 });
 
