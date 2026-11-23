@@ -14,13 +14,20 @@ Docs: `README.md` (como rodar, demonstração, deploy), `DECISIONS.md` (por que 
 Monorepo pnpm 9 + Turborepo, Node >= 22.
 
 ```bash
+corepack enable     # pnpm vem do corepack
 pnpm install
+cp .env.example apps/api/.env
 pnpm dev            # API :3001 (tsx watch) + web :5173 (Vite faz proxy de /api)
 pnpm lint | pnpm typecheck | pnpm test | pnpm build
 pnpm db:generate    # drizzle-kit: migração SQL a partir de apps/api/src/db/schema.ts
 pnpm --filter @portal/games exec vitest run src/memoria     # testes de um jogo
 pnpm --filter @portal/api exec vitest run -t "telemetria"   # um teste da API
 ```
+
+Sem `DATABASE_URL` a API usa PGlite em `apps/api/.data/pglite` (apague a pasta para zerar); com o banco vazio e
+`SEED_DEMO=true` nasce a escola de demonstração. Logins da demo na tabela do `README.md` (gestora:
+`gestor@gestor.com` / `gestor123456`). A web não tem testes próprios; confira mudanças de tela no navegador, também
+em tamanho de celular em pé e deitado.
 
 ## Arquitetura
 
@@ -45,12 +52,16 @@ pnpm --filter @portal/api exec vitest run -t "telemetria"   # um teste da API
   com 🔊), `loop.ts` (`useFrameLoop`, `useGameKeys`, recordes no localStorage), `draw.ts`, `layout.ts` (`arenaLayout`,
   `herBody`: o mascote é parte da cena), `screens.ts` (`hostLayout`: área lógica ≥ 640 px de altura em paisagem,
   ≥ 480 de largura em retrato; mascote embaixo à direita), `audio/` (MIDI embutido, sintetizador WebAudio).
-- `host/`: `GameHost` (tela cheia, escala, barra, botões de toque, girar o aparelho), `Mascot` + `mascot-svg.ts`
-  (o Guará, lobo-guará cartoon em SVG; `portrait()` dá as caretas como imagem), `TouchControls` (botões que disparam `KeyboardEvent`
+- `host/`: `GameHost` (tela cheia, escala, barra, botões de toque, girar o aparelho), `Mascot` (o Guará: usa a arte
+  de `mascot-art.ts` — `/mascote/<pose>.webp`, `artPortrait()` dá as caretas como imagem, com o recorte do rosto por
+  pose — e cai no SVG de `mascot-svg.ts` se a imagem não carregar), `TouchControls` (botões que disparam `KeyboardEvent`
   sintético — o jogo só escuta o teclado), `recorder.ts` (`SessionRecorder`: fases → tempo jogado sem pausas; eventos →
   acertos/erros; fecha a partida em `over`/`won`/sair).
 - Os jogos são compilados junto com a web (o `tsconfig` da web desliga `noUncheckedIndexedAccess` por isso) e ficam
-  num chunk à parte (`Play` em lazy); `@portal/games/mascot` exporta só o SVG para o resto do site.
+  num chunk à parte (`Play` em lazy). O resto do site importa só `@portal/games/mascot` (SVG) e
+  `@portal/games/mascot-art` (URLs da arte), nunca `@portal/games`, para não puxar os jogos para o bundle principal.
+- Mudo dos jogos: `localStorage['minijogos:mudo']` (`shared/audio/player.ts`); o "plop" das bolhas do início respeita
+  a mesma chave.
 
 ### API (`apps/api`): Fastify 5 + Drizzle
 - `buildApp` monta o `Ctx` (config, db, `MemoryStore`, `Clock`). Módulos em `src/modules/*`; rotas validam
@@ -71,13 +82,27 @@ pnpm --filter @portal/api exec vitest run -t "telemetria"   # um teste da API
   `VOICE_ENABLED = false` em `packages/shared/src/constants.ts` até a voz oficial; `SpeakButton` some, `speakText`/`speak` calam).
   O início usa `components/CerradoNight.tsx` (fundo animado em CSS/SVG; variante `short:` para celular deitado). Quem joga fica em
   `lib/kid.ts` (criança com token ou visitante com idade). `lib/telemetry.ts`: fila no localStorage, envio em lote.
+- Vitrine (`pages/kid/Games.tsx`): filtro de idade + `components/CategoryCarousel.tsx` ("Tudo" e uma categoria por
+  habilidade, contagem para a idade escolhida).
 - Painel (`pages/painel`, `components/AdultLayout.tsx`): escola escolhida em `?org=`. Gráficos próprios em
   `components/charts.tsx` (uma cor por gráfico, rampa azul validada para notas, dica no hover, números visíveis).
+
+### Visual e arte
+- Interface no design system do Xadrez: tokens em `apps/web/src/styles.css` (`night*`, `gold`, Russo One + Inter),
+  variantes `wide:` (paisagem larga) e `short:` (altura ≤ 520 px). Ícones lucide só na interface dos adultos e em
+  controles.
+- Para as crianças, a arte é ilustração kawaii gerada por IA (o usuário reprovou mascote desenhado em SVG e selos de
+  ícone de traço nos jogos): Guará em `apps/web/public/mascote/*.webp` (16 poses, briefing e origem em
+  `docs/MASCOTE_BRIEFING.md`) e uma ilustração por jogo em `apps/web/public/icones/<id>.webp` (`GameArt`/`GameBadge`
+  em `components/icons.tsx`, com o selo lucide como reserva). **Jogo novo precisa da ilustração**, no mesmo estilo,
+  com `mascote/neutral.webp` como referência; o PNG gerado passa por `python3 tools/arte.py icones <pasta>` (ou
+  `mascote`), que recorta pelo alfa e grava o WebP no tamanho certo. Gerar imagem usa a skill `/DCR-equipeIA`, que só
+  o usuário pode chamar.
 
 ## Deploy (VPS com Dokploy)
 
 - `infra/nginx.conf`: `index.html` (inclusive o fallback) com `Cache-Control: no-cache`; `/assets/` com
-  `public, max-age=31536000, immutable`; proxy de `/api` (prefixo removido, `proxy_cookie_path /auth /api/auth`).
+  `public, max-age=31536000, immutable`; `/mascote/` e `/icones/` (sem hash no nome) com 1 dia; proxy de `/api` (prefixo removido, `proxy_cookie_path /auth /api/auth`).
   Mexeu? Confira com `curl -I`.
 - Dokploy **Compose** com `docker-compose.prod.yml` (web nginx, api, postgres, backup). Aliases de rede `guara-api` e
   `guara-db` (outros projetos rodam na mesma VPS). `SEED_DEMO` fica desligado em produção.
