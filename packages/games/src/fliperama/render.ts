@@ -1,7 +1,22 @@
 // Desenho do Fliperama num canvas 2D, um quadro por vez, sobre a área de trabalho
 // inteira. Ela é desenhada por cima; o corpo dela ganha só um contorno que acende quando
 // a bola bate. Os flippers e a bola têm o visual comum do jogador.
-import { BANNER_FONT, COLORS, drawBackdrop, drawBanner, drawHudAt, drawPlayerHalo, drawSparks, HUD_FONT, outlined, PLAYER, playerStroke, SparkLike, Star, text } from '../shared/draw';
+import {
+  BANNER_FONT,
+  COLORS,
+  drawBackdrop,
+  drawBanner,
+  drawHudAt,
+  drawPlayerHalo,
+  drawSparks,
+  HUD_FONT,
+  outlined,
+  PLAYER,
+  playerStroke,
+  SparkLike,
+  Star,
+  text,
+} from '../shared/draw';
 import type { ArenaLayout } from '../shared/layout';
 import type { CommonText } from '../shared/text';
 import { Bumper, Flipper, flipperTip, Game, RoundBox, RULES, Spark } from './engine';
@@ -12,7 +27,12 @@ const FLOOR = 'rgba(30, 44, 96, 0.55)';
 const BUMPERS = ['#ff7f6b', '#ffb347', '#c792ff', '#7dffb2', '#ff5fa2'];
 const TARGET = '#ffe066';
 const HER = '#ff9ed2';
-const SPARK: Record<Spark['tone'], string> = { bumper: '#ffb347', target: '#ffe066', her: HER, lost: '#ff5a6e' };
+const SPARK: Record<Spark['tone'], string> = {
+  bumper: '#ffb347',
+  target: '#ffe066',
+  her: HER,
+  lost: '#ff5a6e',
+};
 
 function roundedBox(ctx: CanvasRenderingContext2D, b: RoundBox) {
   const { x, y, width: w, height: h, radius: r } = b;

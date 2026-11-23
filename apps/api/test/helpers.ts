@@ -6,13 +6,21 @@ import { ManualClock } from '../src/lib/clock';
 
 /** API com PGlite em memória e relógio manual. */
 export async function setupApp() {
-  const config = loadConfig({ NODE_ENV: 'test', LOG_LEVEL: 'silent', MAX_SIGNUPS_PER_IP_PER_DAY: '1000' } as never);
+  const config = loadConfig({
+    NODE_ENV: 'test',
+    LOG_LEVEL: 'silent',
+    MAX_SIGNUPS_PER_IP_PER_DAY: '1000',
+  } as never);
   const dbHandle = await createDb({});
   await dbHandle.migrate();
   await ensureAdmin(dbHandle.db, config);
   const clock = new ManualClock(Date.UTC(2026, 10, 23, 15));
   const { app, ctx } = await buildApp({ config, dbHandle, clock, logger: false });
-  const call = async <T = any>(method: string, url: string, opts: { token?: string; body?: unknown } = {}) => {
+  const call = async <T = any>(
+    method: string,
+    url: string,
+    opts: { token?: string; body?: unknown } = {},
+  ) => {
     const res = await app.inject({
       method: method as 'GET',
       url,
@@ -22,9 +30,21 @@ export async function setupApp() {
     return { status: res.statusCode, body: (res.body ? JSON.parse(res.body) : null) as T, res };
   };
   const signup = async (email: string, kind: 'school' | 'family' | 'guardian', extra: object = {}) => {
-    const r = await call('POST', '/auth/signup', { body: { name: email.split('@')[0], email, password: 'senha-forte-1', kind, ...extra } });
+    const r = await call('POST', '/auth/signup', {
+      body: { name: email.split('@')[0], email, password: 'senha-forte-1', kind, ...extra },
+    });
     if (r.status !== 201) throw new Error(JSON.stringify(r.body));
     return { token: r.body.accessToken as string, me: r.body.me };
   };
-  return { app, ctx, clock, call, signup, close: async () => { await app.close(); await dbHandle.close(); } };
+  return {
+    app,
+    ctx,
+    clock,
+    call,
+    signup,
+    close: async () => {
+      await app.close();
+      await dbHandle.close();
+    },
+  };
 }

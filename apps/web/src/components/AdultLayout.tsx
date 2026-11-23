@@ -2,7 +2,20 @@
 // marca à esquerda, navegação em pílulas com ícones, conta e sair à direita e menu
 // sanduíche no celular.
 import clsx from 'clsx';
-import { Gamepad2, HeartHandshake, House, LayoutDashboard, LogOut, Menu, School, Settings2, ShieldCheck, UserRound, X, type LucideIcon } from 'lucide-react';
+import {
+  Gamepad2,
+  HeartHandshake,
+  House,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  School,
+  Settings2,
+  ShieldCheck,
+  UserRound,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { isAdmin, useSession } from '../lib/session';
@@ -16,7 +29,10 @@ export function useOrgId(): string | null {
   const fromUrl = params.get('org');
   const stored = localStorage.getItem('guara:org');
   const ids = me?.memberships.map((m) => m.orgId) ?? [];
-  return (fromUrl && ids.includes(fromUrl) ? fromUrl : stored && ids.includes(stored) ? stored : ids[0]) ?? (fromUrl || null);
+  return (
+    (fromUrl && ids.includes(fromUrl) ? fromUrl : stored && ids.includes(stored) ? stored : ids[0]) ??
+    (fromUrl || null)
+  );
 }
 
 type Item = { to: string; label: string; icon: LucideIcon; end?: boolean };
@@ -32,17 +48,31 @@ export function AdultLayout() {
   }, [orgId]);
   useEffect(() => setOpen(false), [location.pathname]);
   if (!ready) return <Spinner />;
-  if (!me) return <Navigate to={`/entrar?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+  if (!me)
+    return (
+      <Navigate to={`/entrar?next=${encodeURIComponent(location.pathname + location.search)}`} replace />
+    );
   const membership = me.memberships.find((m) => m.orgId === orgId);
   const q = orgId ? `?org=${orgId}` : '';
   const items: Item[] = [
     { to: `/painel${q}`, label: 'Visão geral', icon: LayoutDashboard, end: true },
-    ...(membership?.role === 'gestor' ? [{ to: `/painel/gerenciar${q}`, label: membership.orgKind === 'school' ? 'Turmas e crianças' : 'Crianças', icon: Settings2 }] : []),
+    ...(membership?.role === 'gestor'
+      ? [
+          {
+            to: `/painel/gerenciar${q}`,
+            label: membership.orgKind === 'school' ? 'Turmas e crianças' : 'Crianças',
+            icon: Settings2,
+          },
+        ]
+      : []),
     ...(me.guardianOf > 0 ? [{ to: '/painel/meus-filhos', label: 'Meus filhos', icon: HeartHandshake }] : []),
     ...(isAdmin(me) ? [{ to: '/painel/admin', label: 'Plataforma', icon: ShieldCheck }] : []),
   ];
   const pill = ({ isActive }: { isActive: boolean }) =>
-    clsx('flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-bold whitespace-nowrap', isActive ? 'bg-night-3 text-gold' : 'text-muted hover:text-ink');
+    clsx(
+      'flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-bold whitespace-nowrap',
+      isActive ? 'bg-night-3 text-gold' : 'text-muted hover:text-ink',
+    );
   const doLogout = async () => {
     await logout();
     navigate('/');
@@ -50,7 +80,10 @@ export function AdultLayout() {
   const OrgIcon = membership?.orgKind === 'family' ? House : School;
   return (
     <div className="min-h-dvh">
-      <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-xl focus:bg-gold focus:px-3 focus:py-2 focus:text-night">
+      <a
+        href="#conteudo"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-xl focus:bg-gold focus:px-3 focus:py-2 focus:text-night"
+      >
         Pular para o conteúdo
       </a>
       <header className="sticky top-0 z-40 border-b border-line/70 bg-night/85 backdrop-blur print:hidden">
@@ -92,19 +125,36 @@ export function AdultLayout() {
             <Link to="/jogos" className="btn-primary !px-3 !py-1.5">
               <Gamepad2 size={16} /> <span className="hidden sm:inline">Jogos</span>
             </Link>
-            <Link to="/painel/conta" className="hidden items-center gap-2 rounded-xl px-2 py-1.5 text-sm font-bold hover:bg-night-3 sm:flex" aria-label="Minha conta">
+            <Link
+              to="/painel/conta"
+              className="hidden items-center gap-2 rounded-xl px-2 py-1.5 text-sm font-bold hover:bg-night-3 sm:flex"
+              aria-label="Minha conta"
+            >
               <UserRound size={18} /> <span className="max-w-32 truncate">{me.name.split(' ')[0]}</span>
             </Link>
-            <button className="hidden rounded-xl p-2 hover:bg-night-3 sm:block" aria-label="Sair" title="Sair" onClick={() => void doLogout()}>
+            <button
+              className="hidden rounded-xl p-2 hover:bg-night-3 sm:block"
+              aria-label="Sair"
+              title="Sair"
+              onClick={() => void doLogout()}
+            >
               <LogOut size={18} />
             </button>
-            <button className="rounded-xl p-2 hover:bg-night-3 md:hidden" aria-label="Menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+            <button
+              className="rounded-xl p-2 hover:bg-night-3 md:hidden"
+              aria-label="Menu"
+              aria-expanded={open}
+              onClick={() => setOpen((o) => !o)}
+            >
               {open ? <X size={20} /> : <Menu size={20} />}
             </button>
           </div>
         </div>
         {open && (
-          <nav className="flex flex-col gap-1 border-t border-line px-4 py-2 md:hidden" aria-label="Menu móvel">
+          <nav
+            className="flex flex-col gap-1 border-t border-line px-4 py-2 md:hidden"
+            aria-label="Menu móvel"
+          >
             {me.memberships.length > 1 && (
               <select
                 className="input mb-1"
@@ -127,7 +177,10 @@ export function AdultLayout() {
             <NavLink to="/painel/conta" className={pill}>
               <UserRound size={16} /> Minha conta
             </NavLink>
-            <button className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-left text-sm font-bold text-muted" onClick={() => void doLogout()}>
+            <button
+              className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-left text-sm font-bold text-muted"
+              onClick={() => void doLogout()}
+            >
               <LogOut size={16} /> Sair
             </button>
           </nav>

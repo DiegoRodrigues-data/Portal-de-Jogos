@@ -1,7 +1,16 @@
 // Desenho do Astro Defensor num canvas 2D, um quadro por vez. Só formas
 // geométricas: nada de imagens. O véu, as estrelas, a nave e o placar vêm de
 // shared/draw.ts, comuns aos minijogos.
-import { COLORS, drawBackdrop, drawBanner, drawHud, drawShip, drawSparks, outlined, Star } from '../shared/draw';
+import {
+  COLORS,
+  drawBackdrop,
+  drawBanner,
+  drawHud,
+  drawShip,
+  drawSparks,
+  outlined,
+  Star,
+} from '../shared/draw';
 import type { CommonText } from '../shared/text';
 import type { Game, Rock, Spark } from './engine';
 import type { AstroText } from './text';
@@ -46,7 +55,14 @@ function drawShield(ctx: CanvasRenderingContext2D, g: Game, maxShield: number) {
 }
 
 /** `t`/`common`: textos no idioma em uso (text.ts, shared/text.ts). */
-export type DrawOptions = { stars: Star[]; maxShield: number; best: number; banner: string | null; t: AstroText; common: CommonText };
+export type DrawOptions = {
+  stars: Star[];
+  maxShield: number;
+  best: number;
+  banner: string | null;
+  t: AstroText;
+  common: CommonText;
+};
 
 /** Desenha o quadro inteiro. O contexto já vem escalado para a densidade da tela. */
 export function draw(ctx: CanvasRenderingContext2D, g: Game, o: DrawOptions) {
@@ -77,9 +93,15 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, o: DrawOptions) {
     [`${o.common.hud.lives}  ${'▲ '.repeat(Math.max(0, g.lives)).trim() || '—'}`, COLORS.ship],
   ];
   if (g.mode === 'defend') {
-    hud.push([`${o.t.shield} ${'●'.repeat(Math.max(0, g.shield))}${'○'.repeat(Math.max(0, o.maxShield - g.shield))}`, '#9dff9d']);
+    hud.push([
+      `${o.t.shield} ${'●'.repeat(Math.max(0, g.shield))}${'○'.repeat(Math.max(0, o.maxShield - g.shield))}`,
+      '#9dff9d',
+    ]);
   }
-  hud.push([`${o.common.hud.level}  ${g.level}`], [`${o.common.phase[g.phase]} · ${o.t.modes[g.mode].toUpperCase()}`, COLORS.dim]);
+  hud.push(
+    [`${o.common.hud.level}  ${g.level}`],
+    [`${o.common.phase[g.phase]} · ${o.t.modes[g.mode].toUpperCase()}`, COLORS.dim],
+  );
   if (o.best > 0) {
     hud.push([`${o.common.hud.best} ${o.best}`, COLORS.dim]);
   }

@@ -19,7 +19,20 @@ import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
 import { COMMON } from '../shared/text';
 import { TOUCH } from '../host/TouchControls';
 import type { MiniGame, MiniGameProps } from '../types';
-import { aimAt, createGame, EngineEvent, Game, Input, mostDangerous, Phase, resizeGame, RULES, startMatch, step, togglePause } from './engine';
+import {
+  aimAt,
+  createGame,
+  EngineEvent,
+  Game,
+  Input,
+  mostDangerous,
+  Phase,
+  resizeGame,
+  RULES,
+  startMatch,
+  step,
+  togglePause,
+} from './engine';
 import { draw } from './render';
 import { TEXT } from './text';
 
@@ -36,12 +49,36 @@ const HELD: Record<string, keyof Input> = {
 
 const NO_INPUT: Input = { left: false, right: false, fire: false };
 
-type Result = { score: number; wave: number; kills: number; bestChain: number; accuracy: number; baseHits: number; herHits: number; record: boolean };
+type Result = {
+  score: number;
+  wave: number;
+  kills: number;
+  bestChain: number;
+  accuracy: number;
+  baseHits: number;
+  herHits: number;
+  record: boolean;
+};
 
 // efeitos sonoros dos eventos do motor (a música e as vinhetas vêm de useGameAudio)
-const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { shot: 'tiro', hit: 'estouro', combo: 'combo', struck: 'estouro', lifeLost: 'explosao' };
+const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = {
+  shot: 'tiro',
+  hit: 'estouro',
+  combo: 'combo',
+  struck: 'estouro',
+  lifeLost: 'explosao',
+};
 
-function DefesaDeBase({ width, height, character, characterName, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
+function DefesaDeBase({
+  width,
+  height,
+  character,
+  characterName,
+  onEvent,
+  onPhase,
+  onLook,
+  onExit,
+}: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
@@ -60,7 +97,16 @@ function DefesaDeBase({ width, height, character, characterName, onEvent, onPhas
   const best = useRef(loadBest(BEST_KEY));
   const [phase, setPhase] = useState<Phase>('start');
   const audio = useGameAudio('orbita', phase, onEvent, SOUNDS);
-  const [result, setResult] = useState<Result>({ score: 0, wave: 1, kills: 0, bestChain: 0, accuracy: 0, baseHits: 0, herHits: 0, record: false });
+  const [result, setResult] = useState<Result>({
+    score: 0,
+    wave: 1,
+    kills: 0,
+    bestChain: 0,
+    accuracy: 0,
+    baseHits: 0,
+    herHits: 0,
+    record: false,
+  });
 
   // a janela cresce depois de o jogo montar: acompanha o tamanho e a posição dela
   useEffect(() => {
@@ -97,7 +143,10 @@ function DefesaDeBase({ width, height, character, characterName, onEvent, onPhas
         togglePause(g);
       } else if (code === 'Space') {
         tapped.current = g.phase === 'playing';
-      } else if ((code === 'KeyR' && g.phase === 'over') || (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))) {
+      } else if (
+        (code === 'KeyR' && g.phase === 'over') ||
+        (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))
+      ) {
         start();
       }
     },
@@ -178,7 +227,16 @@ function DefesaDeBase({ width, height, character, characterName, onEvent, onPhas
     if (ctx) {
       const dpr = canvas.current!.width / width;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      draw(ctx, g, { stars: stars.current, best: best.current, layout, width, height, name: characterName, t, common });
+      draw(ctx, g, {
+        stars: stars.current,
+        best: best.current,
+        layout,
+        width,
+        height,
+        name: characterName,
+        t,
+        common,
+      });
     }
     // ela olha para o míssil mais perigoso (o que chega primeiro) ou, sem nenhum, para o canhão
     if (g.phase === 'playing') {
@@ -221,7 +279,15 @@ function DefesaDeBase({ width, height, character, characterName, onEvent, onPhas
           }
         }}
         onPointerCancel={() => (aim.current = null)}
-        style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'none' : 'default', touchAction: 'none' }}
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width,
+          height,
+          cursor: phase === 'playing' ? 'none' : 'default',
+          touchAction: 'none',
+        }}
       />
       {phase !== 'playing' && (
         <Panel width={width} herX={herX}>
@@ -229,7 +295,11 @@ function DefesaDeBase({ width, height, character, characterName, onEvent, onPhas
             <>
               <Text style={panel.title}>{t.name}</Text>
               <Text style={panel.body}>{t.goal(characterName, RULES.baseDamage, RULES.herDamage)}</Text>
-              {isTouch() ? <Text style={panel.hint}>{t.touchHelp}</Text> : <Keys lines={[t.keys.aim, t.keys.fire, common.keys.pause]} />}
+              {isTouch() ? (
+                <Text style={panel.hint}>{t.touchHelp}</Text>
+              ) : (
+                <Keys lines={[t.keys.aim, t.keys.fire, common.keys.pause]} />
+              )}
               <Text style={panel.hint}>{best.current > 0 ? common.record(best.current) : t.noRecord}</Text>
               <PanelButtons primary={common.start} onPrimary={start} onExit={onExit} />
             </>
@@ -238,7 +308,11 @@ function DefesaDeBase({ width, height, character, characterName, onEvent, onPhas
             <>
               <Text style={panel.title}>{common.paused}</Text>
               <Text style={panel.body}>{common.pausedHint}</Text>
-              <PanelButtons primary={common.resume} onPrimary={() => togglePause(game.current!)} onExit={onExit} />
+              <PanelButtons
+                primary={common.resume}
+                onPrimary={() => togglePause(game.current!)}
+                onExit={onExit}
+              />
             </>
           )}
           {phase === 'over' && (
@@ -246,7 +320,9 @@ function DefesaDeBase({ width, height, character, characterName, onEvent, onPhas
               <Text style={panel.title}>{common.gameOver}</Text>
               <Text style={panel.mode}>{t.fell(result.wave)}</Text>
               <Text style={panel.score}>{POINTS[lang](result.score)}</Text>
-              <Text style={panel.body}>{t.summary(result.kills, Math.max(1, result.bestChain), result.accuracy)}</Text>
+              <Text style={panel.body}>
+                {t.summary(result.kills, Math.max(1, result.bestChain), result.accuracy)}
+              </Text>
               <Text style={panel.body}>{t.hits(result.baseHits, characterName, result.herHits)}</Text>
               <Text style={panel.body}>{result.record ? common.newRecord : common.record(best.current)}</Text>
               <PanelButtons primary={common.again} onPrimary={start} onExit={onExit} />

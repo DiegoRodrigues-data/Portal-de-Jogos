@@ -66,13 +66,69 @@ export const TYPES = [I, O, T, S, Z, J, L];
 
 /** Formas na rotação inicial: tamanho da caixa e células [x, y] dentro dela. */
 const SHAPES: { size: number; cells: [number, number][] }[] = [
-  { size: 4, cells: [[0, 1], [1, 1], [2, 1], [3, 1]] },
-  { size: 4, cells: [[1, 0], [2, 0], [1, 1], [2, 1]] },
-  { size: 3, cells: [[1, 0], [0, 1], [1, 1], [2, 1]] },
-  { size: 3, cells: [[1, 0], [2, 0], [0, 1], [1, 1]] },
-  { size: 3, cells: [[0, 0], [1, 0], [1, 1], [2, 1]] },
-  { size: 3, cells: [[0, 0], [0, 1], [1, 1], [2, 1]] },
-  { size: 3, cells: [[2, 0], [0, 1], [1, 1], [2, 1]] },
+  {
+    size: 4,
+    cells: [
+      [0, 1],
+      [1, 1],
+      [2, 1],
+      [3, 1],
+    ],
+  },
+  {
+    size: 4,
+    cells: [
+      [1, 0],
+      [2, 0],
+      [1, 1],
+      [2, 1],
+    ],
+  },
+  {
+    size: 3,
+    cells: [
+      [1, 0],
+      [0, 1],
+      [1, 1],
+      [2, 1],
+    ],
+  },
+  {
+    size: 3,
+    cells: [
+      [1, 0],
+      [2, 0],
+      [0, 1],
+      [1, 1],
+    ],
+  },
+  {
+    size: 3,
+    cells: [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [2, 1],
+    ],
+  },
+  {
+    size: 3,
+    cells: [
+      [0, 0],
+      [0, 1],
+      [1, 1],
+      [2, 1],
+    ],
+  },
+  {
+    size: 3,
+    cells: [
+      [2, 0],
+      [0, 1],
+      [1, 1],
+      [2, 1],
+    ],
+  },
 ];
 
 /** Células de cada tipo em cada rotação: gira a caixa em sentido horário (O não muda). */
@@ -87,16 +143,64 @@ const ROTATIONS: [number, number][][][] = SHAPES.map(({ size, cells }, type) => 
 // "Wall kicks" da tabela SRS, só no sentido horário: o que tentar saindo da rotação do
 // índice. Com y para baixo, ao contrário da tabela publicada.
 const KICKS: [number, number][][] = [
-  [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]],
-  [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]],
-  [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]],
-  [[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]],
+  [
+    [0, 0],
+    [-1, 0],
+    [-1, -1],
+    [0, 2],
+    [-1, 2],
+  ],
+  [
+    [0, 0],
+    [1, 0],
+    [1, 1],
+    [0, -2],
+    [1, -2],
+  ],
+  [
+    [0, 0],
+    [1, 0],
+    [1, -1],
+    [0, 2],
+    [1, 2],
+  ],
+  [
+    [0, 0],
+    [-1, 0],
+    [-1, 1],
+    [0, -2],
+    [-1, -2],
+  ],
 ];
 const KICKS_I: [number, number][][] = [
-  [[0, 0], [-2, 0], [1, 0], [-2, 1], [1, -2]],
-  [[0, 0], [-1, 0], [2, 0], [-1, -2], [2, 1]],
-  [[0, 0], [2, 0], [-1, 0], [2, -1], [-1, 2]],
-  [[0, 0], [1, 0], [-2, 0], [1, 2], [-2, -1]],
+  [
+    [0, 0],
+    [-2, 0],
+    [1, 0],
+    [-2, 1],
+    [1, -2],
+  ],
+  [
+    [0, 0],
+    [-1, 0],
+    [2, 0],
+    [-1, -2],
+    [2, 1],
+  ],
+  [
+    [0, 0],
+    [2, 0],
+    [-1, 0],
+    [2, -1],
+    [-1, 2],
+  ],
+  [
+    [0, 0],
+    [1, 0],
+    [-2, 0],
+    [1, 2],
+    [-2, -1],
+  ],
 ];
 
 export const cellsOf = (type: number, rot: number) => ROTATIONS[type][rot];
@@ -158,8 +262,25 @@ export function fallTime(level: number): number {
 
 export function createGame(rng: () => number = Math.random): Game {
   return {
-    phase: 'start', board: new Uint8Array((RULES.rows + RULES.hidden) * RULES.cols), piece: null, queue: [], hold: null, canHold: true,
-    score: 0, lines: 0, level: 1, time: 0, fallTimer: 0, lockTimer: 0, lockResets: 0, lowest: 0, clearing: null, dasDir: 0, dasTimer: 0, rng, events: [],
+    phase: 'start',
+    board: new Uint8Array((RULES.rows + RULES.hidden) * RULES.cols),
+    piece: null,
+    queue: [],
+    hold: null,
+    canHold: true,
+    score: 0,
+    lines: 0,
+    level: 1,
+    time: 0,
+    fallTimer: 0,
+    lockTimer: 0,
+    lockResets: 0,
+    lowest: 0,
+    clearing: null,
+    dasDir: 0,
+    dasTimer: 0,
+    rng,
+    events: [],
   };
 }
 
@@ -217,8 +338,21 @@ function spawn(g: Game, type: number) {
 
 export function startMatch(g: Game, rng: () => number = Math.random) {
   Object.assign(g, {
-    phase: 'playing', board: new Uint8Array(g.board.length), piece: null, queue: [], hold: null, canHold: true,
-    score: 0, lines: 0, level: 1, time: 0, clearing: null, dasDir: 0, dasTimer: 0, rng, events: [{ kind: 'start' }],
+    phase: 'playing',
+    board: new Uint8Array(g.board.length),
+    piece: null,
+    queue: [],
+    hold: null,
+    canHold: true,
+    score: 0,
+    lines: 0,
+    level: 1,
+    time: 0,
+    clearing: null,
+    dasDir: 0,
+    dasTimer: 0,
+    rng,
+    events: [{ kind: 'start' }],
   });
   refill(g);
   spawn(g, takeNext(g));
@@ -480,9 +614,16 @@ export type WellLayout = {
   next: Box;
 };
 
-const overlap = (a: Box, b: Box) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+const overlap = (a: Box, b: Box) =>
+  a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 
-function placeWell(free: { x: number; width: number }, height: number, hud: Box, cell: number, force: boolean): WellLayout | null {
+function placeWell(
+  free: { x: number; width: number },
+  height: number,
+  hud: Box,
+  cell: number,
+  force: boolean,
+): WellLayout | null {
   const side = RULES.sideCells * cell;
   const gap = Math.round(RULES.sideGapCells * cell);
   const wellW = RULES.cols * cell;

@@ -81,9 +81,26 @@ export type Layer = { bottom: number; top: number; push: number; phase: number }
 /** Detrito: x em px da tela, altitude em m, deriva em px/s. */
 export type Debris = { x: number; alt: number; speed: number; radius: number; spin: number; angle: number };
 /** O primeiro estágio vazio caindo depois da separação (só efeito). */
-export type Shell = { alt: number; x: number; vx: number; vy: number; angle: number; spin: number; ttl: number; life: number };
+export type Shell = {
+  alt: number;
+  x: number;
+  vx: number;
+  vy: number;
+  angle: number;
+  spin: number;
+  ttl: number;
+  life: number;
+};
 /** Fagulhas em coordenadas de mundo na vertical (alt em m) e px na horizontal. */
-export type Spark = { x: number; alt: number; vx: number; vy: number; ttl: number; life: number; color: 'flame' | 'boom' | 'stage' };
+export type Spark = {
+  x: number;
+  alt: number;
+  vx: number;
+  vy: number;
+  ttl: number;
+  life: number;
+  color: 'flame' | 'boom' | 'stage';
+};
 
 export type Input = { left: boolean; right: boolean; thrust: boolean };
 
@@ -334,7 +351,10 @@ function generate(g: Game, rng: () => number) {
     g.layers.push({ bottom, top: bottom + thick, push, phase: rng() * TAU });
   }
   const d = RULES.debris;
-  const nDebris = Math.max(1, Math.round((Math.min(d.max, d.count + d.perLevel * (g.target.level - 1)) * g.width) / 1000));
+  const nDebris = Math.max(
+    1,
+    Math.round((Math.min(d.max, d.count + d.perLevel * (g.target.level - 1)) * g.width) / 1000),
+  );
   const from = g.target.targetAlt * d.from;
   const span = (g.target.targetAlt * d.upTo - from) / nDebris;
   g.debris = [];
@@ -378,7 +398,15 @@ export function togglePause(g: Game) {
   }
 }
 
-function burst(g: Game, x: number, alt: number, count: number, speed: number, color: Spark['color'], rng: () => number) {
+function burst(
+  g: Game,
+  x: number,
+  alt: number,
+  count: number,
+  speed: number,
+  color: Spark['color'],
+  rng: () => number,
+) {
   for (let i = 0; i < count && g.sparks.length < RULES.maxSparks; i++) {
     const a = rng() * TAU;
     const v = speed * (0.3 + 0.7 * rng());
@@ -525,7 +553,9 @@ export function step(g: Game, input: Input, dt: number, rng: () => number = g.fx
 
   // --- inclinação: A/D contínuo, mais o tombo da rajada
   const gust = gustAt(g, r.alt);
-  r.angle += ((input.right ? 1 : 0) - (input.left ? 1 : 0)) * RULES.turnRate * dt + gust * RULES.turbulence.torque * dt;
+  r.angle +=
+    ((input.right ? 1 : 0) - (input.left ? 1 : 0)) * RULES.turnRate * dt +
+    gust * RULES.turbulence.torque * dt;
   r.angle = Math.max(-RULES.maxAngle, Math.min(RULES.maxAngle, r.angle));
 
   // --- forças: empuxo no nariz (se o estágio ativo tem combustível), gravidade, arrasto, vento

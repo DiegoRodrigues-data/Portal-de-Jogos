@@ -95,12 +95,15 @@ export const SKILL_ICONS: Record<SkillId, LucideIcon> = {
 /** Mistura uma cor hex com branco (t > 0) ou preto (t < 0). */
 export function shade(hex: string, t: number) {
   const n = parseInt(hex.slice(1), 16);
-  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => Math.round(t >= 0 ? c + (255 - c) * t : c * (1 + t)));
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) =>
+    Math.round(t >= 0 ? c + (255 - c) * t : c * (1 + t)),
+  );
   return `#${ch.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
 }
 
 /** Gradiente do selo de uma cor: claro no alto, escuro embaixo. */
-export const badgeGradient = (color: string) => `linear-gradient(150deg, ${shade(color, 0.28)} 0%, ${color} 52%, ${shade(color, -0.32)} 100%)`;
+export const badgeGradient = (color: string) =>
+  `linear-gradient(150deg, ${shade(color, 0.28)} 0%, ${color} 52%, ${shade(color, -0.32)} 100%)`;
 
 /** Ilustração do jogo (/icones/<id>.webp, gerada no estilo do Guará). */
 export const gameArtUrl = (gameId: string) => `/icones/${gameId}.webp`;
@@ -127,7 +130,17 @@ export function GameArt({ gameId, size, className }: { gameId: string; size: num
  * Ícone pequeno de um jogo (listas e tabelas): a ilustração num círculo claro; sem ela,
  * o selo com ícone de traço. `size` em px.
  */
-export function GameBadge({ gameId, size = 40, className, plain }: { gameId: string; size?: number; className?: string; plain?: boolean }) {
+export function GameBadge({
+  gameId,
+  size = 40,
+  className,
+  plain,
+}: {
+  gameId: string;
+  size?: number;
+  className?: string;
+  plain?: boolean;
+}) {
   const [failed, setFailed] = useState(false);
   const game = GAME_BY_ID[gameId];
   if (!plain && !failed) {
@@ -135,9 +148,21 @@ export function GameBadge({ gameId, size = 40, className, plain }: { gameId: str
       <span
         aria-hidden
         className={clsx('relative inline-grid shrink-0 place-items-center overflow-hidden', className)}
-        style={{ width: size, height: size, borderRadius: size * 0.3, background: badgeGradient(game?.color ?? '#4cc9f0') }}
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size * 0.3,
+          background: badgeGradient(game?.color ?? '#4cc9f0'),
+        }}
       >
-        <img src={gameArtUrl(gameId)} alt="" draggable={false} loading="lazy" onError={() => setFailed(true)} style={{ width: size * 0.92, height: size * 0.92, objectFit: 'contain' }} />
+        <img
+          src={gameArtUrl(gameId)}
+          alt=""
+          draggable={false}
+          loading="lazy"
+          onError={() => setFailed(true)}
+          style={{ width: size * 0.92, height: size * 0.92, objectFit: 'contain' }}
+        />
       </span>
     );
   }
@@ -146,7 +171,10 @@ export function GameBadge({ gameId, size = 40, className, plain }: { gameId: str
   return (
     <span
       aria-hidden
-      className={clsx('relative inline-grid shrink-0 place-items-center overflow-hidden text-white', className)}
+      className={clsx(
+        'relative inline-grid shrink-0 place-items-center overflow-hidden text-white',
+        className,
+      )}
       style={{
         width: size,
         height: size,
@@ -155,20 +183,37 @@ export function GameBadge({ gameId, size = 40, className, plain }: { gameId: str
         boxShadow: `inset 0 ${size * 0.04}px 0 rgb(255 255 255 / 0.35), inset 0 -${size * 0.06}px 0 rgb(0 0 0 / 0.18), 0 ${size * 0.08}px ${size * 0.2}px -${size * 0.06}px rgb(0 0 0 / 0.5)`,
       }}
     >
-      <Icon size={size * 0.52} strokeWidth={2.25} style={{ filter: 'drop-shadow(0 1px 1px rgb(0 0 0 / 0.25))' }} />
+      <Icon
+        size={size * 0.52}
+        strokeWidth={2.25}
+        style={{ filter: 'drop-shadow(0 1px 1px rgb(0 0 0 / 0.25))' }}
+      />
     </span>
   );
 }
 
 /** Ícone de uma habilidade num círculo com a cor dela (a cor só identifica; o texto fica em tinta). */
-export function SkillIcon({ skill, size = 22, className }: { skill: SkillId; size?: number; className?: string }) {
+export function SkillIcon({
+  skill,
+  size = 22,
+  className,
+}: {
+  skill: SkillId;
+  size?: number;
+  className?: string;
+}) {
   const Icon = SKILL_ICONS[skill];
   const color = SKILL_INFO[skill].color;
   return (
     <span
       aria-hidden
       className={clsx('inline-grid shrink-0 place-items-center rounded-full text-white', className)}
-      style={{ width: size, height: size, background: badgeGradient(color), boxShadow: 'inset 0 1px 0 rgb(255 255 255 / 0.3)' }}
+      style={{
+        width: size,
+        height: size,
+        background: badgeGradient(color),
+        boxShadow: 'inset 0 1px 0 rgb(255 255 255 / 0.3)',
+      }}
     >
       <Icon size={size * 0.58} strokeWidth={2.4} />
     </span>

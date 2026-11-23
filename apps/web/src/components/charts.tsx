@@ -13,7 +13,20 @@ import { SkillIcon } from './icons';
  * Rampa sequencial azul (da skill de visualização) no modo escuro: nota baixa = tom escuro,
  * perto da superfície; nota alta = tom claro, que se destaca no fundo noturno.
  */
-const RAMP = ['#0d366b', '#104281', '#184f95', '#1c5cab', '#256abf', '#2a78d6', '#3987e5', '#5598e7', '#6da7ec', '#86b6ef', '#9ec5f4', '#cde2fb'];
+const RAMP = [
+  '#0d366b',
+  '#104281',
+  '#184f95',
+  '#1c5cab',
+  '#256abf',
+  '#2a78d6',
+  '#3987e5',
+  '#5598e7',
+  '#6da7ec',
+  '#86b6ef',
+  '#9ec5f4',
+  '#cde2fb',
+];
 /** Cor da série no fundo escuro (slot 1 do modo escuro). */
 export const SERIES = '#3987e5';
 const DARK_TEXT = '#0b1026';
@@ -28,7 +41,8 @@ export function scoreColor(score: number) {
 
 export function useTip() {
   const [tip, setTip] = useState<{ x: number; y: number; content: ReactNode } | null>(null);
-  const show = (e: { clientX: number; clientY: number }, content: ReactNode) => setTip({ x: e.clientX, y: e.clientY, content });
+  const show = (e: { clientX: number; clientY: number }, content: ReactNode) =>
+    setTip({ x: e.clientX, y: e.clientY, content });
   const hide = () => setTip(null);
   const node = tip ? (
     <div
@@ -44,7 +58,17 @@ export function useTip() {
 
 // ------------------------------------------------------------------ número em destaque
 
-export function StatTile({ label, value, hint, icon }: { label: string; value: ReactNode; hint?: ReactNode; icon?: ReactNode }) {
+export function StatTile({
+  label,
+  value,
+  hint,
+  icon,
+}: {
+  label: string;
+  value: ReactNode;
+  hint?: ReactNode;
+  icon?: ReactNode;
+}) {
   return (
     <div className="card flex flex-col gap-1 !p-4">
       <div className="flex items-center gap-2 text-xs font-extrabold tracking-wide text-muted uppercase">
@@ -74,7 +98,12 @@ export function SkillBars({
   seriesLabel = 'Nota',
   onSkill,
 }: {
-  profile: { skill: SkillId; score: number | null; confidence?: SkillScore['confidence']; trend?: number | null }[];
+  profile: {
+    skill: SkillId;
+    score: number | null;
+    confidence?: SkillScore['confidence'];
+    trend?: number | null;
+  }[];
   reference?: Partial<Record<SkillId, number>>;
   referenceLabel?: string;
   seriesLabel?: string;
@@ -87,7 +116,8 @@ export function SkillBars({
       {hasRef && (
         <div className="mb-3 flex flex-wrap items-center gap-4 text-xs font-bold text-ink-2" aria-hidden>
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-5 rounded-sm" style={{ background: SERIES }} /> {seriesLabel}
+            <span className="inline-block h-2.5 w-5 rounded-sm" style={{ background: SERIES }} />{' '}
+            {seriesLabel}
           </span>
           <span className="flex items-center gap-1.5">
             <span className="inline-block h-3.5 w-0.5 bg-ink" /> {referenceLabel}
@@ -101,21 +131,28 @@ export function SkillBars({
           return (
             <li
               key={p.skill}
-              className={clsx('grid grid-cols-[8.5rem_1fr_3.2rem] items-center gap-2 sm:grid-cols-[11rem_1fr_3.5rem]', onSkill && 'cursor-pointer')}
+              className={clsx(
+                'grid grid-cols-[8.5rem_1fr_3.2rem] items-center gap-2 sm:grid-cols-[11rem_1fr_3.5rem]',
+                onSkill && 'cursor-pointer',
+              )}
               onClick={() => onSkill?.(p.skill)}
               onPointerMove={(e) =>
                 tip.show(
                   e,
                   <div>
                     <div className="font-extrabold">{info.name}</div>
-                    <div>{p.score === null ? 'Ainda sem partidas suficientes' : `${seriesLabel}: ${p.score}`}</div>
+                    <div>
+                      {p.score === null ? 'Ainda sem partidas suficientes' : `${seriesLabel}: ${p.score}`}
+                    </div>
                     {ref !== undefined && (
                       <div>
                         {referenceLabel}: {ref}
                       </div>
                     )}
                     {p.trend != null && <div>Últimas 2 semanas: {p.trend > 0 ? `+${p.trend}` : p.trend}</div>}
-                    {p.confidence && p.confidence !== 'sem-dados' && <div className="text-muted">Confiança: {p.confidence}</div>}
+                    {p.confidence && p.confidence !== 'sem-dados' && (
+                      <div className="text-muted">Confiança: {p.confidence}</div>
+                    )}
                   </div>,
                 )
               }
@@ -125,16 +162,35 @@ export function SkillBars({
                 <SkillIcon skill={p.skill} size={22} />
                 <span className="truncate">{info.short}</span>
               </span>
-              <div className="relative h-5 rounded-md bg-night-3" role="img" aria-label={`${info.name}: ${p.score ?? 'sem dados'}${ref !== undefined ? `, referência ${ref}` : ''}`}>
+              <div
+                className="relative h-5 rounded-md bg-night-3"
+                role="img"
+                aria-label={`${info.name}: ${p.score ?? 'sem dados'}${ref !== undefined ? `, referência ${ref}` : ''}`}
+              >
                 {p.score !== null && (
-                  <div className="absolute inset-y-0 left-0 rounded-r-[4px]" style={{ width: `${Math.max(1.5, p.score)}%`, background: SERIES, opacity: p.confidence === 'baixa' ? 0.45 : 1 }} />
+                  <div
+                    className="absolute inset-y-0 left-0 rounded-r-[4px]"
+                    style={{
+                      width: `${Math.max(1.5, p.score)}%`,
+                      background: SERIES,
+                      opacity: p.confidence === 'baixa' ? 0.45 : 1,
+                    }}
+                  />
                 )}
-                {ref !== undefined && <div className="absolute -inset-y-1 w-0.5 rounded bg-ink" style={{ left: `calc(${ref}% - 1px)` }} />}
+                {ref !== undefined && (
+                  <div
+                    className="absolute -inset-y-1 w-0.5 rounded bg-ink"
+                    style={{ left: `calc(${ref}% - 1px)` }}
+                  />
+                )}
               </div>
               <span className="text-right text-sm font-extrabold tabular-nums text-ink">
                 {p.score ?? '—'}
                 {p.trend != null && Math.abs(p.trend) >= 5 && (
-                  <span className={clsx('ml-0.5 text-[10px]', p.trend > 0 ? 'text-go-2' : 'text-hot')} aria-label={p.trend > 0 ? 'subindo' : 'caindo'}>
+                  <span
+                    className={clsx('ml-0.5 text-[10px]', p.trend > 0 ? 'text-go-2' : 'text-hot')}
+                    aria-label={p.trend > 0 ? 'subindo' : 'caindo'}
+                  >
                     {p.trend > 0 ? '▲' : '▼'}
                   </span>
                 )}
@@ -150,16 +206,26 @@ export function SkillBars({
 
 // ------------------------------------------------------------------ atividade por dia
 
-export function ActivityColumns({ data }: { data: { day: string; sessions: number; minutes: number; children?: number }[] }) {
+export function ActivityColumns({
+  data,
+}: {
+  data: { day: string; sessions: number; minutes: number; children?: number }[];
+}) {
   const tip = useTip();
   const max = Math.max(10, ...data.map((d) => d.minutes));
   const nice = Math.ceil(max / 10) * 10;
   const total = data.reduce((a, d) => a + d.minutes, 0);
   return (
     <div>
-      <div className="relative flex h-36 items-end gap-[2px] border-b border-line" role="img" aria-label={`Minutos jogados por dia, total ${fmtMinutes(total)}`}>
+      <div
+        className="relative flex h-36 items-end gap-[2px] border-b border-line"
+        role="img"
+        aria-label={`Minutos jogados por dia, total ${fmtMinutes(total)}`}
+      >
         <div className="pointer-events-none absolute inset-x-0 top-0 border-t border-dashed border-line" />
-        <span className="pointer-events-none absolute -top-4 right-0 text-[10px] font-bold text-muted">{nice} min</span>
+        <span className="pointer-events-none absolute -top-4 right-0 text-[10px] font-bold text-muted">
+          {nice} min
+        </span>
         {data.map((d) => (
           <div
             key={d.day}
@@ -177,7 +243,14 @@ export function ActivityColumns({ data }: { data: { day: string; sessions: numbe
             }
             onPointerLeave={tip.hide}
           >
-            <div className="w-full rounded-t-[4px]" style={{ height: `${(d.minutes / nice) * 100}%`, minHeight: d.minutes > 0 ? 3 : 0, background: SERIES }} />
+            <div
+              className="w-full rounded-t-[4px]"
+              style={{
+                height: `${(d.minutes / nice) * 100}%`,
+                minHeight: d.minutes > 0 ? 3 : 0,
+                background: SERIES,
+              }}
+            />
           </div>
         ))}
       </div>
@@ -233,7 +306,11 @@ export function Heatmap({
           <tr>
             <th />
             {skills.map((s) => (
-              <th key={s} className="min-w-11 px-0.5 pb-1 text-center align-bottom text-[11px] font-extrabold text-ink-2" title={SKILL_INFO[s].name}>
+              <th
+                key={s}
+                className="min-w-11 px-0.5 pb-1 text-center align-bottom text-[11px] font-extrabold text-ink-2"
+                title={SKILL_INFO[s].name}
+              >
                 <div aria-hidden className="mb-1 flex justify-center">
                   <SkillIcon skill={s} size={24} />
                 </div>
@@ -256,12 +333,16 @@ export function Heatmap({
                   <td
                     key={s}
                     className="h-9 rounded-md text-center text-xs font-extrabold tabular-nums"
-                    style={c ? { background: c.bg, color: c.fg } : { background: '#1b2550', color: '#aab4dc' }}
+                    style={
+                      c ? { background: c.bg, color: c.fg } : { background: '#1b2550', color: '#aab4dc' }
+                    }
                     onPointerMove={(e) =>
                       tip.show(
                         e,
                         <div>
-                          <div className="font-extrabold">{typeof r.label === 'string' ? r.label : r.sub ?? ''}</div>
+                          <div className="font-extrabold">
+                            {typeof r.label === 'string' ? r.label : (r.sub ?? '')}
+                          </div>
                           <div>
                             {SKILL_INFO[s].name}: {v ?? 'sem dados'}
                           </div>
@@ -305,7 +386,11 @@ export function StatusBadge({ kind, children }: { kind: keyof typeof STATUS; chi
   const s = STATUS[kind];
   return (
     <span className="inline-flex items-center gap-1 rounded-full border border-line bg-night-2 px-2 py-0.5 text-xs font-bold text-ink">
-      <span className="inline-grid h-4 min-w-4 place-items-center rounded-full px-0.5 text-[9px] text-white" style={{ background: s.color }} aria-hidden>
+      <span
+        className="inline-grid h-4 min-w-4 place-items-center rounded-full px-0.5 text-[9px] text-white"
+        style={{ background: s.color }}
+        aria-hidden
+      >
         {s.icon}
       </span>
       {children ?? s.label}

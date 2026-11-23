@@ -28,7 +28,17 @@ function match(mode: 'classic' | 'defend', rng = seeded()): Game {
 
 /** Um asteroide parado num canto, longe de tudo: a tela não fica vazia (o que traria outra onda). */
 function parked(): Rock {
-  return { x: 60, y: 60, vx: 0, vy: 0, r: 15, size: 1, angle: 0, spin: 0, shape: [1, 1, 1, 1, 1, 1, 1, 1, 1] };
+  return {
+    x: 60,
+    y: 60,
+    vx: 0,
+    vy: 0,
+    r: 15,
+    size: 1,
+    angle: 0,
+    spin: 0,
+    shape: [1, 1, 1, 1, 1, 1, 1, 1, 1],
+  };
 }
 
 function run(g: Game, seconds: number, input: Input = IDLE, rng = seeded(7)) {
@@ -64,7 +74,10 @@ describe('Astro Defensor', () => {
     const coasting = Math.hypot(g.ship.vx, g.ship.vy);
     // sem propulsor só o atrito age: perde velocidade aos poucos, sem parar de vez
     const expected = fast * Math.exp(-RULES.drag * 2);
-    assert.ok(Math.abs(coasting - expected) < fast * 0.02 && coasting > fast * 0.25, `depois de soltar: ${coasting} (esperado ${expected})`);
+    assert.ok(
+      Math.abs(coasting - expected) < fast * 0.02 && coasting > fast * 0.25,
+      `depois de soltar: ${coasting} (esperado ${expected})`,
+    );
   });
 
   it('tudo que sai por uma borda volta pela oposta', () => {
@@ -87,11 +100,26 @@ describe('Astro Defensor', () => {
   it('acertar um asteroide grande pontua e o quebra em dois menores', () => {
     const g = match('classic');
     g.nextSpawnAt = 1e9;
-    g.rocks = [{ x: g.ship.x, y: g.ship.y - 120, vx: 0, vy: 0, r: 48, size: 3, angle: 0, spin: 0, shape: [1, 1, 1, 1, 1, 1, 1, 1, 1] }];
+    g.rocks = [
+      {
+        x: g.ship.x,
+        y: g.ship.y - 120,
+        vx: 0,
+        vy: 0,
+        r: 48,
+        size: 3,
+        angle: 0,
+        spin: 0,
+        shape: [1, 1, 1, 1, 1, 1, 1, 1, 1],
+      },
+    ];
     const events = [...run(g, 0.05, { ...IDLE, fire: true }), ...run(g, 0.3)];
     assert.ok(events.includes('hit'));
     assert.equal(g.score, RULES.rockScore[3]);
-    assert.ok(g.rocks.length >= 1 && g.rocks.every((r) => r.size === 2), g.rocks.map((r) => r.size).join(','));
+    assert.ok(
+      g.rocks.length >= 1 && g.rocks.every((r) => r.size === 2),
+      g.rocks.map((r) => r.size).join(','),
+    );
   });
 
   it('limpar a tela no modo clássico sobe de nível com uma onda maior', () => {
@@ -107,7 +135,17 @@ describe('Astro Defensor', () => {
     const g = match('classic');
     g.nextSpawnAt = 1e9;
     g.ship.invulnerableUntil = 0;
-    const rock = () => ({ x: g.ship.x, y: g.ship.y, vx: 0, vy: 0, r: 48, size: 3 as const, angle: 0, spin: 0, shape: [1, 1, 1, 1, 1, 1, 1, 1, 1] });
+    const rock = () => ({
+      x: g.ship.x,
+      y: g.ship.y,
+      vx: 0,
+      vy: 0,
+      r: 48,
+      size: 3 as const,
+      angle: 0,
+      spin: 0,
+      shape: [1, 1, 1, 1, 1, 1, 1, 1, 1],
+    });
     g.rocks = [rock()];
     const events = run(g, 0.1);
     assert.ok(events.includes('lifeLost'));
@@ -128,7 +166,10 @@ describe('Astro Defensor', () => {
     // a nave longe e imune, para só ela levar os golpes
     g.ship.invulnerableUntil = 1e9;
     const events = run(g, 90);
-    assert.ok(events.filter((e) => e === 'struck').length >= RULES.shield, events.filter((e) => e !== 'hit').join(','));
+    assert.ok(
+      events.filter((e) => e === 'struck').length >= RULES.shield,
+      events.filter((e) => e !== 'hit').join(','),
+    );
     assert.equal(g.shield, 0);
     assert.equal(g.phase, 'over');
     assert.ok(events.includes('levelUp'));
@@ -208,7 +249,10 @@ describe('Astro Defensor nas telas do portal', () => {
         for (let t = 0; t < 20 && g.phase === 'playing'; t += 1 / 60) {
           step(g, input, 1 / 60, rng);
           assert.ok(Number.isFinite(g.ship.x) && Number.isFinite(g.ship.y), `${s.name}: nave fora`);
-          assert.ok(g.ship.x >= -1 && g.ship.x <= s.width + 1 && g.ship.y >= -1 && g.ship.y <= s.height + 1, `${s.name}: nave fora da tela`);
+          assert.ok(
+            g.ship.x >= -1 && g.ship.x <= s.width + 1 && g.ship.y >= -1 && g.ship.y <= s.height + 1,
+            `${s.name}: nave fora da tela`,
+          );
         }
         assert.ok(g.rocks.length > 0 || g.level > 1, `${s.name}: sem asteroides`);
       }

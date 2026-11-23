@@ -45,7 +45,10 @@ export const TEXT: Localized<AstroText> = {
       classic: () => 'Destruye los asteroides y limpia la pantalla.',
       defend: (name) => `Los asteroides van tras ${name}. ¡Protégela!`,
     },
-    banner: { classic: () => '¡DESTRUYE LOS ASTEROIDES!', defend: (name) => `¡PROTEGE A ${name.toUpperCase()}!` },
+    banner: {
+      classic: () => '¡DESTRUYE LOS ASTEROIDES!',
+      defend: (name) => `¡PROTEGE A ${name.toUpperCase()}!`,
+    },
     nextMode: 'La próxima partida vuelve a sortear el modo.',
     shield: 'ESCUDO',
   },

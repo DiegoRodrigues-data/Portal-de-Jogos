@@ -103,15 +103,17 @@ export const put = <T>(p: string, body: unknown) => api<T>(p, { method: 'PUT', b
 export const patch = <T>(p: string, body: unknown) => api<T>(p, { method: 'PATCH', body });
 export const del = <T>(p: string, body?: unknown) => api<T>(p, { method: 'DELETE', body });
 
-export const ERROR_TEXT: Partial<Record<string, string>> = {
-  NETWORK: 'Sem conexão com o servidor.',
-};
+export const ERROR_TEXT: Partial<Record<string, string>> = { NETWORK: 'Sem conexão com o servidor.' };
 export const errorMessage = (e: unknown) =>
   e instanceof ApiError ? (ERROR_TEXT[e.code] ?? e.message) : 'Algo deu errado.';
 
 /** Baixa um arquivo da API (ex.: planilha CSV) e salva com o nome dado. */
 export async function download(path: string, filename: string) {
-  const go = () => fetch(`${API_BASE}${path}`, { credentials: 'include', headers: { ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}), 'x-guara-csrf': '1' } });
+  const go = () =>
+    fetch(`${API_BASE}${path}`, {
+      credentials: 'include',
+      headers: { ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}), 'x-guara-csrf': '1' },
+    });
   let res = await go();
   if (res.status === 401 && (await refreshSession())) res = await go();
   if (!res.ok) throw new ApiError(res.status, 'INTERNAL', `Erro ${res.status}`);

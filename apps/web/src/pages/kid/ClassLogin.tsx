@@ -22,7 +22,9 @@ export function ClassLogin() {
     setBusy(true);
     setError(null);
     try {
-      const r = await api<RosterDto>(`/kids/groups/${encodeURIComponent(c.trim().toUpperCase())}`, { token: null });
+      const r = await api<RosterDto>(`/kids/groups/${encodeURIComponent(c.trim().toUpperCase())}`, {
+        token: null,
+      });
       localStorage.setItem('guara:turma', c.trim().toUpperCase());
       setRoster(r);
     } catch (e) {
@@ -36,7 +38,11 @@ export function ClassLogin() {
     setBusy(true);
     setError(null);
     try {
-      const r = await api<KidLoginResponse>('/kids/login', { method: 'POST', body: { code: code.trim().toUpperCase(), childId, ...(figures ? { pin: figures } : {}) }, token: null });
+      const r = await api<KidLoginResponse>('/kids/login', {
+        method: 'POST',
+        body: { code: code.trim().toUpperCase(), childId, ...(figures ? { pin: figures } : {}) },
+        token: null,
+      });
       signIn(r);
       navigate('/jogos');
     } catch (e) {
@@ -47,7 +53,11 @@ export function ClassLogin() {
     }
   };
 
-  const title = !roster ? 'Qual é o código da sua turma?' : !chosen ? 'Quem é você?' : 'Toque nas suas duas figuras';
+  const title = !roster
+    ? 'Qual é o código da sua turma?'
+    : !chosen
+      ? 'Quem é você?'
+      : 'Toque nas suas duas figuras';
   return (
     <div className="flex min-h-dvh flex-col items-center gap-5 p-5 pt-16 text-center">
       <button
@@ -61,7 +71,11 @@ export function ClassLogin() {
         <h1 className="font-display text-3xl font-extrabold text-ink sm:text-4xl">{title}</h1>
         <SpeakButton text={title} />
       </div>
-      {roster && !chosen && <p className="-mt-3 font-bold text-muted">{roster.group.name} · {roster.group.orgName}</p>}
+      {roster && !chosen && (
+        <p className="-mt-3 font-bold text-muted">
+          {roster.group.name} · {roster.group.orgName}
+        </p>
+      )}
       {error != null && <ErrorBox error={error} />}
 
       {!roster && (
@@ -74,17 +88,29 @@ export function ClassLogin() {
         >
           <input
             value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8))}
+            onChange={(e) =>
+              setCode(
+                e.target.value
+                  .toUpperCase()
+                  .replace(/[^A-Z0-9]/g, '')
+                  .slice(0, 8),
+              )
+            }
             className="input !rounded-3xl !py-4 text-center font-display !text-4xl font-extrabold tracking-[0.3em] uppercase"
             placeholder="ABC123"
             autoCapitalize="characters"
             autoComplete="off"
             aria-label="Código da turma"
           />
-          <button disabled={code.length < 4 || busy} className="btn-go !rounded-3xl !py-4 font-display !text-2xl">
+          <button
+            disabled={code.length < 4 || busy}
+            className="btn-go !rounded-3xl !py-4 font-display !text-2xl"
+          >
             Entrar
           </button>
-          <p className="text-sm font-semibold text-muted">O código fica com a professora ou com quem cuida de você.</p>
+          <p className="text-sm font-semibold text-muted">
+            O código fica com a professora ou com quem cuida de você.
+          </p>
         </form>
       )}
 
@@ -103,7 +129,11 @@ export function ClassLogin() {
               <span className="font-display text-lg font-extrabold text-ink">{c.name}</span>
             </button>
           ))}
-          {roster.children.length === 0 && <p className="col-span-full font-bold text-muted">Esta turma ainda não tem crianças cadastradas.</p>}
+          {roster.children.length === 0 && (
+            <p className="col-span-full font-bold text-muted">
+              Esta turma ainda não tem crianças cadastradas.
+            </p>
+          )}
         </div>
       )}
 
@@ -114,7 +144,13 @@ export function ClassLogin() {
           </div>
           <div className="flex gap-3" aria-live="polite">
             {[0, 1].map((i) => (
-              <div key={i} className={clsx('grid h-16 w-16 place-items-center rounded-2xl border-4 text-4xl', pin[i] !== undefined ? 'border-gold bg-night-2' : 'border-dashed border-line bg-night-3')}>
+              <div
+                key={i}
+                className={clsx(
+                  'grid h-16 w-16 place-items-center rounded-2xl border-4 text-4xl',
+                  pin[i] !== undefined ? 'border-gold bg-night-2' : 'border-dashed border-line bg-night-3',
+                )}
+              >
                 {pin[i] !== undefined ? PIN_FIGURES[pin[i]!] : ''}
               </div>
             ))}

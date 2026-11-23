@@ -26,10 +26,25 @@ import {
 } from './engine';
 
 const SCREENS = [
-  { name: '1920×1050, ela à direita', width: 1920, height: 1050, her: { x: 1540, y: 525, width: 360, height: 525 } },
-  { name: '1920×1050, ela à esquerda', width: 1920, height: 1050, her: { x: 20, y: 525, width: 360, height: 525 } },
+  {
+    name: '1920×1050, ela à direita',
+    width: 1920,
+    height: 1050,
+    her: { x: 1540, y: 525, width: 360, height: 525 },
+  },
+  {
+    name: '1920×1050, ela à esquerda',
+    width: 1920,
+    height: 1050,
+    her: { x: 20, y: 525, width: 360, height: 525 },
+  },
   { name: '1440×900', width: 1440, height: 900, her: { x: 1060, y: 375, width: 360, height: 525 } },
-  { name: '1920×1050, ela no tamanho padrão', width: 1920, height: 1050, her: { x: 1620, y: 641, width: 280, height: 409 } },
+  {
+    name: '1920×1050, ela no tamanho padrão',
+    width: 1920,
+    height: 1050,
+    her: { x: 1620, y: 641, width: 280, height: 409 },
+  },
 ];
 const H = 1 / RULES.substepHz;
 const IDLE: Input = { left: false, right: false, launch: false };
@@ -116,7 +131,10 @@ function checkBall(g: Game, label: string) {
       assert.ok(b.y < g.lid.ay, `${label}: voltou para a canaleta`);
     }
   }
-  assert.ok(Math.hypot(b.vx, b.vy) <= RULES.maxSpeed * g.scale + 1e-6, `${label}: passou do teto de velocidade`);
+  assert.ok(
+    Math.hypot(b.vx, b.vy) <= RULES.maxSpeed * g.scale + 1e-6,
+    `${label}: passou do teto de velocidade`,
+  );
   if (b.y - r > g.height) {
     const [l, right] = g.flippers;
     assert.ok(b.x > l.px && b.x < right.px, `${label}: saiu pela base fora do ralo`);
@@ -157,10 +175,28 @@ function makePilot() {
   };
 }
 
-type Tally = { score: number; level: number; flips: number; balls: number; time: number; bumps: number; herHits: number; dropped: number };
+type Tally = {
+  score: number;
+  level: number;
+  flips: number;
+  balls: number;
+  time: number;
+  bumps: number;
+  herHits: number;
+  dropped: number;
+};
 
 function tally(g: Game, events: { flips: number }): Tally {
-  return { score: g.score, level: g.level, flips: events.flips, balls: RULES.lives - g.lives, time: g.time, bumps: g.bumps, herHits: g.herHits, dropped: g.dropped };
+  return {
+    score: g.score,
+    level: g.level,
+    flips: events.flips,
+    balls: RULES.lives - g.lives,
+    time: g.time,
+    bumps: g.bumps,
+    herHits: g.herHits,
+    dropped: g.dropped,
+  };
 }
 
 /** Joga uma partida inteira (ou até `limit` s) com o piloto, conferindo a bola a cada sub-passo. */
@@ -200,9 +236,15 @@ describe('Fliperama', () => {
   describe('geometria', () => {
     it('os sub-passos garantem que nada é atravessado', () => {
       const s = RULES.flipper;
-      assert.ok(RULES.maxSpeed / RULES.substepHz < RULES.ball.radius, 'a bola anda menos que o raio por sub-passo');
+      assert.ok(
+        RULES.maxSpeed / RULES.substepHz < RULES.ball.radius,
+        'a bola anda menos que o raio por sub-passo',
+      );
       const tip = s.length * s.upSpeed * RULES.pace.max;
-      assert.ok((RULES.maxSpeed + tip) / RULES.substepHz < RULES.ball.radius + s.tipRadius, 'nem somada à ponta do flipper');
+      assert.ok(
+        (RULES.maxSpeed + tip) / RULES.substepHz < RULES.ball.radius + s.tipRadius,
+        'nem somada à ponta do flipper',
+      );
       // no meio do giro os dois flippers ficam na horizontal, com as pontas mais perto: a bola passa
       const closest = s.gap - 2 * s.length * (1 - Math.cos(s.rest)) - 2 * s.tipRadius;
       assert.ok(closest > 2 * RULES.ball.radius, 'a bola não fica espremida entre as pontas');
@@ -238,8 +280,14 @@ describe('Fliperama', () => {
         assert.ok(Math.abs(left.bx - g.flippers[0].px) < g.flippers[0].pivotRadius);
         assert.ok(Math.abs(right.ax - g.flippers[1].px) < g.flippers[1].pivotRadius);
         // de uma lateral à outra, sem fresta
-        assert.ok(g.herRight ? left.ax <= g.laneWallX + 1e-6 : left.ax <= g.free.x + 1e-6, 'a esquerda encosta na parede');
-        assert.ok(g.herRight ? right.bx >= g.free.x + g.free.width : right.bx >= g.laneWallX - 1e-6, 'a direita encosta na parede');
+        assert.ok(
+          g.herRight ? left.ax <= g.laneWallX + 1e-6 : left.ax <= g.free.x + 1e-6,
+          'a esquerda encosta na parede',
+        );
+        assert.ok(
+          g.herRight ? right.bx >= g.free.x + g.free.width : right.bx >= g.laneWallX - 1e-6,
+          'a direita encosta na parede',
+        );
       }
     });
 
@@ -252,10 +300,22 @@ describe('Fliperama', () => {
             const D = g.ball.radius * 2;
             const boxes = [g.hud, g.her];
             const touchesBox = (x: number, y: number, rad: number) =>
-              boxes.some((k) => Math.hypot(x - Math.max(k.x, Math.min(x, k.x + k.width)), y - Math.max(k.y, Math.min(y, k.y + k.height))) < rad);
-            assert.ok(g.bumpers.length >= Math.min(bumpersAt(level), 4), `${screen.name}: poucos bumpers (${g.bumpers.length})`);
+              boxes.some(
+                (k) =>
+                  Math.hypot(
+                    x - Math.max(k.x, Math.min(x, k.x + k.width)),
+                    y - Math.max(k.y, Math.min(y, k.y + k.height)),
+                  ) < rad,
+              );
+            assert.ok(
+              g.bumpers.length >= Math.min(bumpersAt(level), 4),
+              `${screen.name}: poucos bumpers (${g.bumpers.length})`,
+            );
             assert.equal(g.targets.length, g.targetsTotal);
-            assert.ok(g.targets.length >= targetsAt(level) - 1, `${screen.name}: poucos alvos (${g.targets.length})`);
+            assert.ok(
+              g.targets.length >= targetsAt(level) - 1,
+              `${screen.name}: poucos alvos (${g.targets.length})`,
+            );
             for (const k of g.bumpers) {
               assert.ok(!touchesBox(k.x, k.y, k.radius), `${screen.name}: bumper atrás dela ou do placar`);
               assert.ok(k.x - k.radius > g.free.x && k.x + k.radius < g.free.x + g.free.width);
@@ -264,24 +324,48 @@ describe('Fliperama', () => {
               assert.ok(ramp === null || k.y + k.radius + D < ramp, 'bumper na rampa');
             }
             for (const k of g.targets) {
-              assert.ok(!touchesBox(k.ax, k.ay, k.radius) && !touchesBox(k.bx, k.by, k.radius) && !touchesBox(k.x, k.y, k.radius), `${screen.name}: alvo atrás dela ou do placar`);
+              assert.ok(
+                !touchesBox(k.ax, k.ay, k.radius) &&
+                  !touchesBox(k.bx, k.by, k.radius) &&
+                  !touchesBox(k.x, k.y, k.radius),
+                `${screen.name}: alvo atrás dela ou do placar`,
+              );
               assert.ok(Math.min(k.ax, k.bx) > g.free.x && Math.max(k.ax, k.bx) < g.free.x + g.free.width);
               assert.ok(Math.min(k.ay, k.by) > 0);
             }
             // a bola sempre passa entre dois elementos
-            const items = [...g.bumpers.map((k) => ({ x: k.x, y: k.y, rad: k.radius })), ...g.targets.map((k) => ({ x: k.x, y: k.y, rad: (RULES.target.length * g.scale) / 2 + k.radius }))];
+            const items = [
+              ...g.bumpers.map((k) => ({ x: k.x, y: k.y, rad: k.radius })),
+              ...g.targets.map((k) => ({
+                x: k.x,
+                y: k.y,
+                rad: (RULES.target.length * g.scale) / 2 + k.radius,
+              })),
+            ];
             for (let i = 0; i < items.length; i++) {
               for (let j = i + 1; j < items.length; j++) {
-                assert.ok(Math.hypot(items[i].x - items[j].x, items[i].y - items[j].y) - items[i].rad - items[j].rad >= D * 1.5, 'elementos colados');
+                assert.ok(
+                  Math.hypot(items[i].x - items[j].x, items[i].y - items[j].y) -
+                    items[i].rad -
+                    items[j].rad >=
+                    D * 1.5,
+                  'elementos colados',
+                );
               }
             }
             // as paredes e os flippers também ficam fora do placar e dela
             for (const s of [...g.walls, g.lid]) {
               const inX = (x: number) => x >= g.hud.x && x <= g.hud.x + g.hud.width;
-              assert.ok(!(inX(s.ax) && s.ay < g.hud.height) && !(inX(s.bx) && s.by < g.hud.height), 'parede sob o placar');
+              assert.ok(
+                !(inX(s.ax) && s.ay < g.hud.height) && !(inX(s.bx) && s.by < g.hud.height),
+                'parede sob o placar',
+              );
             }
             for (const f of g.flippers) {
-              assert.ok(f.px > g.free.x && f.px < g.free.x + g.free.width && !touchesBox(f.px, f.py, f.length), `${screen.name}: flipper atrás dela`);
+              assert.ok(
+                f.px > g.free.x && f.px < g.free.x + g.free.width && !touchesBox(f.px, f.py, f.length),
+                `${screen.name}: flipper atrás dela`,
+              );
             }
             // próximo nível
             g.targets.splice(1);
@@ -327,7 +411,10 @@ describe('Fliperama', () => {
               step(g, input, H, mulberry32(1));
               best = Math.max(best, -g.ball.vy);
             }
-            assert.ok(g.events.some((e) => e.kind === 'flipper'), 'evento do chute');
+            assert.ok(
+              g.events.some((e) => e.kind === 'flipper'),
+              'evento do chute',
+            );
             return { best, g };
           };
           const tip = kickAt(0.85);
@@ -337,7 +424,9 @@ describe('Fliperama', () => {
           assert.ok(near.best >= armSpeed(0.35, near.g) * 0.9, `chute perto do pivô: ${near.best}`);
           assert.ok(tip.best > near.best * 1.3, 'a ponta chuta mais forte');
           // o chute da ponta alcança o alto da tela
-          const needed = Math.sqrt(2 * RULES.gravity * tip.g.scale * (tip.g.flippers[0].py - 150 * tip.g.scale));
+          const needed = Math.sqrt(
+            2 * RULES.gravity * tip.g.scale * (tip.g.flippers[0].py - 150 * tip.g.scale),
+          );
           assert.ok(tip.best > needed, `chute alcança o alto: ${tip.best} × ${needed}`);
         }
       }
@@ -368,16 +457,28 @@ describe('Fliperama', () => {
               for (let i = 0; i < 3 * RULES.substepHz && g.phase === 'playing' && !g.ball.onPlunger; i++) {
                 const time = i * H;
                 const held =
-                  pattern === 'hold' ? true : pattern === 'tap' ? time < 0.1 : pattern === 'mash' ? Math.floor(time / 0.09) % 2 === 0 : time > 0.15;
+                  pattern === 'hold'
+                    ? true
+                    : pattern === 'tap'
+                      ? time < 0.1
+                      : pattern === 'mash'
+                        ? Math.floor(time / 0.09) % 2 === 0
+                        : time > 0.15;
                 step(g, { ...IDLE, left: index === 0 && held, right: index === 1 && held }, H, rng);
                 checkBall(g, `${screen.name} ${pattern} t=${t.toFixed(2)}`);
-                if (Math.hypot(g.ball.x - lastAnchor.x, g.ball.y - lastAnchor.y) > RULES.still.radius * g.scale) {
+                if (
+                  Math.hypot(g.ball.x - lastAnchor.x, g.ball.y - lastAnchor.y) >
+                  RULES.still.radius * g.scale
+                ) {
                   lastAnchor = { x: g.ball.x, y: g.ball.y };
                   quiet = 0;
                 } else {
                   quiet += H;
                 }
-                assert.ok(quiet < RULES.still.time + 0.2, `${screen.name} ${pattern} t=${t.toFixed(2)}: bola presa`);
+                assert.ok(
+                  quiet < RULES.still.time + 0.2,
+                  `${screen.name} ${pattern} t=${t.toFixed(2)}: bola presa`,
+                );
               }
             }
           }
@@ -407,7 +508,10 @@ describe('Fliperama', () => {
         assert.ok(g.ball.vy < 0);
         const from = { x: g.ball.x, y: g.ball.y };
         run(g, { ...IDLE, left: true }, 0.25);
-        assert.ok(Math.hypot(g.ball.x - from.x, g.ball.y - from.y) > g.ball.radius * 2, `${screen.name}: não saiu do berço`);
+        assert.ok(
+          Math.hypot(g.ball.x - from.x, g.ball.y - from.y) > g.ball.radius * 2,
+          `${screen.name}: não saiu do berço`,
+        );
       }
     });
   });
@@ -470,7 +574,10 @@ describe('Fliperama', () => {
           step(g, IDLE, H, rng);
           checkBall(g, screen.name);
         }
-        assert.ok(g.herRight ? g.ball.x > g.laneWallX : g.ball.x < g.laneWallX, `${screen.name}: a cunha manda para a mesa`);
+        assert.ok(
+          g.herRight ? g.ball.x > g.laneWallX : g.ball.x < g.laneWallX,
+          `${screen.name}: a cunha manda para a mesa`,
+        );
         // a mola não pega mais a bola: ela só volta quando cair no ralo
         for (let i = 0; i < 4 * RULES.substepHz && g.lives === RULES.lives; i++) {
           step(g, IDLE, H, rng);
@@ -563,7 +670,10 @@ describe('Fliperama', () => {
         put(g, edge - dir * (g.ball.radius + 3), y, dir * speed, 0);
         const before = g.score;
         run(g, IDLE, 0.05);
-        assert.ok(g.events.some((e) => e.kind === 'hit'), `${screen.name}: sem hit`);
+        assert.ok(
+          g.events.some((e) => e.kind === 'hit'),
+          `${screen.name}: sem hit`,
+        );
         assert.ok(g.score >= before + RULES.her.points);
         assert.ok(-dir * g.ball.vx > speed, 'volta com mais força do que veio');
         assert.ok(Math.hypot(g.ball.vx, g.ball.vy) >= RULES.her.kick * g.scale * 0.95, 'com o impulso dela');
@@ -589,7 +699,9 @@ describe('Fliperama', () => {
       for (const screen of SCREENS) {
         const g = newGame(screen);
         const dir = g.herRight ? -1 : 1;
-        const cx = g.body.x + (g.herRight ? g.body.radius + 30 * g.scale : g.body.width - g.body.radius - 30 * g.scale);
+        const cx =
+          g.body.x +
+          (g.herRight ? g.body.radius + 30 * g.scale : g.body.width - g.body.radius - 30 * g.scale);
         put(g, cx, g.body.y - g.ball.radius - 30 * g.scale, 0, 200 * g.scale);
         run(g, IDLE, 0.12);
         assert.ok(g.ball.vy < 0, 'subiu');
@@ -612,14 +724,27 @@ describe('Fliperama', () => {
     it('com ela solta no meio da tela, a mesa continua fechada', () => {
       const places = [
         { name: 'ela no alto', width: 1920, height: 1050, her: { x: 1300, y: 40, width: 240, height: 350 } },
-        { name: 'ela colada no teto', width: 1920, height: 1050, her: { x: 200, y: 0, width: 280, height: 409 } },
+        {
+          name: 'ela colada no teto',
+          width: 1920,
+          height: 1050,
+          her: { x: 200, y: 0, width: 280, height: 409 },
+        },
         { name: 'ela no meio', width: 1920, height: 1050, her: { x: 830, y: 641, width: 280, height: 409 } },
-        { name: 'ela pequena e baixa', width: 1920, height: 1050, her: { x: 1700, y: 900, width: 100, height: 150 } },
+        {
+          name: 'ela pequena e baixa',
+          width: 1920,
+          height: 1050,
+          her: { x: 1700, y: 900, width: 100, height: 150 },
+        },
       ];
       for (const screen of places) {
         const g = newGame(screen);
         assert.ok(g.body.y + g.body.height >= g.height);
-        assert.ok(g.bumpers.length >= 4 && g.targets.length >= targetsAt(1) - 1, `${screen.name}: mesa vazia`);
+        assert.ok(
+          g.bumpers.length >= 4 && g.targets.length >= targetsAt(1) - 1,
+          `${screen.name}: mesa vazia`,
+        );
         const stats = playPilot(screen, 5, 120); // confere a bola a cada sub-passo
         assert.ok(stats.flips > 0, `${screen.name}: sem jogo`);
       }
@@ -719,7 +844,11 @@ describe('Fliperama', () => {
       const last = SCREENS[SCREENS.length - 1];
       const l = arenaLayout(last.width, last.height, last.her);
       resizeGame(g, l.arena.width, l.arena.height, l.her, l.hudBox, mulberry32(3));
-      assert.deepEqual(g.bumpers.map((k) => k.x), before, 'no mesmo tamanho, nada muda');
+      assert.deepEqual(
+        g.bumpers.map((k) => k.x),
+        before,
+        'no mesmo tamanho, nada muda',
+      );
       resizeGame(g, 0, 0, l.her, l.hudBox);
       assert.equal(g.width, l.arena.width);
     });
@@ -730,7 +859,11 @@ describe('Fliperama', () => {
       for (const screen of SCREENS) {
         for (const seed of [1, 2, 3]) {
           const g = playIdle(screen, seed, 180);
-          assert.equal(g.phase, 'over', `${screen.name}: partida não acabou (${g.lives} bolas, ${g.time.toFixed(0)} s)`);
+          assert.equal(
+            g.phase,
+            'over',
+            `${screen.name}: partida não acabou (${g.lives} bolas, ${g.time.toFixed(0)} s)`,
+          );
         }
       }
     });
@@ -761,7 +894,10 @@ describe('Fliperama', () => {
           step(g, { ...input, launch: g.ball.onPlunger && g.pull < 0.95 }, H, rng);
           checkBall(g, screen.name);
           if (g.lives < balls) {
-            assert.ok(fromX > g.flippers[0].px && fromX < g.flippers[1].px, `${screen.name}: perdeu a bola fora do ralo, em x = ${fromX}`);
+            assert.ok(
+              fromX > g.flippers[0].px && fromX < g.flippers[1].px,
+              `${screen.name}: perdeu a bola fora do ralo, em x = ${fromX}`,
+            );
           }
           const b = g.ball;
           if (Math.hypot(b.x - anchor.x, b.y - anchor.y) > RULES.still.radius * g.scale || b.inLane) {
@@ -770,7 +906,10 @@ describe('Fliperama', () => {
           } else {
             quiet += H;
           }
-          assert.ok(quiet <= RULES.still.time + 0.1, `${screen.name}: parada por ${quiet} s em (${b.x}, ${b.y})`);
+          assert.ok(
+            quiet <= RULES.still.time + 0.1,
+            `${screen.name}: parada por ${quiet} s em (${b.x}, ${b.y})`,
+          );
           // nada de ficar para sempre lá em cima: de tempos em tempos desce até os flippers ou o ralo
           if (b.inLane || b.y > g.flippers[0].py - g.flippers[0].length * 1.5) {
             longest = Math.max(longest, idleBall);
@@ -798,7 +937,10 @@ describe('Fliperama', () => {
         assert.ok(pilotTime > idleTime * 3, `${screen.name}: piloto ${pilotTime} s × parado ${idleTime} s`);
         assert.ok(flips > 30, `${screen.name}: poucos chutes (${flips})`);
         // passa de nível: o bônus e o ritmo novo fazem parte do jogo
-        assert.ok(mean(pilot.map((p) => p.level)) >= 2, `${screen.name}: não passou de nível (${pilot.map((p) => p.level)})`);
+        assert.ok(
+          mean(pilot.map((p) => p.level)) >= 2,
+          `${screen.name}: não passou de nível (${pilot.map((p) => p.level)})`,
+        );
         assert.ok(mean(pilot.map((p) => p.dropped)) >= targetsAt(1));
       }
     });
@@ -812,15 +954,26 @@ describe('Fliperama nas telas do portal', () => {
       const pilot = [1, 2, 3].map((seed) => playPilot(screen, seed, 300));
       const idle = [1, 2].map((seed) => playIdle(screen, seed, 180));
       const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
-      assert.ok(mean(pilot.map((p) => p.score)) > mean(idle.map((g) => g.score)) * 3, `${screen.name}: piloto não pontua mais que parado`);
+      assert.ok(
+        mean(pilot.map((p) => p.score)) > mean(idle.map((g) => g.score)) * 3,
+        `${screen.name}: piloto não pontua mais que parado`,
+      );
       assert.ok(mean(pilot.map((p) => p.flips)) > 30, `${screen.name}: poucos chutes`);
-      assert.ok(mean(pilot.map((p) => p.level)) >= 2, `${screen.name}: não passou de nível (${pilot.map((p) => p.level)})`);
+      assert.ok(
+        mean(pilot.map((p) => p.level)) >= 2,
+        `${screen.name}: não passou de nível (${pilot.map((p) => p.level)})`,
+      );
     }
   });
 
   it('os flippers e o ralo ficam fora dos botões de toque (cantos de baixo, até 76 px de tela)', async () => {
     const { LANDSCAPE_SCREENS, hostLayout } = await import('../shared/screens');
-    const sizes: Record<string, [number, number]> = { desktop: [1920, 1050], notebook: [1366, 768], tablet: [1024, 768], celular: [844, 390] };
+    const sizes: Record<string, [number, number]> = {
+      desktop: [1920, 1050],
+      notebook: [1366, 768],
+      tablet: [1024, 768],
+      celular: [844, 390],
+    };
     for (const screen of LANDSCAPE_SCREENS) {
       const [w, h] = sizes[screen.name];
       const scale = hostLayout(w, h).scale;

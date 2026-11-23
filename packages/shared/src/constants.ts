@@ -1,7 +1,32 @@
 // Avatares e figuras da senha das crianças (emoji: sem imagens para baixar).
 
 /** Avatares que a criança (ou a escola) escolhe. */
-export const AVATARS = ['🦊', '🐼', '🐸', '🦁', '🐯', '🐨', '🐵', '🐰', '🐻', '🐷', '🐮', '🐔', '🐙', '🦄', '🐢', '🐳', '🦖', '🐝', '🦋', '🐧', '🦉', '🐱', '🐶', '🐭'];
+export const AVATARS = [
+  '🦊',
+  '🐼',
+  '🐸',
+  '🦁',
+  '🐯',
+  '🐨',
+  '🐵',
+  '🐰',
+  '🐻',
+  '🐷',
+  '🐮',
+  '🐔',
+  '🐙',
+  '🦄',
+  '🐢',
+  '🐳',
+  '🦖',
+  '🐝',
+  '🦋',
+  '🐧',
+  '🦉',
+  '🐱',
+  '🐶',
+  '🐭',
+];
 
 /**
  * Figuras da senha das crianças (dois toques em sequência, sem ler nem digitar). Nove

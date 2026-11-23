@@ -40,12 +40,37 @@ export type Cannon = {
 };
 
 /** Míssil: sai de (sx, sy) no topo e desce em linha reta até (tx, ty), na base ou nela. */
-export type Missile = { x: number; y: number; vx: number; vy: number; sx: number; sy: number; tx: number; ty: number; atHer: boolean };
+export type Missile = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  sx: number;
+  sy: number;
+  tx: number;
+  ty: number;
+  atHer: boolean;
+};
 export type Shell = { x: number; y: number; vx: number; vy: number };
 /** Cadeia de explosões que começou num tiro: conta os mísseis que ela destruiu. */
 export type Chain = { count: number };
-export type Explosion = { x: number; y: number; age: number; radius: number; maxRadius: number; chain: Chain };
-export type Spark = { x: number; y: number; vx: number; vy: number; ttl: number; life: number; color: 'missile' | 'base' | 'her' };
+export type Explosion = {
+  x: number;
+  y: number;
+  age: number;
+  radius: number;
+  maxRadius: number;
+  chain: Chain;
+};
+export type Spark = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  ttl: number;
+  life: number;
+  color: 'missile' | 'base' | 'her';
+};
 /** Texto que sobe e some onde algo aconteceu (+50, -20). O bônus de fim de onda leva a
  *  onda em `wave` (`text` = +100): quem desenha escreve "ONDA 2 +100" no idioma em uso. */
 export type Popup = { x: number; y: number; text: string; wave: number | null; ttl: number; life: number };
@@ -168,12 +193,23 @@ export const RULES = {
 const TAU = Math.PI * 2;
 
 export const waveSizeAt = (wave: number, density = 1) =>
-  Math.max(3, Math.round(Math.min(RULES.waveSize.max, RULES.waveSize.start + RULES.waveSize.step * (wave - 1)) * density));
-export const missileSpeedAt = (wave: number) => Math.min(RULES.missileSpeed.max, RULES.missileSpeed.start + RULES.missileSpeed.step * (wave - 1));
+  Math.max(
+    3,
+    Math.round(
+      Math.min(RULES.waveSize.max, RULES.waveSize.start + RULES.waveSize.step * (wave - 1)) * density,
+    ),
+  );
+export const missileSpeedAt = (wave: number) =>
+  Math.min(RULES.missileSpeed.max, RULES.missileSpeed.start + RULES.missileSpeed.step * (wave - 1));
 export const spawnEveryAt = (wave: number, density = 1) =>
   Math.max(RULES.spawnEvery.min, RULES.spawnEvery.start - RULES.spawnEvery.step * (wave - 1)) / density;
 export const maxAliveAt = (wave: number, density = 1) =>
-  Math.max(2, Math.round(Math.min(RULES.maxAlive.max, RULES.maxAlive.start + RULES.maxAlive.step * (wave - 1)) * density));
+  Math.max(
+    2,
+    Math.round(
+      Math.min(RULES.maxAlive.max, RULES.maxAlive.start + RULES.maxAlive.step * (wave - 1)) * density,
+    ),
+  );
 
 /** Topo da base (onde os mísseis explodem e o canhão fica). */
 export const baseTop = (g: Game) => g.height - RULES.baseHeight;
@@ -389,7 +425,15 @@ export function togglePause(g: Game) {
   }
 }
 
-function burst(g: Game, x: number, y: number, count: number, speed: number, color: Spark['color'], rng: () => number) {
+function burst(
+  g: Game,
+  x: number,
+  y: number,
+  count: number,
+  speed: number,
+  color: Spark['color'],
+  rng: () => number,
+) {
   for (let i = 0; i < count && g.sparks.length < RULES.maxSparks; i++) {
     const a = rng() * TAU;
     const v = speed * (0.3 + 0.7 * rng());
@@ -439,7 +483,10 @@ export function segmentAt(g: Game, x: number) {
   if (x < g.baseLeft || x > g.baseRight) {
     return -1;
   }
-  return Math.min(RULES.baseSegments - 1, Math.floor(((x - g.baseLeft) / (g.baseRight - g.baseLeft)) * RULES.baseSegments));
+  return Math.min(
+    RULES.baseSegments - 1,
+    Math.floor(((x - g.baseLeft) / (g.baseRight - g.baseLeft)) * RULES.baseSegments),
+  );
 }
 
 // x de nascimento no topo, fora da coluna do placar.
@@ -478,7 +525,17 @@ function spawnMissile(g: Game, rng: () => number) {
   }
   const speed = missileSpeedAt(g.wave) * (1 + RULES.missileSpeed.spread * (2 * rng() - 1)) * g.height;
   const d = Math.hypot(tx - sx, ty - sy) || 1;
-  g.missiles.push({ x: sx, y: sy, vx: ((tx - sx) / d) * speed, vy: ((ty - sy) / d) * speed, sx, sy, tx, ty, atHer });
+  g.missiles.push({
+    x: sx,
+    y: sy,
+    vx: ((tx - sx) / d) * speed,
+    vy: ((ty - sy) / d) * speed,
+    sx,
+    sy,
+    tx,
+    ty,
+    atHer,
+  });
   g.spawned += 1;
   const every = spawnEveryAt(g.wave, g.density);
   g.nextSpawnAt = g.time + every * (1 + RULES.spawnEvery.jitter * (2 * rng() - 1));
@@ -566,7 +623,11 @@ export function step(g: Game, input: Input, dt: number, rng: () => number = Math
       g.spawned = 0;
       g.nextSpawnAt = g.time;
     }
-  } else if (g.spawned < g.waveSize && g.time >= g.nextSpawnAt && g.missiles.length < maxAliveAt(g.wave, g.density)) {
+  } else if (
+    g.spawned < g.waveSize &&
+    g.time >= g.nextSpawnAt &&
+    g.missiles.length < maxAliveAt(g.wave, g.density)
+  ) {
     spawnMissile(g, rng);
   }
 
@@ -600,7 +661,14 @@ export function step(g: Game, input: Input, dt: number, rng: () => number = Math
       g.shells.splice(i, 1);
       g.shotHits += 1;
       if (g.explosions.length < RULES.maxExplosions) {
-        g.explosions.push({ x: s.x, y: s.y, age: 0, radius: 0, maxRadius: RULES.explosion.radius, chain: { count: 0 } });
+        g.explosions.push({
+          x: s.x,
+          y: s.y,
+          age: 0,
+          radius: 0,
+          maxRadius: RULES.explosion.radius,
+          chain: { count: 0 },
+        });
       }
       continue;
     }

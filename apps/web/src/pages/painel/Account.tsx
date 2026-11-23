@@ -27,7 +27,9 @@ export function Account() {
       {msg && <div className="rounded-2xl bg-go/10 p-3 font-bold text-go">{msg}</div>}
       {error != null && <ErrorBox error={error} />}
       <Section title="Acompanhar uma criança">
-        <p className="mb-3 text-sm font-semibold text-muted">A escola entrega um código de 8 letras para cada criança. Com ele, você vê o relatório dela aqui.</p>
+        <p className="mb-3 text-sm font-semibold text-muted">
+          A escola entrega um código de 8 letras para cada criança. Com ele, você vê o relatório dela aqui.
+        </p>
         <form
           className="flex gap-2"
           onSubmit={(e) => {
@@ -41,7 +43,13 @@ export function Account() {
             });
           }}
         >
-          <input className="input font-mono tracking-widest uppercase" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="CÓDIGO" maxLength={12} />
+          <input
+            className="input font-mono tracking-widest uppercase"
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            placeholder="CÓDIGO"
+            maxLength={12}
+          />
           <button className="btn-primary" disabled={code.length < 4}>
             Vincular
           </button>
@@ -57,16 +65,24 @@ export function Account() {
               void run(async () => {
                 await put('/me/prefs', { weeklyEmail: e.target.checked });
                 await useSession.getState().bootstrap();
-                setMsg(e.target.checked ? 'Combinado: você vai receber o resumo da semana.' : 'Resumo semanal desligado.');
+                setMsg(
+                  e.target.checked
+                    ? 'Combinado: você vai receber o resumo da semana.'
+                    : 'Resumo semanal desligado.',
+                );
               })
             }
           />
           <span className="text-sm font-semibold text-ink-2">
-            Quero receber, toda segunda-feira, o resumo da semana de cada criança que acompanho: dias que brincou, conquistas e uma sugestão para fazer em casa. O e-mail é o mesmo
-            resumo que aparece em Meus filhos.
+            Quero receber, toda segunda-feira, o resumo da semana de cada criança que acompanho: dias que
+            brincou, conquistas e uma sugestão para fazer em casa. O e-mail é o mesmo resumo que aparece em
+            Meus filhos.
           </span>
         </label>
-        <p className="mt-2 text-xs font-semibold text-muted">O envio começa quando o servidor de e-mail da plataforma estiver configurado; até lá, o resumo fica no painel.</p>
+        <p className="mt-2 text-xs font-semibold text-muted">
+          O envio começa quando o servidor de e-mail da plataforma estiver configurado; até lá, o resumo fica
+          no painel.
+        </p>
       </Section>
       <Section title="Trocar senha">
         <form
@@ -80,8 +96,23 @@ export function Account() {
             });
           }}
         >
-          <input className="input" type="password" autoComplete="current-password" placeholder="Senha atual" value={pw.currentPassword} onChange={(e) => setPw({ ...pw, currentPassword: e.target.value })} />
-          <input className="input" type="password" autoComplete="new-password" placeholder="Nova senha (8+)" minLength={8} value={pw.newPassword} onChange={(e) => setPw({ ...pw, newPassword: e.target.value })} />
+          <input
+            className="input"
+            type="password"
+            autoComplete="current-password"
+            placeholder="Senha atual"
+            value={pw.currentPassword}
+            onChange={(e) => setPw({ ...pw, currentPassword: e.target.value })}
+          />
+          <input
+            className="input"
+            type="password"
+            autoComplete="new-password"
+            placeholder="Nova senha (8+)"
+            minLength={8}
+            value={pw.newPassword}
+            onChange={(e) => setPw({ ...pw, newPassword: e.target.value })}
+          />
           <button className="btn-primary self-start">Trocar senha</button>
         </form>
       </Section>

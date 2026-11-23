@@ -65,7 +65,15 @@ export type Flipper = {
 export type Bumper = { x: number; y: number; radius: number; flash: number };
 export type Target = Segment & { x: number; y: number; radius: number };
 
-export type Spark = { x: number; y: number; vx: number; vy: number; ttl: number; life: number; tone: 'bumper' | 'target' | 'her' | 'lost' };
+export type Spark = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  ttl: number;
+  life: number;
+  tone: 'bumper' | 'target' | 'her' | 'lost';
+};
 /** Texto que sobe e some. `bonus`: é o bônus de nível; o resto do rótulo vem do render. */
 export type Popup = { x: number; y: number; text: string; bonus: boolean; ttl: number; life: number };
 
@@ -378,23 +386,103 @@ type Arrangement = { bumpers: [number, number][]; targets: [number, number, numb
 const ARRANGEMENTS: Arrangement[] = [
   {
     // triângulo no meio, alvos em leque no alto (os primeiros de cada lista são os mais fáceis)
-    bumpers: [[0.5, 0.3], [0.37, 0.58], [0.63, 0.58], [0.2, 0.36], [0.8, 0.36], [0.5, 0.78], [0.1, 0.72], [0.9, 0.72]],
-    targets: [[0.5, 0.52, 0], [0.27, 0.86, -22], [0.73, 0.86, 22], [0.36, 0.1, -12], [0.64, 0.1, 12], [0.5, 0.05, 0], [0.06, 0.5, 90], [0.94, 0.5, 90], [0.2, 0.14, -30], [0.8, 0.14, 30]],
+    bumpers: [
+      [0.5, 0.3],
+      [0.37, 0.58],
+      [0.63, 0.58],
+      [0.2, 0.36],
+      [0.8, 0.36],
+      [0.5, 0.78],
+      [0.1, 0.72],
+      [0.9, 0.72],
+    ],
+    targets: [
+      [0.5, 0.52, 0],
+      [0.27, 0.86, -22],
+      [0.73, 0.86, 22],
+      [0.36, 0.1, -12],
+      [0.64, 0.1, 12],
+      [0.5, 0.05, 0],
+      [0.06, 0.5, 90],
+      [0.94, 0.5, 90],
+      [0.2, 0.14, -30],
+      [0.8, 0.14, 30],
+    ],
   },
   {
     // dois grupos, um de cada lado, e o corredor do meio livre
-    bumpers: [[0.22, 0.28], [0.32, 0.55], [0.14, 0.58], [0.78, 0.28], [0.68, 0.55], [0.86, 0.58], [0.5, 0.16], [0.5, 0.45]],
-    targets: [[0.5, 0.68, 0], [0.42, 0.3, 90], [0.58, 0.3, 90], [0.23, 0.84, -25], [0.77, 0.84, 25], [0.5, 0.04, 0], [0.22, 0.06, 0], [0.78, 0.06, 0], [0.05, 0.3, 90], [0.95, 0.3, 90]],
+    bumpers: [
+      [0.22, 0.28],
+      [0.32, 0.55],
+      [0.14, 0.58],
+      [0.78, 0.28],
+      [0.68, 0.55],
+      [0.86, 0.58],
+      [0.5, 0.16],
+      [0.5, 0.45],
+    ],
+    targets: [
+      [0.5, 0.68, 0],
+      [0.42, 0.3, 90],
+      [0.58, 0.3, 90],
+      [0.23, 0.84, -25],
+      [0.77, 0.84, 25],
+      [0.5, 0.04, 0],
+      [0.22, 0.06, 0],
+      [0.78, 0.06, 0],
+      [0.05, 0.3, 90],
+      [0.95, 0.3, 90],
+    ],
   },
   {
     // arco de bumpers, alvos embaixo dele
-    bumpers: [[0.14, 0.62], [0.26, 0.32], [0.42, 0.14], [0.58, 0.14], [0.74, 0.32], [0.86, 0.62], [0.5, 0.62], [0.33, 0.72]],
-    targets: [[0.5, 0.36, 0], [0.38, 0.45, -30], [0.62, 0.45, 30], [0.5, 0.85, 0], [0.67, 0.85, 30], [0.24, 0.6, 90], [0.76, 0.6, 90], [0.5, 0.03, 0], [0.08, 0.2, -45], [0.92, 0.2, 45]],
+    bumpers: [
+      [0.14, 0.62],
+      [0.26, 0.32],
+      [0.42, 0.14],
+      [0.58, 0.14],
+      [0.74, 0.32],
+      [0.86, 0.62],
+      [0.5, 0.62],
+      [0.33, 0.72],
+    ],
+    targets: [
+      [0.5, 0.36, 0],
+      [0.38, 0.45, -30],
+      [0.62, 0.45, 30],
+      [0.5, 0.85, 0],
+      [0.67, 0.85, 30],
+      [0.24, 0.6, 90],
+      [0.76, 0.6, 90],
+      [0.5, 0.03, 0],
+      [0.08, 0.2, -45],
+      [0.92, 0.2, 45],
+    ],
   },
   {
     // grade em ziguezague
-    bumpers: [[0.16, 0.2], [0.5, 0.2], [0.84, 0.2], [0.33, 0.48], [0.67, 0.48], [0.16, 0.72], [0.84, 0.72], [0.5, 0.74]],
-    targets: [[0.5, 0.46, 90], [0.33, 0.78, -30], [0.67, 0.78, 30], [0.33, 0.14, 45], [0.67, 0.14, -45], [0.16, 0.46, 0], [0.84, 0.46, 0], [0.5, 0.02, 0], [0.04, 0.06, 45], [0.96, 0.06, -45]],
+    bumpers: [
+      [0.16, 0.2],
+      [0.5, 0.2],
+      [0.84, 0.2],
+      [0.33, 0.48],
+      [0.67, 0.48],
+      [0.16, 0.72],
+      [0.84, 0.72],
+      [0.5, 0.74],
+    ],
+    targets: [
+      [0.5, 0.46, 90],
+      [0.33, 0.78, -30],
+      [0.67, 0.78, 30],
+      [0.33, 0.14, 45],
+      [0.67, 0.14, -45],
+      [0.16, 0.46, 0],
+      [0.84, 0.46, 0],
+      [0.5, 0.02, 0],
+      [0.04, 0.06, 45],
+      [0.96, 0.06, -45],
+    ],
   },
 ];
 
@@ -402,7 +490,11 @@ const ARRANGEMENTS: Arrangement[] = [
 function fits(g: Game, x: number, y: number, rad: number, placed: { x: number; y: number; rad: number }[]) {
   const C = RULES.clear;
   const D = g.ball.radius * 2;
-  if (x - rad < g.free.x + C.border * D || x + rad > g.free.x + g.free.width - C.border * D || y - rad < C.border * D) {
+  if (
+    x - rad < g.free.x + C.border * D ||
+    x + rad > g.free.x + g.free.width - C.border * D ||
+    y - rad < C.border * D
+  ) {
     return false;
   }
   const circleHitsBox = (k: Box, pad: number) => {
@@ -482,7 +574,16 @@ function buildLevel(g: Game, rng: () => number) {
       placed.push({ ...p, rad: half + tr });
       const c = Math.cos(deg * DEG) * half;
       const n = Math.sin(deg * DEG) * half;
-      g.targets.push({ x: p.x, y: p.y, radius: tr, ax: p.x - c, ay: p.y - n, bx: p.x + c, by: p.y + n, e: RULES.target.restitution });
+      g.targets.push({
+        x: p.x,
+        y: p.y,
+        radius: tr,
+        ax: p.x - c,
+        ay: p.y - n,
+        bx: p.x + c,
+        by: p.y + n,
+        e: RULES.target.restitution,
+      });
     }
   }
   g.targetsTotal = g.targets.length;
@@ -503,7 +604,13 @@ function seatBall(g: Game) {
 }
 
 /** `her` é a caixa dela e `hud` a do placar, em coordenadas da arena (`arenaLayout`). */
-export function createGame(width: number, height: number, her: Box, hud: Box, rng: () => number = Math.random): Game {
+export function createGame(
+  width: number,
+  height: number,
+  her: Box,
+  hud: Box,
+  rng: () => number = Math.random,
+): Game {
   const g: Game = {
     phase: 'start',
     width,
@@ -566,11 +673,19 @@ export function createGame(width: number, height: number, her: Box, hud: Box, rn
  * A tela mudou de tamanho (ou ela de lugar): a mesa é refeita para o nível atual, com a
  * bola de volta na mola, sem custar nada. No mesmo tamanho não faz nada.
  */
-export function resizeGame(g: Game, width: number, height: number, her: Box, hud: Box, rng: () => number = Math.random) {
+export function resizeGame(
+  g: Game,
+  width: number,
+  height: number,
+  her: Box,
+  hud: Box,
+  rng: () => number = Math.random,
+) {
   if (width <= 0 || height <= 0) {
     return;
   }
-  const sameBox = (a: Box, b: Box) => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+  const sameBox = (a: Box, b: Box) =>
+    a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
   if (g.width === width && g.height === height && sameBox(g.her, her) && sameBox(g.hud, hud)) {
     return;
   }
@@ -616,7 +731,15 @@ export function togglePause(g: Game) {
   }
 }
 
-function burst(g: Game, x: number, y: number, count: number, speed: number, tone: Spark['tone'], rng: () => number) {
+function burst(
+  g: Game,
+  x: number,
+  y: number,
+  count: number,
+  speed: number,
+  tone: Spark['tone'],
+  rng: () => number,
+) {
   for (let i = 0; i < count && g.sparks.length < RULES.maxSparks; i++) {
     const a = rng() * TAU;
     const v = speed * g.scale * (0.3 + 0.7 * rng());
@@ -860,7 +983,9 @@ function moveFlippers(g: Game, input: Input, h: number) {
     }
     f.held = held;
     const before = f.angle;
-    f.angle = held ? Math.min(F.up, f.angle + F.upSpeed * g.pace * h) : Math.max(F.rest, f.angle - F.downSpeed * g.pace * h);
+    f.angle = held
+      ? Math.min(F.up, f.angle + F.upSpeed * g.pace * h)
+      : Math.max(F.rest, f.angle - F.downSpeed * g.pace * h);
     f.omega = (f.angle - before) / h;
   }
 }

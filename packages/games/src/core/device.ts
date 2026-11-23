@@ -29,7 +29,14 @@ export function setRenderRatio(value: number | null) {
  * Ponto do ponteiro em coordenadas do jogo (0..width, 0..height), qualquer que seja a
  * escala com que a área aparece. Use no lugar de `e.clientX`/`e.clientY`.
  */
-export function localPoint(e: { clientX: number; clientY: number; currentTarget: Element }, width: number, height: number): { x: number; y: number } {
+export function localPoint(
+  e: { clientX: number; clientY: number; currentTarget: Element },
+  width: number,
+  height: number,
+): { x: number; y: number } {
   const r = e.currentTarget.getBoundingClientRect();
-  return { x: ((e.clientX - r.left) * width) / (r.width || 1), y: ((e.clientY - r.top) * height) / (r.height || 1) };
+  return {
+    x: ((e.clientX - r.left) * width) / (r.width || 1),
+    y: ((e.clientY - r.top) * height) / (r.height || 1),
+  };
 }

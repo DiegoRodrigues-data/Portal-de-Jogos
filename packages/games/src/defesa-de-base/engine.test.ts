@@ -128,7 +128,9 @@ describe('Defesa de Base', () => {
     assert.equal(g.cannon.angle, -RULES.maxAngle);
     for (const s of Object.values(SCREENS)) {
       const h = fresh(s);
-      assert.ok(Math.abs(aimAngle(h, 0, 0)) < RULES.maxAngle && Math.abs(aimAngle(h, h.width, 0)) < RULES.maxAngle);
+      assert.ok(
+        Math.abs(aimAngle(h, 0, 0)) < RULES.maxAngle && Math.abs(aimAngle(h, h.width, 0)) < RULES.maxAngle,
+      );
     }
   });
 
@@ -201,7 +203,17 @@ describe('Defesa de Base', () => {
     assert.equal(g.integrity, RULES.integrity - RULES.baseDamage);
     assert.equal(g.segmentHits[0], 1);
     const b = g.body;
-    g.missiles.push({ x: b.x + b.width / 2, y: b.y - 10, vx: 0, vy: 200, sx: 0, sy: 0, tx: b.x + b.width / 2, ty: b.y + 100, atHer: true });
+    g.missiles.push({
+      x: b.x + b.width / 2,
+      y: b.y - 10,
+      vx: 0,
+      vy: 200,
+      sx: 0,
+      sy: 0,
+      tx: b.x + b.width / 2,
+      ty: b.y + 100,
+      atHer: true,
+    });
     const her = run(g, 0.5);
     assert.ok(her.includes('struck') && !her.includes('lifeLost'));
     assert.equal(g.integrity, RULES.integrity - RULES.baseDamage - RULES.herDamage);
@@ -229,14 +241,20 @@ describe('Defesa de Base', () => {
           step(g, IDLE, 1 / 60, rng);
           if (g.missiles.length > before) {
             const m = g.missiles[g.missiles.length - 1];
-            assert.ok(m.sy < 0 && m.sx >= RULES.spawnMargin && m.sx <= g.width - RULES.spawnMargin, `${name}: nasceu fora do topo`);
+            assert.ok(
+              m.sy < 0 && m.sx >= RULES.spawnMargin && m.sx <= g.width - RULES.spawnMargin,
+              `${name}: nasceu fora do topo`,
+            );
             assert.ok(!segmentCrossesBox(m.sx, m.sy, m.tx, m.ty, g.hudBox), `${name}: passa sob o placar`);
             if (m.atHer) {
               atHer += 1;
               assert.ok(inBox(m.tx, m.ty, g.body), `${name}: míssil dela mirando fora dela`);
             } else {
               atBase += 1;
-              assert.ok(m.tx >= g.baseLeft && m.tx <= g.baseRight && m.ty === baseTop(g), `${name}: alvo fora da base`);
+              assert.ok(
+                m.tx >= g.baseLeft && m.tx <= g.baseRight && m.ty === baseTop(g),
+                `${name}: alvo fora da base`,
+              );
               assert.ok(!segmentCrossesBox(m.sx, m.sy, m.tx, m.ty, g.her), `${name}: passa atrás dela`);
             }
           }
@@ -328,7 +346,10 @@ describe('Defesa de Base', () => {
         for (let t = 0; t < 300 && g.phase === 'playing' && g.wave < 4; t += 1 / 60) {
           step(g, autoGunner(g), 1 / 60, rng);
         }
-        assert.ok(g.wave >= 4, `${name}, semente ${seed}: parou na onda ${g.wave}, integridade ${g.integrity}`);
+        assert.ok(
+          g.wave >= 4,
+          `${name}, semente ${seed}: parou na onda ${g.wave}, integridade ${g.integrity}`,
+        );
         assert.ok(g.integrity >= 60, `${name}, semente ${seed}: integridade ${g.integrity}`);
       }
       let herHits = 0;
@@ -356,10 +377,12 @@ describe('Defesa de Base', () => {
     g.phase = 'over';
     startMatch(g);
     assert.equal(g.phase, 'playing');
-    assert.deepEqual([g.score, g.integrity, g.wave, g.missiles.length, g.kills, g.segmentHits[2]], [0, RULES.integrity, 1, 0, 0, 0]);
+    assert.deepEqual(
+      [g.score, g.integrity, g.wave, g.missiles.length, g.kills, g.segmentHits[2]],
+      [0, RULES.integrity, 1, 0, 0, 0],
+    );
   });
 });
-
 
 describe('Defesa de Base nas telas do portal', () => {
   it('em toda tela deitada o atirador automático passa das três primeiras ondas', async () => {
@@ -372,7 +395,10 @@ describe('Defesa de Base nas telas do portal', () => {
           step(g, autoGunner(g), 1 / 60, rng);
           assert.ok(g.cannon.x > 0 && g.cannon.x < g.width, `${s.name}: canhão fora`);
         }
-        assert.ok(g.wave >= 4, `${s.name}, semente ${seed}: parou na onda ${g.wave}, integridade ${g.integrity}`);
+        assert.ok(
+          g.wave >= 4,
+          `${s.name}, semente ${seed}: parou na onda ${g.wave}, integridade ${g.integrity}`,
+        );
       }
     }
   });

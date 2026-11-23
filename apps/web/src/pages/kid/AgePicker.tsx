@@ -36,7 +36,9 @@ export function AgePicker() {
           </button>
         ))}
       </div>
-      <p className="max-w-sm text-sm font-semibold text-muted">Sem entrar na turma, o jogo guarda só a idade (sem nome) para melhorar os jogos.</p>
+      <p className="max-w-sm text-sm font-semibold text-muted">
+        Sem entrar na turma, o jogo guarda só a idade (sem nome) para melhorar os jogos.
+      </p>
     </div>
   );
 }

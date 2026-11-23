@@ -69,13 +69,19 @@ type Result = {
 };
 
 // efeitos sonoros dos eventos do motor (a música e as vinhetas vêm de useGameAudio)
-const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { launch: 'largada', separate: 'estouro', over: 'explosao' };
+const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = {
+  launch: 'largada',
+  separate: 'estouro',
+  over: 'explosao',
+};
 
 function LancamentoOrbital({ width, height, character, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
   const lang = useLang();
   const touch = isTouch();
   // no toque, o aviso de separar fala do botão ✂
-  const t: LancamentoText = touch ? { ...TEXT[lang], separateHint: TEXT[lang].separateHintTouch } : TEXT[lang];
+  const t: LancamentoText = touch
+    ? { ...TEXT[lang], separateHint: TEXT[lang].separateHintTouch }
+    : TEXT[lang];
   const common = COMMON[lang];
   const herX = character.x + character.width / 2;
   // a tela inteira é o céu; o foguete voa na faixa livre dela, longe do placar
@@ -156,12 +162,19 @@ function LancamentoOrbital({ width, height, character, onEvent, onPhase, onLook,
     },
   );
 
-  const report = (event: GameEvent, result?: string) => audio.onEvent(event, { mode: MODE, score: level.current, result });
+  const report = (event: GameEvent, result?: string) =>
+    audio.onEvent(event, { mode: MODE, score: level.current, result });
   const handle = (e: EngineEvent) => {
     const g = game.current!;
     const fuel = usableFuel(g.rocket);
     const given = (RULES.stage1.fuel + RULES.stage2.fuel) * g.target.fuelScale;
-    const base = { level: g.target.level, fuel, fuelShare: fuel / given, maxAlt: g.maxAlt, targetAlt: g.target.targetAlt };
+    const base = {
+      level: g.target.level,
+      fuel,
+      fuelShare: fuel / given,
+      maxAlt: g.maxAlt,
+      targetAlt: g.target.targetAlt,
+    };
     switch (e.kind) {
       case 'start':
         // o 'start' já foi avisado em launch(); aqui só o nível novo (vinheta e alegria dela)
@@ -181,12 +194,23 @@ function LancamentoOrbital({ width, height, character, onEvent, onPhase, onLook,
           mode: MODE,
           score: g.target.level,
           result: formatTime(e.time),
-          metrics: { level: g.target.level, fuelLeft: Math.round(base.fuelShare * 100), maxAltKm: Math.round(g.maxAlt / 100) / 10 },
+          metrics: {
+            level: g.target.level,
+            fuelLeft: Math.round(base.fuelShare * 100),
+            maxAltKm: Math.round(g.maxAlt / 100) / 10,
+          },
         });
         break;
       }
       case 'over':
-        setResult({ ...base, won: false, time: g.time, reason: e.reason, record: false, results: loadResults(resultsKey(g.target.level)) });
+        setResult({
+          ...base,
+          won: false,
+          time: g.time,
+          reason: e.reason,
+          record: false,
+          results: loadResults(resultsKey(g.target.level)),
+        });
         audio.onEvent('over', {
           mode: MODE,
           score: g.target.level,
@@ -236,7 +260,14 @@ function LancamentoOrbital({ width, height, character, onEvent, onPhase, onLook,
     <View style={StyleSheet.absoluteFill}>
       <canvas
         ref={canvas}
-        style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' || phase === 'countdown' ? 'none' : 'default' }}
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width,
+          height,
+          cursor: phase === 'playing' || phase === 'countdown' ? 'none' : 'default',
+        }}
       />
       {phase !== 'playing' && phase !== 'countdown' && (
         <Panel width={width} herX={herX}>
@@ -244,8 +275,14 @@ function LancamentoOrbital({ width, height, character, onEvent, onPhase, onLook,
             <>
               <Text style={panel.title}>{t.name}</Text>
               <Text style={panel.body}>{t.goal}</Text>
-              {touch ? <Text style={panel.hint}>{t.touchHelp}</Text> : <Keys lines={[...t.keys, common.keys.pause]} />}
-              <Text style={panel.hint}>{firstBest !== null ? t.firstBest(formatTime(firstBest)) : t.noRecord}</Text>
+              {touch ? (
+                <Text style={panel.hint}>{t.touchHelp}</Text>
+              ) : (
+                <Keys lines={[...t.keys, common.keys.pause]} />
+              )}
+              <Text style={panel.hint}>
+                {firstBest !== null ? t.firstBest(formatTime(firstBest)) : t.noRecord}
+              </Text>
               <PanelButtons primary={t.launch} onPrimary={fresh} onExit={onExit} />
             </>
           )}
@@ -253,17 +290,25 @@ function LancamentoOrbital({ width, height, character, onEvent, onPhase, onLook,
             <>
               <Text style={panel.title}>{common.paused}</Text>
               <Text style={panel.body}>{common.pausedHint}</Text>
-              <PanelButtons primary={common.resume} onPrimary={() => togglePause(game.current!)} onExit={onExit} />
+              <PanelButtons
+                primary={common.resume}
+                onPrimary={() => togglePause(game.current!)}
+                onExit={onExit}
+              />
             </>
           )}
           {(phase === 'won' || phase === 'over') && result && (
             <>
               <Text style={panel.title}>{result.won ? t.won : t.failed}</Text>
               <Text style={panel.mode}>
-                {result.won ? t.wonLevel(result.level, (result.targetAlt / 1000).toFixed(0)) : t.reasonLong[result.reason!]}
+                {result.won
+                  ? t.wonLevel(result.level, (result.targetAlt / 1000).toFixed(0))
+                  : t.reasonLong[result.reason!]}
               </Text>
               <Text style={panel.score}>
-                {result.won ? formatTime(result.time) : t.reached((result.maxAlt / 1000).toFixed(1), (result.targetAlt / 1000).toFixed(0))}
+                {result.won
+                  ? formatTime(result.time)
+                  : t.reached((result.maxAlt / 1000).toFixed(1), (result.targetAlt / 1000).toFixed(0))}
               </Text>
               <Text style={panel.body}>
                 {result.won
@@ -278,7 +323,9 @@ function LancamentoOrbital({ width, height, character, onEvent, onPhase, onLook,
                     : t.noLevelRecord}
               </Text>
               {result.results.recent.length > 0 && (
-                <Text style={panel.hint}>{common.recent(result.results.recent.map(formatTime).join(' · '))}</Text>
+                <Text style={panel.hint}>
+                  {common.recent(result.results.recent.map(formatTime).join(' · '))}
+                </Text>
               )}
               {result.won ? (
                 <PanelButtons

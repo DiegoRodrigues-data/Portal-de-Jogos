@@ -18,7 +18,22 @@ export type Gesture =
   | 'celebrate'
   | 'groove';
 
-export const GESTURES: Gesture[] = ['laugh', 'giggle', 'joy', 'nod', 'shake', 'greet', 'surprise', 'wink', 'tilt', 'sway', 'dance', 'yawn', 'celebrate', 'groove'];
+export const GESTURES: Gesture[] = [
+  'laugh',
+  'giggle',
+  'joy',
+  'nod',
+  'shake',
+  'greet',
+  'surprise',
+  'wink',
+  'tilt',
+  'sway',
+  'dance',
+  'yawn',
+  'celebrate',
+  'groove',
+];
 
 /** Caretas do mascote (rosto desenhado em SVG). */
 export const EXPRESSIONS = [

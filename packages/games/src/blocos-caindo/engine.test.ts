@@ -5,19 +5,69 @@ import { describe, it } from 'vitest';
 import { arenaLayout, Box } from '../shared/layout';
 import { mulberry32 } from '../shared/random';
 import {
-  cellIndex, cellsOf, collides, createGame, fallTime, Game, ghostY, hardDrop, holdPiece, I, J, O, pressMove, rotate, RULES, startMatch, step, T, togglePause, TYPES, wellLayout,
+  cellIndex,
+  cellsOf,
+  collides,
+  createGame,
+  fallTime,
+  Game,
+  ghostY,
+  hardDrop,
+  holdPiece,
+  I,
+  J,
+  O,
+  pressMove,
+  rotate,
+  RULES,
+  startMatch,
+  step,
+  T,
+  togglePause,
+  TYPES,
+  wellLayout,
 } from './engine';
 
 const SCREENS = [
-  { name: '1920×1050, ela à direita', width: 1920, height: 1050, her: { x: 1540, y: 525, width: 360, height: 525 } },
-  { name: '1920×1050, ela à esquerda', width: 1920, height: 1050, her: { x: 20, y: 525, width: 360, height: 525 } },
+  {
+    name: '1920×1050, ela à direita',
+    width: 1920,
+    height: 1050,
+    her: { x: 1540, y: 525, width: 360, height: 525 },
+  },
+  {
+    name: '1920×1050, ela à esquerda',
+    width: 1920,
+    height: 1050,
+    her: { x: 20, y: 525, width: 360, height: 525 },
+  },
   { name: '1440×900', width: 1440, height: 900, her: { x: 1060, y: 375, width: 360, height: 525 } },
 ];
 const MIDDLE = [
-  { name: '1920×1050, ela no meio', width: 1920, height: 1050, her: { x: 780, y: 525, width: 360, height: 525 } },
-  { name: '1920×1050, ela um pouco à direita do meio', width: 1920, height: 1050, her: { x: 820, y: 525, width: 360, height: 525 } },
-  { name: '1440×900, ela no meio', width: 1440, height: 900, her: { x: 540, y: 375, width: 360, height: 525 } },
-  { name: '1440×900, ela um pouco à direita do meio', width: 1440, height: 900, her: { x: 580, y: 375, width: 360, height: 525 } },
+  {
+    name: '1920×1050, ela no meio',
+    width: 1920,
+    height: 1050,
+    her: { x: 780, y: 525, width: 360, height: 525 },
+  },
+  {
+    name: '1920×1050, ela um pouco à direita do meio',
+    width: 1920,
+    height: 1050,
+    her: { x: 820, y: 525, width: 360, height: 525 },
+  },
+  {
+    name: '1440×900, ela no meio',
+    width: 1440,
+    height: 900,
+    her: { x: 540, y: 375, width: 360, height: 525 },
+  },
+  {
+    name: '1440×900, ela um pouco à direita do meio',
+    width: 1440,
+    height: 900,
+    her: { x: 580, y: 375, width: 360, height: 525 },
+  },
 ];
 const DT = 1 / 60;
 const IDLE = { dx: 0, down: false };
@@ -37,7 +87,8 @@ const fill = (g: Game, y: number, xs: number[], v = 1) => {
     g.board[cellIndex(x, y)] = v;
   }
 };
-const allBut = (...holes: number[]) => Array.from({ length: RULES.cols }, (_, x) => x).filter((x) => !holes.includes(x));
+const allBut = (...holes: number[]) =>
+  Array.from({ length: RULES.cols }, (_, x) => x).filter((x) => !holes.includes(x));
 const put = (g: Game, type: number, rot: number, x: number, y: number) => {
   g.piece = { type, rot, x, y };
   g.lowest = y;
@@ -47,7 +98,8 @@ const put = (g: Game, type: number, rot: number, x: number, y: number) => {
 /** A peça I em pé na coluna 0, com a célula de baixo em `bottom`. */
 const verticalI = (g: Game, bottom: number) => put(g, I, 1, -2, bottom - 3);
 const has = (g: Game, kind: string) => g.events.some((e) => e.kind === kind);
-const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+const overlaps = (a: Box, b: Box) =>
+  a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 
 // ------------------------------------------------------------------ piloto automático
 
@@ -549,9 +601,16 @@ describe('Blocos Caindo', () => {
       assert.equal(w.well.height, RULES.rows * w.cell, s.name);
       assert.ok(w.cell >= 24, `${s.name}: célula ${w.cell}`);
       assert.ok(w.next.width >= 4 * w.cell * 0.8, `${s.name}: a peça I cabe na caixa`);
-      for (const [name, b] of [['poço', w.well], ['guardada', w.hold], ['seguinte', w.next]] as [string, Box][]) {
+      for (const [name, b] of [
+        ['poço', w.well],
+        ['guardada', w.hold],
+        ['seguinte', w.next],
+      ] as [string, Box][]) {
         assert.ok(b.x >= l.free.x, `${s.name}: ${name} sai do espaço livre pela esquerda`);
-        assert.ok(b.x + b.width <= l.free.x + l.free.width, `${s.name}: ${name} sai do espaço livre pela direita`);
+        assert.ok(
+          b.x + b.width <= l.free.x + l.free.width,
+          `${s.name}: ${name} sai do espaço livre pela direita`,
+        );
         assert.ok(b.y >= 0 && b.y + b.height <= s.height, `${s.name}: ${name} sai da altura`);
         assert.ok(!overlaps(b, her), `${s.name}: ${name} atrás dela`);
         assert.ok(!overlaps(b, l.hudBox), `${s.name}: ${name} embaixo do placar`);
@@ -561,7 +620,10 @@ describe('Blocos Caindo', () => {
       assert.ok(!overlaps(w.hold, w.next), s.name);
       assert.ok(w.hold.x + w.hold.width <= w.well.x, `${s.name}: guardada à esquerda`);
       assert.ok(w.next.x >= w.well.x + w.well.width, `${s.name}: seguinte à direita`);
-      assert.ok(Math.abs(w.well.x + w.well.width / 2 - (l.free.x + l.free.width / 2)) <= 1, `${s.name}: no centro`);
+      assert.ok(
+        Math.abs(w.well.x + w.well.width / 2 - (l.free.x + l.free.width / 2)) <= 1,
+        `${s.name}: no centro`,
+      );
     }
   });
 
@@ -611,7 +673,12 @@ describe('Blocos Caindo', () => {
 describe('Blocos Caindo nas telas do portal', () => {
   it('em toda tela deitada: poço e caixas no espaço livre, longe dos botões de toque, e o piloto passa de 5 níveis', async () => {
     const { LANDSCAPE_SCREENS, hostLayout } = await import('../shared/screens');
-    const sizes: Record<string, [number, number]> = { desktop: [1920, 1050], notebook: [1366, 768], tablet: [1024, 768], celular: [844, 390] };
+    const sizes: Record<string, [number, number]> = {
+      desktop: [1920, 1050],
+      notebook: [1366, 768],
+      tablet: [1024, 768],
+      celular: [844, 390],
+    };
     LANDSCAPE_SCREENS.forEach((s, i) => {
       const l = arenaLayout(s.width, s.height, s.her);
       const w = wellLayout(l.free, l.arena.height, l.hudBox);
@@ -627,10 +694,20 @@ describe('Blocos Caindo nas telas do portal', () => {
         { x: 0, y: s.height - bh, width: bw, height: bh },
         { x: s.width - bw, y: s.height - (14 + size) / scale, width: bw, height: (14 + size) / scale },
       ];
-      for (const [name, b] of [['poço', w.well], ['guardada', w.hold], ['seguinte', w.next]] as [string, Box][]) {
+      for (const [name, b] of [
+        ['poço', w.well],
+        ['guardada', w.hold],
+        ['seguinte', w.next],
+      ] as [string, Box][]) {
         const inWindow = { ...b, x: b.x + l.arena.x };
-        assert.ok(b.x >= l.free.x && b.x + b.width <= l.free.x + l.free.width, `${s.name}: ${name} fora do espaço livre`);
-        assert.ok(!overlaps(b, l.her) && !overlaps(b, l.hudBox), `${s.name}: ${name} atrás do mascote ou sob o placar`);
+        assert.ok(
+          b.x >= l.free.x && b.x + b.width <= l.free.x + l.free.width,
+          `${s.name}: ${name} fora do espaço livre`,
+        );
+        assert.ok(
+          !overlaps(b, l.her) && !overlaps(b, l.hudBox),
+          `${s.name}: ${name} atrás do mascote ou sob o placar`,
+        );
         for (const button of buttons) {
           assert.ok(!overlaps(inWindow, button), `${s.name}: ${name} sob os botões de toque`);
         }

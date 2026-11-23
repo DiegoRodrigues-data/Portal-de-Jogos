@@ -6,11 +6,34 @@
 // laranja (vermelhos quando estão no caminho). O chão é uma faixa no pé da tela,
 // com a plataforma no meio da faixa livre e a torre do lado dela. O foguete tem o 2º
 // estágio ciano e o 1º lilás; o 1º, solto, cai girando e some.
-import { COLORS, drawBackdrop, drawHudAt, drawPlayerHalo, HUD_FONT, HudLine, outlined, PLAYER, playerStroke, Star, text } from '../shared/draw';
+import {
+  COLORS,
+  drawBackdrop,
+  drawHudAt,
+  drawPlayerHalo,
+  HUD_FONT,
+  HudLine,
+  outlined,
+  PLAYER,
+  playerStroke,
+  Star,
+  text,
+} from '../shared/draw';
 import type { ArenaLayout } from '../shared/layout';
 import { formatTime } from '../shared/random';
 import type { CommonText } from '../shared/text';
-import { airDensity, cameraBottom, Debris, Game, laneCenter, Layer, pxPerMeter, RULES, screenY, tiltLimitAt } from './engine';
+import {
+  airDensity,
+  cameraBottom,
+  Debris,
+  Game,
+  laneCenter,
+  Layer,
+  pxPerMeter,
+  RULES,
+  screenY,
+  tiltLimitAt,
+} from './engine';
 import type { LancamentoText } from './text';
 
 const STAGE2 = PLAYER.stroke;
@@ -48,7 +71,13 @@ function drawSky(ctx: CanvasRenderingContext2D, g: Game, bottom: number) {
 
 // Marcas de altitude na borda da faixa livre longe dela (abaixo do placar, que fica
 // desse lado); as legendas das linhas, na borda do lado dela.
-function drawMarks(ctx: CanvasRenderingContext2D, g: Game, bottom: number, herRight: boolean, t: LancamentoText) {
+function drawMarks(
+  ctx: CanvasRenderingContext2D,
+  g: Game,
+  bottom: number,
+  herRight: boolean,
+  t: LancamentoText,
+) {
   const { free, hudBox } = g.scene;
   const far = herRight ? free.x + 4 : free.x + free.width - 4;
   const dir = herRight ? 1 : -1;
@@ -291,8 +320,14 @@ function hudLines(g: Game, best: number | null, o: DrawOptions): HudLine[] {
     [`${formatTime(g.time)}  ${o.common.hud.level} ${t.level}`],
     [`${label(h.altitude)} ${km(r.alt)} / ${km(t.targetAlt)} km`, r.alt >= t.targetAlt ? ORBIT : undefined],
     [`${label(h.vertical)} ${vy > 0 ? '+' : ''}${vy} m/s`, r.lifted && vy < 0 ? DANGER : undefined],
-    [`${label(h.horizontal)} ${Math.round(Math.abs(r.vx))} / ${t.minVx} m/s`, Math.abs(r.vx) >= t.minVx ? ORBIT : undefined],
-    [`${label(h.tilt)} ${deg}°${Number.isFinite(limit) ? ` ${h.max(Math.round((limit * 180) / Math.PI))}` : ''}`, tiltColor],
+    [
+      `${label(h.horizontal)} ${Math.round(Math.abs(r.vx))} / ${t.minVx} m/s`,
+      Math.abs(r.vx) >= t.minVx ? ORBIT : undefined,
+    ],
+    [
+      `${label(h.tilt)} ${deg}°${Number.isFinite(limit) ? ` ${h.max(Math.round((limit * 180) / Math.PI))}` : ''}`,
+      tiltColor,
+    ],
     r.stage === 1
       ? [`${h.stage1} ${bar(f1)} ${Math.round(f1 * 100)}%`, f1 <= 0 ? DANGER : f1 < 0.15 ? WARN : STAGE1]
       : [h.stage1Dropped, COLORS.dim],
@@ -302,7 +337,13 @@ function hudLines(g: Game, best: number | null, o: DrawOptions): HudLine[] {
 }
 
 /** `t`/`common`: textos no idioma em uso (text.ts, shared/text.ts). */
-export type DrawOptions = { stars: Star[]; layout: ArenaLayout; best: number | null; t: LancamentoText; common: CommonText };
+export type DrawOptions = {
+  stars: Star[];
+  layout: ArenaLayout;
+  best: number | null;
+  t: LancamentoText;
+  common: CommonText;
+};
 
 /** Desenha o quadro inteiro (janela toda). O contexto já vem escalado para a densidade da tela. */
 export function draw(ctx: CanvasRenderingContext2D, g: Game, width: number, height: number, o: DrawOptions) {

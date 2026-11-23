@@ -16,7 +16,19 @@ import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
 import { COMMON } from '../shared/text';
 import { TOUCH } from '../host/TouchControls';
 import type { MiniGame, MiniGameProps } from '../types';
-import { createGame, EngineEvent, Game, Input, Mode, Phase, resizeGame, RULES, startMatch, step, togglePause } from './engine';
+import {
+  createGame,
+  EngineEvent,
+  Game,
+  Input,
+  Mode,
+  Phase,
+  resizeGame,
+  RULES,
+  startMatch,
+  step,
+  togglePause,
+} from './engine';
 import { draw } from './render';
 import { TEXT } from './text';
 
@@ -36,9 +48,23 @@ const HELD: Record<string, keyof Input> = {
 const NO_INPUT: Input = { left: false, right: false, thrust: false, fire: false };
 
 // efeitos sonoros dos eventos do motor (a música e as vinhetas vêm de useGameAudio)
-const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = { shot: 'tiro', hit: 'estouro', lifeLost: 'explosao', struck: 'racha' };
+const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = {
+  shot: 'tiro',
+  hit: 'estouro',
+  lifeLost: 'explosao',
+  struck: 'racha',
+};
 
-function AstroDefensor({ width, height, character, characterName, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
+function AstroDefensor({
+  width,
+  height,
+  character,
+  characterName,
+  onEvent,
+  onPhase,
+  onLook,
+  onExit,
+}: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
@@ -156,7 +182,17 @@ function AstroDefensor({ width, height, character, characterName, onEvent, onPha
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <canvas ref={canvas} style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'none' : 'default' }} />
+      <canvas
+        ref={canvas}
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width,
+          height,
+          cursor: phase === 'playing' ? 'none' : 'default',
+        }}
+      />
       {phase !== 'playing' && (
         <Panel width={width} herX={herX}>
           {phase === 'start' && (
@@ -172,7 +208,11 @@ function AstroDefensor({ width, height, character, characterName, onEvent, onPha
             <>
               <Text style={panel.title}>{common.paused}</Text>
               <Text style={panel.body}>{common.pausedHint}</Text>
-              <PanelButtons primary={common.resume} onPrimary={() => togglePause(game.current!)} onExit={onExit} />
+              <PanelButtons
+                primary={common.resume}
+                onPrimary={() => togglePause(game.current!)}
+                onExit={onExit}
+              />
             </>
           )}
           {phase === 'over' && (

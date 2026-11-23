@@ -10,7 +10,17 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Ctx } from '../../context';
-import { children, groups, guardianLinks, itemAttempts, mastery, masteryEvents, notes, orgs, sessions } from '../../db/schema';
+import {
+  children,
+  groups,
+  guardianLinks,
+  itemAttempts,
+  mastery,
+  masteryEvents,
+  notes,
+  orgs,
+  sessions,
+} from '../../db/schema';
 import { requireAuth } from '../../lib/auth';
 import { parse } from '../../lib/validate';
 import { assertManage, assertViewChild, assertViewOrg } from '../access';

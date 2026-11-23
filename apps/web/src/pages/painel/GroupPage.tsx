@@ -17,7 +17,10 @@ export function GroupPage() {
   const org = params.get('org');
   const [days, setDays] = useState(30);
   const navigate = useNavigate();
-  const q = useQuery({ queryKey: ['dash-group', id, days], queryFn: () => get<GroupReportDto>(`/dash/groups/${id}?days=${days}`) });
+  const q = useQuery({
+    queryKey: ['dash-group', id, days],
+    queryFn: () => get<GroupReportDto>(`/dash/groups/${id}?days=${days}`),
+  });
   if (q.isLoading) return <Spinner />;
   if (q.error) return <ErrorBox error={q.error} />;
   const d = q.data!;
@@ -34,13 +37,19 @@ export function GroupPage() {
       <h2 className="mt-2 font-display text-xl">Habilidades de jogo</h2>
       <div className="grid gap-5 lg:grid-cols-5">
         <Section className="lg:col-span-2" title="Média da turma">
-          <SkillBars profile={SKILLS.map((s) => ({ skill: s, score: d.averages[s] ?? null }))} seriesLabel="Média" />
+          <SkillBars
+            profile={SKILLS.map((s) => ({ skill: s, score: d.averages[s] ?? null }))}
+            seriesLabel="Média"
+          />
         </Section>
         <Section className="lg:col-span-3" title="Resumo por criança">
           <ul className="divide-y divide-line">
             {d.children.map((c) => (
               <li key={c.child.id}>
-                <button onClick={() => navigate(`/painel/crianca/${c.child.id}${org ? `?org=${org}` : ''}`)} className="flex w-full flex-wrap items-center gap-2 py-2 text-left hover:bg-night-3">
+                <button
+                  onClick={() => navigate(`/painel/crianca/${c.child.id}${org ? `?org=${org}` : ''}`)}
+                  className="flex w-full flex-wrap items-center gap-2 py-2 text-left hover:bg-night-3"
+                >
                   <span className="text-2xl">{c.child.avatar}</span>
                   <span className="font-extrabold">{c.child.name}</span>
                   <span className="text-xs font-semibold text-muted">
@@ -59,11 +68,16 @@ export function GroupPage() {
                 </button>
               </li>
             ))}
-            {d.children.length === 0 && <li className="py-2 font-semibold text-muted">Turma sem crianças.</li>}
+            {d.children.length === 0 && (
+              <li className="py-2 font-semibold text-muted">Turma sem crianças.</li>
+            )}
           </ul>
         </Section>
       </div>
-      <Section title="Crianças × habilidades" aside={<span className="text-xs font-bold text-muted">toque numa criança para o relatório</span>}>
+      <Section
+        title="Crianças × habilidades"
+        aside={<span className="text-xs font-bold text-muted">toque numa criança para o relatório</span>}
+      >
         <Heatmap
           skills={skills}
           rows={d.children.map((c) => ({

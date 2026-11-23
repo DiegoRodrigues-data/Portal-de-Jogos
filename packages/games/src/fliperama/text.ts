@@ -22,8 +22,15 @@ export const TEXT: Localized<FliperamaText> = {
     keys: { flippers: 'A D / ← →  flipper esq. e dir.', launch: 'espaço  segure e solte: lançar' },
     noRecord: 'Ainda sem recorde.',
     reached: (level) => `Chegou ao nível ${level}`,
-    stats: (targets, bumps, hits, name) => `${targets} ${targets === 1 ? 'alvo' : 'alvos'} · ${bumps} ${bumps === 1 ? 'bumper' : 'bumpers'} · ${hits} ${hits === 1 ? 'batida' : 'batidas'} em ${name}`,
-    hud: { balls: 'BOLAS', targets: 'ALVOS', launch: 'SEGURE ESPAÇO E SOLTE', launchTouch: 'SEGURE ⬇ E SOLTE', bonus: 'MESA LIMPA' },
+    stats: (targets, bumps, hits, name) =>
+      `${targets} ${targets === 1 ? 'alvo' : 'alvos'} · ${bumps} ${bumps === 1 ? 'bumper' : 'bumpers'} · ${hits} ${hits === 1 ? 'batida' : 'batidas'} em ${name}`,
+    hud: {
+      balls: 'BOLAS',
+      targets: 'ALVOS',
+      launch: 'SEGURE ESPAÇO E SOLTE',
+      launchTouch: 'SEGURE ⬇ E SOLTE',
+      bonus: 'MESA LIMPA',
+    },
   },
   en: {
     name: 'Pinball',
@@ -32,8 +39,15 @@ export const TEXT: Localized<FliperamaText> = {
     keys: { flippers: 'A D / ← →  left and right flipper', launch: 'space  hold and release: launch' },
     noRecord: 'No record yet.',
     reached: (level) => `Reached level ${level}`,
-    stats: (targets, bumps, hits, name) => `${targets} ${targets === 1 ? 'target' : 'targets'} · ${bumps} ${bumps === 1 ? 'bumper' : 'bumpers'} · ${hits} ${hits === 1 ? 'hit' : 'hits'} on ${name}`,
-    hud: { balls: 'BALLS', targets: 'TARGETS', launch: 'HOLD SPACE AND RELEASE', launchTouch: 'HOLD ⬇ AND RELEASE', bonus: 'TABLE CLEAR' },
+    stats: (targets, bumps, hits, name) =>
+      `${targets} ${targets === 1 ? 'target' : 'targets'} · ${bumps} ${bumps === 1 ? 'bumper' : 'bumpers'} · ${hits} ${hits === 1 ? 'hit' : 'hits'} on ${name}`,
+    hud: {
+      balls: 'BALLS',
+      targets: 'TARGETS',
+      launch: 'HOLD SPACE AND RELEASE',
+      launchTouch: 'HOLD ⬇ AND RELEASE',
+      bonus: 'TABLE CLEAR',
+    },
   },
   es: {
     name: 'Pinball',
@@ -42,7 +56,14 @@ export const TEXT: Localized<FliperamaText> = {
     keys: { flippers: 'A D / ← →  flipper izq. y der.', launch: 'espacio  mantén y suelta: lanzar' },
     noRecord: 'Todavía sin récord.',
     reached: (level) => `Llegaste al nivel ${level}`,
-    stats: (targets, bumps, hits, name) => `${targets} ${targets === 1 ? 'blanco' : 'blancos'} · ${bumps} ${bumps === 1 ? 'bumper' : 'bumpers'} · ${hits} ${hits === 1 ? 'golpe' : 'golpes'} en ${name}`,
-    hud: { balls: 'BOLAS', targets: 'BLANCOS', launch: 'MANTÉN ESPACIO Y SUELTA', launchTouch: 'MANTÉN ⬇ Y SUELTA', bonus: 'MESA LIMPIA' },
+    stats: (targets, bumps, hits, name) =>
+      `${targets} ${targets === 1 ? 'blanco' : 'blancos'} · ${bumps} ${bumps === 1 ? 'bumper' : 'bumpers'} · ${hits} ${hits === 1 ? 'golpe' : 'golpes'} en ${name}`,
+    hud: {
+      balls: 'BOLAS',
+      targets: 'BLANCOS',
+      launch: 'MANTÉN ESPACIO Y SUELTA',
+      launchTouch: 'MANTÉN ⬇ Y SUELTA',
+      bonus: 'MESA LIMPIA',
+    },
   },
 };

@@ -13,7 +13,10 @@ import { download, get } from '../../lib/api';
 import { fmtDate } from '../../lib/format';
 
 export function SchoolLearning({ orgId, manage }: { orgId: string; manage: boolean }) {
-  const q = useQuery({ queryKey: ['org-learning', orgId], queryFn: () => get<OrgLearningDto>(`/dash/orgs/${orgId}/learning`) });
+  const q = useQuery({
+    queryKey: ['org-learning', orgId],
+    queryFn: () => get<OrgLearningDto>(`/dash/orgs/${orgId}/learning`),
+  });
   const navigate = useNavigate();
   if (q.isLoading) return <Spinner />;
   if (q.error) return <ErrorBox error={q.error} />;
@@ -25,7 +28,10 @@ export function SchoolLearning({ orgId, manage }: { orgId: string; manage: boole
       <SentenceCard text={d.sentence}>
         <div className="mt-3 flex flex-wrap gap-2 print:hidden">
           {manage && (
-            <button className="btn-ghost" onClick={() => void download(`/dash/orgs/${orgId}/export.csv`, 'guaragames-escola.csv')}>
+            <button
+              className="btn-ghost"
+              onClick={() => void download(`/dash/orgs/${orgId}/export.csv`, 'guaragames-escola.csv')}
+            >
               <Download size={16} /> Planilha (CSV)
             </button>
           )}
@@ -35,20 +41,34 @@ export function SchoolLearning({ orgId, manage }: { orgId: string; manage: boole
         </div>
       </SentenceCard>
       <div className="grid gap-5 lg:grid-cols-2">
-        <Section title="Adesão por turma" aside={<Help text="Crianças que jogaram nos últimos 14 dias. Turma sem jogar há 2 semanas aparece com aviso." />}>
+        <Section
+          title="Adesão por turma"
+          aside={
+            <Help text="Crianças que jogaram nos últimos 14 dias. Turma sem jogar há 2 semanas aparece com aviso." />
+          }
+        >
           <ul className="flex flex-col gap-2">
             {d.adoption.map((a) => (
               <li key={a.groupId}>
-                <button className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-night-3" onClick={() => navigate(`/painel/turma/${a.groupId}?org=${orgId}`)}>
+                <button
+                  className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-night-3"
+                  onClick={() => navigate(`/painel/turma/${a.groupId}?org=${orgId}`)}
+                >
                   <span className="w-28 truncate font-extrabold">{a.name}</span>
                   <span className="h-2 flex-1 overflow-hidden rounded-full bg-night-3">
-                    <span className="block h-full bg-[#3987e5]" style={{ width: `${a.children ? (a.active14 / a.children) * 100 : 0}%` }} />
+                    <span
+                      className="block h-full bg-[#3987e5]"
+                      style={{ width: `${a.children ? (a.active14 / a.children) * 100 : 0}%` }}
+                    />
                   </span>
                   <span className="w-20 text-right text-sm font-bold tabular-nums">
                     {a.active14}/{a.children}
                   </span>
                   {a.idle && (
-                    <span className="flex items-center gap-1 text-xs font-bold text-[#fab219]" title={a.lastAt ? `Última partida em ${fmtDate(a.lastAt)}` : 'Nunca jogou'}>
+                    <span
+                      className="flex items-center gap-1 text-xs font-bold text-[#fab219]"
+                      title={a.lastAt ? `Última partida em ${fmtDate(a.lastAt)}` : 'Nunca jogou'}
+                    >
                       <AlertTriangle size={14} /> parada
                     </span>
                   )}
@@ -57,15 +77,26 @@ export function SchoolLearning({ orgId, manage }: { orgId: string; manage: boole
             ))}
           </ul>
         </Section>
-        <Section title="Objetivos da BNCC trabalhados" aside={<Help text="Dos objetivos de aprendizagem do portal para as idades da escola, quantos as crianças já praticaram (azul) e quantos alguma criança já sabe (claro)." />}>
+        <Section
+          title="Objetivos da BNCC trabalhados"
+          aside={
+            <Help text="Dos objetivos de aprendizagem do portal para as idades da escola, quantos as crianças já praticaram (azul) e quantos alguma criança já sabe (claro)." />
+          }
+        >
           <ul className="flex flex-col gap-2">
             {d.coverage.map((c) => (
               <li key={c.skill} className="flex items-center gap-3">
                 <SkillIcon skill={c.skill} size={22} />
                 <span className="w-28 truncate text-sm font-bold">{SKILL_INFO[c.skill].short}</span>
                 <span className="relative h-3 flex-1 overflow-hidden rounded-full bg-night-3">
-                  <span className="absolute inset-y-0 left-0 bg-[#184f95]" style={{ width: `${(c.worked / c.total) * 100}%` }} />
-                  <span className="absolute inset-y-0 left-0 bg-[#9ec5f4]" style={{ width: `${(c.mastered / c.total) * 100}%` }} />
+                  <span
+                    className="absolute inset-y-0 left-0 bg-[#184f95]"
+                    style={{ width: `${(c.worked / c.total) * 100}%` }}
+                  />
+                  <span
+                    className="absolute inset-y-0 left-0 bg-[#9ec5f4]"
+                    style={{ width: `${(c.mastered / c.total) * 100}%` }}
+                  />
                 </span>
                 <span className="w-16 text-right text-xs font-bold text-ink-2 tabular-nums">
                   {c.worked}/{c.total}
@@ -76,7 +107,12 @@ export function SchoolLearning({ orgId, manage }: { orgId: string; manage: boole
         </Section>
       </div>
       {bims.length > 0 && (
-        <Section title="Evolução por bimestre" aside={<Help text="Cada turma comparada com ela mesma: partidas, minutos e conteúdos que viraram 'já sabe' em cada bimestre." />}>
+        <Section
+          title="Evolução por bimestre"
+          aside={
+            <Help text="Cada turma comparada com ela mesma: partidas, minutos e conteúdos que viraram 'já sabe' em cada bimestre." />
+          }
+        >
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -99,7 +135,10 @@ export function SchoolLearning({ orgId, manage }: { orgId: string; manage: boole
                         <td key={b} className="px-2 tabular-nums">
                           {x ? (
                             <>
-                              <b>{x.mastered}</b> <span className="text-xs text-muted">já sabe · {x.sessions} partidas · {Math.round(x.minutes)} min</span>
+                              <b>{x.mastered}</b>{' '}
+                              <span className="text-xs text-muted">
+                                já sabe · {x.sessions} partidas · {Math.round(x.minutes)} min
+                              </span>
                             </>
                           ) : (
                             <span className="text-muted">—</span>
@@ -120,7 +159,10 @@ export function SchoolLearning({ orgId, manage }: { orgId: string; manage: boole
 
 /** Família: o resumo da semana de cada criança. */
 export function FamilyWeeks({ orgId }: { orgId?: string }) {
-  const kids = useQuery({ queryKey: orgId ? ['children', orgId] : ['me-children'], queryFn: () => get<ChildDto[]>(orgId ? `/orgs/${orgId}/children` : '/me/children') });
+  const kids = useQuery({
+    queryKey: orgId ? ['children', orgId] : ['me-children'],
+    queryFn: () => get<ChildDto[]>(orgId ? `/orgs/${orgId}/children` : '/me/children'),
+  });
   if (kids.isLoading) return <Spinner />;
   return (
     <>
@@ -132,7 +174,10 @@ export function FamilyWeeks({ orgId }: { orgId?: string }) {
 }
 
 function ChildWeek({ child }: { child: ChildDto }) {
-  const q = useQuery({ queryKey: ['child-week', child.id], queryFn: () => get<WeekDto>(`/dash/children/${child.id}/week`) });
+  const q = useQuery({
+    queryKey: ['child-week', child.id],
+    queryFn: () => get<WeekDto>(`/dash/children/${child.id}/week`),
+  });
   return (
     <Section
       title={
@@ -151,11 +196,25 @@ function ChildWeek({ child }: { child: ChildDto }) {
   );
 }
 
-type NetworkDto = { schools: { orgId: string; name: string; children: number; activeWeek: number; sessionsWeek: number; mastered: number; idleGroups: number; objectivesWorked: number }[] };
+type NetworkDto = {
+  schools: {
+    orgId: string;
+    name: string;
+    children: number;
+    activeWeek: number;
+    sessionsWeek: number;
+    mastered: number;
+    idleGroups: number;
+    objectivesWorked: number;
+  }[];
+};
 
 /** Rede de escolas: os mesmos números do gestor, escola por escola. */
 export function NetworkView({ orgId }: { orgId: string }) {
-  const q = useQuery({ queryKey: ['network', orgId], queryFn: () => get<NetworkDto>(`/dash/networks/${orgId}`) });
+  const q = useQuery({
+    queryKey: ['network', orgId],
+    queryFn: () => get<NetworkDto>(`/dash/networks/${orgId}`),
+  });
   if (q.isLoading) return <Spinner />;
   if (q.error) return <ErrorBox error={q.error} />;
   return (
@@ -188,7 +247,11 @@ export function NetworkView({ orgId }: { orgId: string }) {
           ))}
         </tbody>
       </table>
-      {q.data!.schools.length === 0 && <p className="font-semibold text-muted">Nenhuma escola ligada a esta rede ainda (a administração da plataforma liga).</p>}
+      {q.data!.schools.length === 0 && (
+        <p className="font-semibold text-muted">
+          Nenhuma escola ligada a esta rede ainda (a administração da plataforma liga).
+        </p>
+      )}
       <div className="mt-3">
         <PrintButton />
       </div>

@@ -5,7 +5,20 @@
 // pisca quando é atingida (ela é desenhada por cima do canvas), e o canhão ciano com
 // uma linha de mira tracejada. O placar fica no canto de cima oposto ao dela.
 import type { ArenaLayout } from '../shared/layout';
-import { BANNER_FONT, COLORS, drawBackdrop, drawHudAt, drawPlayerHalo, drawSparks, HUD_FONT, outlined, PLAYER, playerStroke, Star, text } from '../shared/draw';
+import {
+  BANNER_FONT,
+  COLORS,
+  drawBackdrop,
+  drawHudAt,
+  drawPlayerHalo,
+  drawSparks,
+  HUD_FONT,
+  outlined,
+  PLAYER,
+  playerStroke,
+  Star,
+  text,
+} from '../shared/draw';
 import type { CommonText } from '../shared/text';
 import { baseTop, Explosion, Game, Missile, RULES, Spark } from './engine';
 import type { DefesaText } from './text';
@@ -93,7 +106,12 @@ function drawBase(ctx: CanvasRenderingContext2D, g: Game) {
     const bx = g.baseLeft + i * (bw + gap);
     ctx.beginPath();
     ctx.rect(bx, top + 4, bw, RULES.baseHeight - 10);
-    ctx.fillStyle = hits === 0 ? 'rgba(125, 255, 178, 0.18)' : hits === 1 ? 'rgba(80, 60, 40, 0.35)' : 'rgba(20, 10, 14, 0.55)';
+    ctx.fillStyle =
+      hits === 0
+        ? 'rgba(125, 255, 178, 0.18)'
+        : hits === 1
+          ? 'rgba(80, 60, 40, 0.35)'
+          : 'rgba(20, 10, 14, 0.55)';
     ctx.fill();
     outlined(ctx, hits >= 2 ? 'rgba(255, 90, 110, 0.5)' : color, 1.5);
     for (let k = 0; k < Math.min(hits, 3); k++) {
@@ -192,7 +210,15 @@ export function draw(ctx: CanvasRenderingContext2D, g: Game, o: DrawOptions) {
     for (const p of g.popups) {
       ctx.globalAlpha = Math.max(0, p.ttl / p.life);
       const label = p.wave === null ? p.text : `${o.t.hud.wave} ${p.wave} ${p.text}`;
-      text(ctx, label, p.x, p.y, p.text.startsWith('-') ? MISSILE : p.wave !== null ? COLORS.ship : SHELL, HUD_FONT, 'center');
+      text(
+        ctx,
+        label,
+        p.x,
+        p.y,
+        p.text.startsWith('-') ? MISSILE : p.wave !== null ? COLORS.ship : SHELL,
+        HUD_FONT,
+        'center',
+      );
     }
     ctx.globalAlpha = 1;
   }

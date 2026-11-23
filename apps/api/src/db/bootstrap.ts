@@ -19,7 +19,16 @@ import { hashPassword } from '../lib/crypto';
 import { createChild, createGroup } from '../modules/orgs/service';
 import type { Db } from './client';
 import { updateMastery } from '../modules/learning/service';
-import { assignments, guardianLinks, itemAttempts, memberships, notes, orgs, sessions, users } from './schema';
+import {
+  assignments,
+  guardianLinks,
+  itemAttempts,
+  memberships,
+  notes,
+  orgs,
+  sessions,
+  users,
+} from './schema';
 
 /** Garante a conta de administração da plataforma (senha só na variável de ambiente). */
 export async function ensureAdmin(db: Db, cfg: Config) {
@@ -213,7 +222,15 @@ function simulate(rng: () => number, childId: string, orgId: string, birthMonth:
 }
 
 /** Erros típicos que aparecem nas respostas simuladas. */
-const DEMO_ERRORS = ['vizinho', 'contou-a-mais', 'contou-a-menos', 'ordem-trocada', 'silaba-parecida', 'direcao', 'padrao-incompleto'];
+const DEMO_ERRORS = [
+  'vizinho',
+  'contou-a-mais',
+  'contou-a-menos',
+  'ordem-trocada',
+  'silaba-parecida',
+  'direcao',
+  'padrao-incompleto',
+];
 
 /** Banco sem escolas: cria uma escola e uma família de demonstração, com partidas simuladas. */
 export async function seedDemo(ctx: Ctx, log: (m: string) => void) {
@@ -288,7 +305,8 @@ export async function seedDemo(ctx: Ctx, log: (m: string) => void) {
   kids.push(sofia.id);
   for (const childId of linked) await ctx.db.insert(guardianLinks).values({ userId: fam!.id, childId });
   for (let i = 0; i < rows.length; i += 500) await ctx.db.insert(sessions).values(rows.slice(i, i + 500));
-  for (let i = 0; i < answers.length; i += 500) await ctx.db.insert(itemAttempts).values(answers.slice(i, i + 500));
+  for (let i = 0; i < answers.length; i += 500)
+    await ctx.db.insert(itemAttempts).values(answers.slice(i, i + 500));
   // domínio por objetivo a partir das respostas simuladas
   for (const childId of kids) {
     const objs = [...new Set(answers.filter((a) => a.childId === childId).map((a) => a.objective))];
@@ -296,9 +314,28 @@ export async function seedDemo(ctx: Ctx, log: (m: string) => void) {
   }
   // uma tarefa e uma anotação de exemplo
   if (firstGroup) {
-    await ctx.db.insert(assignments).values({ orgId: school!.id, groupId: firstGroup, title: 'Contar objetos até 10', objectives: ['mat-contar-10'], games: [], createdBy: educ!.id, createdAt: new Date(now - 3 * 86_400_000) });
+    await ctx.db
+      .insert(assignments)
+      .values({
+        orgId: school!.id,
+        groupId: firstGroup,
+        title: 'Contar objetos até 10',
+        objectives: ['mat-contar-10'],
+        games: [],
+        createdBy: educ!.id,
+        createdAt: new Date(now - 3 * 86_400_000),
+      });
   }
-  if (kids[0]) await ctx.db.insert(notes).values({ childId: kids[0], userId: educ!.id, authorName: 'Paula (educadora)', text: 'Conta nos dedos e gosta de ajudar os colegas.', createdAt: new Date(now - 2 * 86_400_000) });
+  if (kids[0])
+    await ctx.db
+      .insert(notes)
+      .values({
+        childId: kids[0],
+        userId: educ!.id,
+        authorName: 'Paula (educadora)',
+        text: 'Conta nos dedos e gosta de ajudar os colegas.',
+        createdAt: new Date(now - 2 * 86_400_000),
+      });
   log(
     `Demonstração criada: ${rows.length} partidas e ${answers.length} respostas simuladas. Entre com ${DEMO_GESTOR.email} / ${DEMO_GESTOR.password}`,
   );

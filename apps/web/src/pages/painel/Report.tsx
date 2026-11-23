@@ -13,7 +13,12 @@ export function Report() {
   const today = new Date().toLocaleDateString('pt-BR');
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5">
-      <PageHeader icon={<FileText size={28} />} title="Relatório do bimestre" sub={`GuaráGames · gerado em ${today}`} actions={<PrintButton />} />
+      <PageHeader
+        icon={<FileText size={28} />}
+        title="Relatório do bimestre"
+        sub={`GuaráGames · gerado em ${today}`}
+        actions={<PrintButton />}
+      />
       <SchoolLearning orgId={org} manage={false} />
     </div>
   );

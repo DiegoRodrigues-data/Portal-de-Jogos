@@ -43,7 +43,15 @@ export type Rock = {
 };
 
 export type Shot = { x: number; y: number; vx: number; vy: number; ttl: number };
-export type Spark = { x: number; y: number; vx: number; vy: number; ttl: number; life: number; color: 'rock' | 'ship' | 'shield' };
+export type Spark = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  ttl: number;
+  life: number;
+  color: 'rock' | 'ship' | 'shield';
+};
 
 export type Input = { left: boolean; right: boolean; thrust: boolean; fire: boolean };
 
@@ -129,7 +137,17 @@ export function targetFromBox(box: Box): Circle {
 }
 
 function newShip(x: number, y: number, time: number): Ship {
-  return { x, y, vx: 0, vy: 0, angle: 0, thrusting: false, alive: true, respawnAt: 0, invulnerableUntil: time + RULES.invulnerable };
+  return {
+    x,
+    y,
+    vx: 0,
+    vy: 0,
+    angle: 0,
+    thrusting: false,
+    alive: true,
+    respawnAt: 0,
+    invulnerableUntil: time + RULES.invulnerable,
+  };
 }
 
 // Onde a nave nasce: no centro, ou do outro lado da tela se ela estiver ali.
@@ -142,7 +160,12 @@ function spawnPoint(g: Game) {
   return { x: g.target.x < cx ? g.width * 0.75 : g.width * 0.25, y: cy };
 }
 
-export function createGame(width: number, height: number, character: Box, rng: () => number = Math.random): Game {
+export function createGame(
+  width: number,
+  height: number,
+  character: Box,
+  rng: () => number = Math.random,
+): Game {
   const g: Game = {
     mode: rng() < 0.5 ? 'classic' : 'defend',
     phase: 'start',
@@ -236,7 +259,13 @@ function edgePoint(g: Game, r: number, rng: () => number) {
     const side = Math.floor(rng() * 4);
     const t = rng();
     const p =
-      side === 0 ? { x: t * g.width, y: -r } : side === 1 ? { x: g.width + r, y: t * g.height } : side === 2 ? { x: t * g.width, y: g.height + r } : { x: -r, y: t * g.height };
+      side === 0
+        ? { x: t * g.width, y: -r }
+        : side === 1
+          ? { x: g.width + r, y: t * g.height }
+          : side === 2
+            ? { x: t * g.width, y: g.height + r }
+            : { x: -r, y: t * g.height };
     const fromHer = Math.hypot(p.x - g.target.x, p.y - g.target.y);
     if (Math.hypot(p.x - g.ship.x, p.y - g.ship.y) <= RULES.safeRadius + r) {
       continue;
@@ -291,7 +320,15 @@ function defendSpawnEvery(g: Game) {
   return g.time + Math.max(1.1, 3.4 - 0.3 * (g.level - 1));
 }
 
-function burst(g: Game, x: number, y: number, count: number, speed: number, color: Spark['color'], rng: () => number) {
+function burst(
+  g: Game,
+  x: number,
+  y: number,
+  count: number,
+  speed: number,
+  color: Spark['color'],
+  rng: () => number,
+) {
   for (let i = 0; i < count && g.sparks.length < RULES.maxSparks; i++) {
     const a = rng() * TAU;
     const v = speed * (0.3 + 0.7 * rng());

@@ -65,7 +65,14 @@ function run(g: Game, seconds: number, input: Input = IDLE) {
 
 /** "Gravity turn": inclinação alvo (graus) por altitude — 0 até 500 m, `a` aos 4 km, `b` a `c`·alvo. */
 function program(alt: number, target: number, a = 30, b = 80, c = 0.8) {
-  const deg = alt < 500 ? 0 : alt < 4000 ? (a * (alt - 500)) / 3500 : alt < target * c ? a + ((b - a) * (alt - 4000)) / (target * c - 4000) : b + 5;
+  const deg =
+    alt < 500
+      ? 0
+      : alt < 4000
+        ? (a * (alt - 500)) / 3500
+        : alt < target * c
+          ? a + ((b - a) * (alt - 4000)) / (target * c - 4000)
+          : b + 5;
   return (deg * Math.PI) / 180;
 }
 
@@ -81,7 +88,8 @@ function threat(g: Game, look = 3) {
       continue;
     }
     const period = g.width + 2 * d.radius;
-    const x = ((((d.x + d.speed * Math.max(0, dAlt / r.vy) + d.radius) % period) + period) % period) - d.radius;
+    const x =
+      ((((d.x + d.speed * Math.max(0, dAlt / r.vy) + d.radius) % period) + period) % period) - d.radius;
     if (Math.abs(x - r.x) < d.radius + 45) {
       return x > r.x ? -1 : 1;
     }
@@ -204,7 +212,9 @@ describe('Lançamento Orbital', () => {
     assert.ok(g.debris[0].x < 60, `x ${g.debris[0].x}`);
     // um detrito logo acima do nariz
     Object.assign(g.rocket, { alt: 3000, vy: 200, lifted: true });
-    g.debris = [{ x: g.rocket.x, alt: 3000 + 30 / (H / RULES.view.meters), speed: 0, radius: 9, spin: 0, angle: 0 }];
+    g.debris = [
+      { x: g.rocket.x, alt: 3000 + 30 / (H / RULES.view.meters), speed: 0, radius: 9, spin: 0, angle: 0 },
+    ];
     assert.ok(run(g, 1, THRUST).includes('over'));
     assert.deepEqual([g.overReason, g.rocket.alive], ['debris', false]);
   });
@@ -240,7 +250,14 @@ describe('Lançamento Orbital', () => {
   it('órbita: precisa da altitude e da velocidade horizontal', () => {
     const g = flying();
     const { targetAlt, minVx } = g.target;
-    Object.assign(g.rocket, { alt: targetAlt + 10, vy: 100, vx: minVx * 0.8, angle: 1.4, lifted: true, stage: 2 });
+    Object.assign(g.rocket, {
+      alt: targetAlt + 10,
+      vy: 100,
+      vx: minVx * 0.8,
+      angle: 1.4,
+      lifted: true,
+      stage: 2,
+    });
     step(g, IDLE, DT);
     assert.equal(g.phase, 'playing', 'alto, mas devagar na horizontal');
     Object.assign(g.rocket, { vx: minVx + 5 });
@@ -293,7 +310,10 @@ describe('Lançamento Orbital', () => {
       assert.equal(lateralX(0, sc.scene), laneMid(sc), sc.name);
       for (const lag of [1e6, -1e6]) {
         const x = lateralX(lag, sc.scene);
-        assert.ok(x >= free.x + RULES.lateral.margin - 1e-6 && x <= free.x + free.width - RULES.lateral.margin + 1e-6, `${sc.name}: ${x}`);
+        assert.ok(
+          x >= free.x + RULES.lateral.margin - 1e-6 && x <= free.x + free.width - RULES.lateral.margin + 1e-6,
+          `${sc.name}: ${x}`,
+        );
       }
     }
     const g = flying();
@@ -317,7 +337,10 @@ describe('Lançamento Orbital', () => {
         assert.ok(g.debris.length >= 4, `${sc.name}: ${g.debris.length} detritos`);
         for (const d of g.debris) {
           assert.ok(d.x > free.x && d.x < free.x + free.width, `${sc.name}: detrito atrás dela (x ${d.x})`);
-          assert.ok(d.x - d.radius > hudBox.x + hudBox.width || d.x + d.radius < hudBox.x, `${sc.name}: detrito sob o placar`);
+          assert.ok(
+            d.x - d.radius > hudBox.x + hudBox.width || d.x + d.radius < hudBox.x,
+            `${sc.name}: detrito sob o placar`,
+          );
           assert.ok(screenY(g, d.alt) < 0, `${sc.name}: detrito já visível no início`);
         }
         // um voo inteiro, virando para cada lado: sempre na faixa livre e abaixo do placar
@@ -395,11 +418,22 @@ describe('Lançamento Orbital nas telas do portal', () => {
   it('em toda tela deitada, o foguete fica na faixa livre, acima dos botões de toque, e quem desvia chega à órbita', async () => {
     const { LANDSCAPE_SCREENS, hostLayout } = await import('../shared/screens');
     const { arenaLayout } = await import('../shared/layout');
-    const PX: Record<string, [number, number]> = { desktop: [1920, 1050], notebook: [1366, 768], tablet: [1024, 768], celular: [844, 390] };
+    const PX: Record<string, [number, number]> = {
+      desktop: [1920, 1050],
+      notebook: [1366, 768],
+      tablet: [1024, 768],
+      celular: [844, 390],
+    };
     const times: number[] = [];
     for (const s of LANDSCAPE_SCREENS) {
       const l = arenaLayout(s.width, s.height, s.her);
-      const sc: Screen = { name: s.name, width: l.arena.width, height: l.arena.height, her: l.her, scene: { free: l.free, hudBox: l.hudBox } };
+      const sc: Screen = {
+        name: s.name,
+        width: l.arena.width,
+        height: l.arena.height,
+        her: l.her,
+        scene: { free: l.free, hudBox: l.hudBox },
+      };
       // topo dos botões de toque (cantos de baixo), em px da arena
       const buttonsTop = l.arena.height - (14 + 76 + 10) / hostLayout(...PX[s.name]).scale;
       let won = 0;
@@ -421,7 +455,10 @@ describe('Lançamento Orbital nas telas do portal', () => {
             lowest = Math.max(lowest, screenY(g, r.alt));
           }
         }
-        assert.ok(lowest < buttonsTop, `${s.name}: foguete na altura dos botões (${lowest.toFixed(0)} ≥ ${buttonsTop.toFixed(0)})`);
+        assert.ok(
+          lowest < buttonsTop,
+          `${s.name}: foguete na altura dos botões (${lowest.toFixed(0)} ≥ ${buttonsTop.toFixed(0)})`,
+        );
         if (g.phase === 'won') {
           won++;
           times.push(g.time);

@@ -31,7 +31,15 @@ export * from './host';
 export { HerBoxContext, HostScaleContext, speak } from './shared/Panel';
 export { isMuted, subscribeMuted, toggleMuted } from './shared/audio/player';
 export { dueByGame, levelsByGame, setLearnPlayer } from './learn';
-export type { Box, GameEventInfo, MiniGame, MiniGameProps, Portrait, TouchButton, TouchLayout } from './types';
+export type {
+  Box,
+  GameEventInfo,
+  MiniGame,
+  MiniGameProps,
+  Portrait,
+  TouchButton,
+  TouchLayout,
+} from './types';
 
 export const MINI_GAMES: MiniGame[] = [
   astroDefensor,

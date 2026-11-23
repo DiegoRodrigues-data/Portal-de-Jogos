@@ -1,6 +1,15 @@
 // Desenho do Blocos Caindo: poço de fundo sólido e semi-opaco, para ler bem sobre
 // qualquer papel de parede, e a peça em jogo com o visual comum do jogador.
-import { COLORS, drawBackdrop, drawHudAt, drawPlayerHalo, outlined, playerStroke, Star, text } from '../shared/draw';
+import {
+  COLORS,
+  drawBackdrop,
+  drawHudAt,
+  drawPlayerHalo,
+  outlined,
+  playerStroke,
+  Star,
+  text,
+} from '../shared/draw';
 import type { ArenaLayout, Box } from '../shared/layout';
 import type { CommonText } from '../shared/text';
 import { boxSize, cellIndex, cellsOf, Game, ghostY, Piece, RULES, WellLayout } from './engine';
@@ -56,7 +65,13 @@ function drawStack(ctx: CanvasRenderingContext2D, g: Game, well: Box, cell: numb
       if (v === 0) {
         continue;
       }
-      block(ctx, well.x + x * cell, well.y + y * cell, cell, clearing && flashing ? '#ffffff' : PIECE_COLORS[v - 1]);
+      block(
+        ctx,
+        well.x + x * cell,
+        well.y + y * cell,
+        cell,
+        clearing && flashing ? '#ffffff' : PIECE_COLORS[v - 1],
+      );
     }
   }
 }
@@ -87,14 +102,29 @@ function drawPiece(ctx: CanvasRenderingContext2D, g: Game, p: Piece, well: Box, 
 }
 
 /** Caixa da peça seguinte ou da guardada: rótulo no alto e a peça em tamanho menor. */
-function sideBox(ctx: CanvasRenderingContext2D, box: Box, label: string, type: number | null, cell: number, dim: boolean) {
+function sideBox(
+  ctx: CanvasRenderingContext2D,
+  box: Box,
+  label: string,
+  type: number | null,
+  cell: number,
+  dim: boolean,
+) {
   ctx.fillStyle = WELL_BG;
   ctx.fillRect(box.x, box.y, box.width, box.height);
   ctx.beginPath();
   ctx.rect(box.x, box.y, box.width, box.height);
   outlined(ctx, FRAME, 1.5);
   const font = Math.max(9, Math.min(15, Math.round(cell * 0.42)));
-  text(ctx, label, box.x + box.width / 2, box.y + cell * 0.2, LABEL, `600 ${font}px ui-monospace, Menlo, Consolas, monospace`, 'center');
+  text(
+    ctx,
+    label,
+    box.x + box.width / 2,
+    box.y + cell * 0.2,
+    LABEL,
+    `600 ${font}px ui-monospace, Menlo, Consolas, monospace`,
+    'center',
+  );
   if (type === null) {
     return;
   }
@@ -119,7 +149,16 @@ function sideBox(ctx: CanvasRenderingContext2D, box: Box, label: string, type: n
 export function draw(
   ctx: CanvasRenderingContext2D,
   g: Game,
-  o: { stars: Star[]; best: number; width: number; height: number; layout: ArenaLayout; well: WellLayout; t: BlocosText; common: CommonText },
+  o: {
+    stars: Star[];
+    best: number;
+    width: number;
+    height: number;
+    layout: ArenaLayout;
+    well: WellLayout;
+    t: BlocosText;
+    common: CommonText;
+  },
 ) {
   const { layout, t, common } = o;
   const { cell, well } = o.well;
@@ -159,7 +198,10 @@ export function draw(
     ctx.restore();
     if (g.clearing) {
       const y = well.y + g.clearing.rows[0] * cell;
-      const label = g.clearing.rows.length === RULES.linePoints.length ? `${t.hud.four} +${g.clearing.gain}` : `+${g.clearing.gain}`;
+      const label =
+        g.clearing.rows.length === RULES.linePoints.length
+          ? `${t.hud.four} +${g.clearing.gain}`
+          : `+${g.clearing.gain}`;
       const font = `700 ${Math.max(14, Math.round(cell * 0.8))}px ui-monospace, Menlo, Consolas, monospace`;
       text(ctx, label, well.x + well.width / 2, Math.max(well.y, y - cell), LABEL, font, 'center');
     }

@@ -16,7 +16,22 @@ import { Keys, Panel, panel, PanelButtons } from '../shared/Panel';
 import { TOUCH } from '../host/TouchControls';
 import { COMMON } from '../shared/text';
 import type { MiniGame, MiniGameProps } from '../types';
-import { boxSize, createGame, EngineEvent, Game, hardDrop, holdPiece, Phase, pressMove, rotate, RULES, startMatch, step, togglePause, wellLayout } from './engine';
+import {
+  boxSize,
+  createGame,
+  EngineEvent,
+  Game,
+  hardDrop,
+  holdPiece,
+  Phase,
+  pressMove,
+  rotate,
+  RULES,
+  startMatch,
+  step,
+  togglePause,
+  wellLayout,
+} from './engine';
 import { draw } from './render';
 import { TEXT } from './text';
 
@@ -37,11 +52,29 @@ const SOUNDS: Partial<Record<EngineEvent['kind'], Sfx>> = {
 type Held = { left: boolean; right: boolean; down: boolean; other: boolean };
 const NO_INPUT: Held = { left: false, right: false, down: false, other: false };
 // ↑ e Espaço agem só ao apertar; estão aqui para o navegador não rolar a página com eles.
-const HELD: Record<string, keyof Held> = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowDown: 'down', KeyS: 'down', ArrowUp: 'other', Space: 'other' };
+const HELD: Record<string, keyof Held> = {
+  ArrowLeft: 'left',
+  KeyA: 'left',
+  ArrowRight: 'right',
+  KeyD: 'right',
+  ArrowDown: 'down',
+  KeyS: 'down',
+  ArrowUp: 'other',
+  Space: 'other',
+};
 
 type Result = { score: number; level: number; lines: number; record: boolean };
 
-function BlocosCaindo({ width, height, character, characterName, onEvent, onPhase, onLook, onExit }: MiniGameProps) {
+function BlocosCaindo({
+  width,
+  height,
+  character,
+  characterName,
+  onEvent,
+  onPhase,
+  onLook,
+  onExit,
+}: MiniGameProps) {
   const lang = useLang();
   const t = TEXT[lang];
   const common = COMMON[lang];
@@ -88,7 +121,10 @@ function BlocosCaindo({ width, height, character, characterName, onEvent, onPhas
         onExit();
       } else if (code === 'KeyP') {
         togglePause(g);
-      } else if ((code === 'KeyR' && g.phase === 'over') || (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))) {
+      } else if (
+        (code === 'KeyR' && g.phase === 'over') ||
+        (code === 'Enter' && (g.phase === 'start' || g.phase === 'over'))
+      ) {
         start();
       } else if (dx !== 0) {
         lastDx.current = dx;
@@ -128,7 +164,10 @@ function BlocosCaindo({ width, height, character, characterName, onEvent, onPhas
           saveBest(BEST_KEY, g.score);
         }
         setResult({ score: g.score, level: g.level, lines: g.lines, record });
-        audio.onEvent(record ? 'record' : 'over', { ...info, metrics: { level: g.level, lines: g.lines, seconds: Math.round(g.time) } });
+        audio.onEvent(record ? 'record' : 'over', {
+          ...info,
+          metrics: { level: g.level, lines: g.lines, seconds: Math.round(g.time) },
+        });
         break;
       }
     }
@@ -155,40 +194,59 @@ function BlocosCaindo({ width, height, character, characterName, onEvent, onPhas
     const p = g.piece;
     if (g.phase === 'playing' && p) {
       const middle = boxSize(p.type) / 2;
-      onLook?.(layout.arena.x + well.well.x + (p.x + middle) * well.cell, layout.arena.y + well.well.y + (p.y + middle) * well.cell);
+      onLook?.(
+        layout.arena.x + well.well.x + (p.x + middle) * well.cell,
+        layout.arena.y + well.well.y + (p.y + middle) * well.cell,
+      );
     }
   });
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <canvas ref={canvas} style={{ position: 'absolute', left: 0, top: 0, width, height, cursor: phase === 'playing' ? 'none' : 'default' }} />
+      <canvas
+        ref={canvas}
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width,
+          height,
+          cursor: phase === 'playing' ? 'none' : 'default',
+        }}
+      />
       {phase !== 'playing' && (
         <Panel width={width} herX={character.x + character.width / 2}>
-            {phase === 'start' && (
-              <>
-                <Text style={panel.title}>{t.name}</Text>
-                <Text style={panel.body}>{t.goal(characterName, RULES.linesPerLevel)}</Text>
-                <Keys lines={[t.keys.move, t.keys.soft, t.keys.rotate, t.keys.drop, t.keys.hold, common.keys.pause]} />
-                <Text style={panel.hint}>{best.current > 0 ? common.record(best.current) : t.noRecord}</Text>
-                <PanelButtons primary={common.startEnter} onPrimary={start} onExit={onExit} />
-              </>
-            )}
-            {phase === 'paused' && (
-              <>
-                <Text style={panel.title}>{common.paused}</Text>
-                <Text style={panel.body}>{common.pausedHint}</Text>
-                <PanelButtons primary={common.resume} onPrimary={() => togglePause(game.current!)} onExit={onExit} />
-              </>
-            )}
-            {phase === 'over' && (
-              <>
-                <Text style={panel.title}>{t.over}</Text>
-                <Text style={panel.score}>{t.points(result.score)}</Text>
-                <Text style={panel.body}>{t.stats(result.level, result.lines)}</Text>
-                <Text style={panel.body}>{result.record ? common.newRecord : common.record(best.current)}</Text>
-                <PanelButtons primary={t.again} onPrimary={start} onExit={onExit} />
-              </>
-            )}
+          {phase === 'start' && (
+            <>
+              <Text style={panel.title}>{t.name}</Text>
+              <Text style={panel.body}>{t.goal(characterName, RULES.linesPerLevel)}</Text>
+              <Keys
+                lines={[t.keys.move, t.keys.soft, t.keys.rotate, t.keys.drop, t.keys.hold, common.keys.pause]}
+              />
+              <Text style={panel.hint}>{best.current > 0 ? common.record(best.current) : t.noRecord}</Text>
+              <PanelButtons primary={common.startEnter} onPrimary={start} onExit={onExit} />
+            </>
+          )}
+          {phase === 'paused' && (
+            <>
+              <Text style={panel.title}>{common.paused}</Text>
+              <Text style={panel.body}>{common.pausedHint}</Text>
+              <PanelButtons
+                primary={common.resume}
+                onPrimary={() => togglePause(game.current!)}
+                onExit={onExit}
+              />
+            </>
+          )}
+          {phase === 'over' && (
+            <>
+              <Text style={panel.title}>{t.over}</Text>
+              <Text style={panel.score}>{t.points(result.score)}</Text>
+              <Text style={panel.body}>{t.stats(result.level, result.lines)}</Text>
+              <Text style={panel.body}>{result.record ? common.newRecord : common.record(best.current)}</Text>
+              <PanelButtons primary={t.again} onPrimary={start} onExit={onExit} />
+            </>
+          )}
         </Panel>
       )}
     </View>

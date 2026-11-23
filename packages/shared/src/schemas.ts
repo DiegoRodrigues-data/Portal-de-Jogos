@@ -40,7 +40,10 @@ export const signupSchema = z.object({
   orgName: z.string().trim().max(80).optional(),
   guardianCode: z.string().trim().toUpperCase().max(12).optional(),
 });
-export const changePasswordSchema = z.object({ currentPassword: z.string().max(200).default(''), newPassword: password });
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().max(200).default(''),
+  newPassword: password,
+});
 
 export interface MembershipDto {
   orgId: string;
@@ -69,7 +72,10 @@ export interface AuthResponse {
 
 // ------------------------------------------------------------------ escola / família
 
-export const orgUpdateSchema = z.object({ name: z.string().trim().min(2).max(80), pinRequired: z.boolean().optional() });
+export const orgUpdateSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  pinRequired: z.boolean().optional(),
+});
 export const groupInputSchema = z.object({ name: z.string().trim().min(1).max(60) });
 export const childInputSchema = z.object({
   name: z.string().trim().min(1, 'Informe o nome.').max(40),
@@ -80,7 +86,12 @@ export const childInputSchema = z.object({
   pin: z.array(z.number().int().min(0).max(8)).length(2).nullable().optional(),
 });
 export const childUpdateSchema = childInputSchema.partial();
-export const memberInputSchema = z.object({ name, email, password: password.optional(), role: z.enum(['gestor', 'educador']) });
+export const memberInputSchema = z.object({
+  name,
+  email,
+  password: password.optional(),
+  role: z.enum(['gestor', 'educador']),
+});
 export const linkChildSchema = z.object({ code: z.string().trim().toUpperCase().min(4).max(12) });
 
 export interface OrgDto {
@@ -178,13 +189,25 @@ export const sessionInputSchema = z.object({
   gameId: z.string().min(1).max(40),
   startedAt: z.string().datetime(),
   /** Tempo jogando de verdade (sem pausas), em ms. */
-  durationMs: z.number().int().min(0).max(4 * 3600_000),
+  durationMs: z
+    .number()
+    .int()
+    .min(0)
+    .max(4 * 3600_000),
   result: z.enum(['win', 'over', 'quit']),
   score: z.number().finite().min(-1e9).max(1e9),
   level: z.number().int().min(1).max(999),
   /** Métrica principal (pontos, segundos ou metros), se o jogo informou. */
   value: z.number().finite().min(0).max(1e9).nullable(),
-  events: z.object({ hit: count, combo: count, missed: count, lifeLost: count, struck: count, levelUp: count, record: count }),
+  events: z.object({
+    hit: count,
+    combo: count,
+    missed: count,
+    lifeLost: count,
+    struck: count,
+    levelUp: count,
+    record: count,
+  }),
   metrics: z.record(z.string().max(40), z.number().finite()).default({}),
   mode: z.string().max(40).nullable().default(null),
   device: z.enum(['touch', 'mouse', 'keyboard']),
@@ -222,7 +245,13 @@ export interface ChildReportDto {
   peers: Partial<Record<SkillId, number>>;
   recommendations: { skill: SkillId; games: string[] }[];
   activity: { day: string; sessions: number; minutes: number }[];
-  games: { gameId: string; sessions: number; best: number | null; avgPerformance: number | null; lastAt: string }[];
+  games: {
+    gameId: string;
+    sessions: number;
+    best: number | null;
+    avgPerformance: number | null;
+    lastAt: string;
+  }[];
   recent: SessionDto[];
   totals: { sessions: number; minutes: number; days: number };
 }
@@ -231,20 +260,49 @@ export interface GroupReportDto {
   group: GroupDto;
   /** Média da turma por habilidade. */
   averages: Partial<Record<SkillId, number>>;
-  children: { child: ChildDto; profile: SkillScore[]; strengths: SkillId[]; needs: SkillId[]; minutes: number }[];
+  children: {
+    child: ChildDto;
+    profile: SkillScore[];
+    strengths: SkillId[];
+    needs: SkillId[];
+    minutes: number;
+  }[];
 }
 
 export interface OrgOverviewDto {
   org: OrgDto;
   days: number;
-  kpis: { children: number; activeChildren: number; sessions: number; minutes: number; avgMinutesPerChild: number };
+  kpis: {
+    children: number;
+    activeChildren: number;
+    sessions: number;
+    minutes: number;
+    avgMinutesPerChild: number;
+  };
   averages: Partial<Record<SkillId, number>>;
   /** Linha por turma, coluna por habilidade. */
-  heatmap: { groupId: string; groupName: string; children: number; scores: Partial<Record<SkillId, number>> }[];
+  heatmap: {
+    groupId: string;
+    groupName: string;
+    children: number;
+    scores: Partial<Record<SkillId, number>>;
+  }[];
   byAge: { band: AgeBandId; children: number; scores: Partial<Record<SkillId, number>> }[];
   /** Crianças com alguma habilidade bem abaixo (nota < 35 com dados suficientes). */
-  attention: { childId: string; name: string; groupName: string | null; age: number; skills: { skill: SkillId; score: number }[] }[];
-  highlights: { childId: string; name: string; groupName: string | null; age: number; skills: { skill: SkillId; score: number }[] }[];
+  attention: {
+    childId: string;
+    name: string;
+    groupName: string | null;
+    age: number;
+    skills: { skill: SkillId; score: number }[];
+  }[];
+  highlights: {
+    childId: string;
+    name: string;
+    groupName: string | null;
+    age: number;
+    skills: { skill: SkillId; score: number }[];
+  }[];
   activity: { day: string; sessions: number; minutes: number; children: number }[];
   topGames: { gameId: string; sessions: number; minutes: number; children: number }[];
 }

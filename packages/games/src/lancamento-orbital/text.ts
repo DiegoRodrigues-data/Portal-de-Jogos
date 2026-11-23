@@ -68,7 +68,12 @@ export const TEXT: Localized<LancamentoText> = {
     launch: 'Lançar (Enter)',
     won: 'Em órbita!',
     failed: 'Falhou',
-    reasonShort: { fuel: 'sem combustível', debris: 'bateu num detrito', tilt: 'perdeu o controle', ground: 'caiu' },
+    reasonShort: {
+      fuel: 'sem combustível',
+      debris: 'bateu num detrito',
+      tilt: 'perdeu o controle',
+      ground: 'caiu',
+    },
     reasonLong: {
       fuel: 'O combustível acabou antes da órbita',
       debris: 'Bateu num detrito',
@@ -168,7 +173,12 @@ export const TEXT: Localized<LancamentoText> = {
     launch: 'Lanzar (Enter)',
     won: '¡En órbita!',
     failed: 'Falló',
-    reasonShort: { fuel: 'sin combustible', debris: 'chocó con un escombro', tilt: 'perdió el control', ground: 'se cayó' },
+    reasonShort: {
+      fuel: 'sin combustible',
+      debris: 'chocó con un escombro',
+      tilt: 'perdió el control',
+      ground: 'se cayó',
+    },
     reasonLong: {
       fuel: 'Se acabó el combustible antes de la órbita',
       debris: 'Chocó con un escombro',
@@ -188,7 +198,8 @@ export const TEXT: Localized<LancamentoText> = {
     go: '¡YA!',
     separateHint: 'ESPACIO: separar la etapa',
     separateHintTouch: '✂: separar la etapa',
-    touchHelp: '▲ enciende el propulsor (mantenlo), ◀ ▶ inclinan el cohete y ✂ suelta la 1.ª etapa cuando se vacía.',
+    touchHelp:
+      '▲ enciende el propulsor (mantenlo), ◀ ▶ inclinan el cohete y ✂ suelta la 1.ª etapa cuando se vacía.',
     inOrbit: '¡EN ÓRBITA!',
     phase: { countdown: 'CUENTA REGRESIVA', playing: 'EN VUELO', won: 'EN ÓRBITA', over: 'FIN' },
     hud: {
