@@ -1,0 +1,57 @@
+# Briefing do mascote: o Guará
+
+Personagem original do GuaráGames (portal de jogos para crianças de 4 a 10 anos), em homenagem ao **lobo-guará**.
+
+## Estilo
+
+Ilustração vetorial "fofa" (kawaii), plana, de livro infantil — referência de estilo (não copiar o desenho):
+`~/Downloads/ilustracao-vetorial-de-desenho-animado-de-raposa-vermelha-fofa-dormindo-enrolada_903188-439.avif`
+
+- Contorno contínuo marrom-avermelhado escuro (não preto), espessura média e uniforme.
+- Cores chapadas com uma única sombra suave de um tom mais escuro; sem texturas nem gradientes fortes.
+- Pelo claro (creme) com bordas em zigue-zague nas bochechas, no peito e na ponta da cauda.
+- Olhos pequenos, ovais e escuros com um brilho branco; blush rosa nas bochechas; nariz marrom com brilho.
+- Sombra oval suave no chão.
+
+## O personagem (o que o faz ser um lobo-guará, e não uma raposa)
+
+- Pelagem laranja-avermelhada.
+- **Orelhas bem grandes** e eretas, com o interior creme.
+- **Pernas compridas e finas com "meias" marrom-escuras/pretas** (marca do lobo-guará).
+- **Crina escura** curta na nuca/ombros.
+- Focinho, garganta e peito creme; **ponta da cauda branca**.
+- Proporção chibi: cabeça grande, corpo pequeno, simpático e confiante (é o "amigo" que joga junto).
+
+## O que precisamos
+
+Mesmo personagem, consistente em todas as imagens, **sentado de frente, corpo inteiro**, **fundo transparente (PNG)**,
+quadro em pé na proporção **137 × 200** (largura × altura, ex.: 685 × 1000 px), o corpo ocupando ~86 % da largura e
+~95 % da altura (ele é usado como parede/alvo dentro dos jogos).
+
+Uma imagem por expressão (nome do arquivo = chave):
+
+| Arquivo | Expressão |
+| --- | --- |
+| `neutral.png` | neutro, sorriso leve |
+| `joy.png` | alegria (olhos fechados em arco, boca aberta) |
+| `surprise.png` | surpresa (olhos grandes, boca em "o") |
+| `sleep.png` | dormindo (olhos fechados, "z z") |
+| `wink.png` | piscadela com língua |
+| `sad.png` | triste (lágrima) |
+| `laugh.png` | gargalhada |
+| `shy.png` | tímido (olhar para baixo, blush forte) |
+| `yawn.png` | bocejo |
+| `hungry.png` | com fome (língua, babando) |
+| `sick.png` | enjoado (olhos em espiral, bochechas verdes) |
+| `celebrate.png` | comemorando, **as duas patas para cima**, olhos de estrela |
+| `clock.png` | impaciente (olhar de lado) |
+| `serious.png` | sério |
+| `greet.png` | acenando com a pata direita |
+
+E também:
+- `head.png`: só a cabeça (orelhas e rosto), quadrada, para o logo e o ícone do site.
+
+## Onde entra no projeto
+
+Salvar em `apps/web/public/mascote/`. O `GameHost`, a página inicial, o logo e a Memória (que usa as caretas como
+cartas) passam a usar essas imagens no lugar do SVG provisório (`packages/games/src/host/mascot-svg.ts`).
