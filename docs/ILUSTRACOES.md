@@ -1,5 +1,8 @@
 # Plano das ilustrações (jogos novos e figurinhas)
 
+**Andamento:** lote 1 (piloto, 20 jogos casuais) gerado e aprovado em 23/11/2026, 20 de 20. Faltam 145 jogos e
+24 figurinhas; os próximos lotes saem de `python3 tools/arte-pedidos.py <pasta>` (só monta o que ainda falta).
+
 Situação em 23/11/2026: os 25 jogos de origem têm ilustração no estilo aprovado (`apps/web/public/icones/`).
 Os jogos das Fases 8 a 13 e as figurinhas do álbum ainda aparecem com o selo de ícone ou com emoji.
 

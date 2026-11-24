@@ -30,25 +30,26 @@ quadro em pé na proporção **137 × 200** (largura × altura, ex.: 685 × 1000
 
 Uma imagem por expressão (nome do arquivo = chave):
 
-| Arquivo | Expressão |
-| --- | --- |
-| `neutral.png` | neutro, sorriso leve |
-| `joy.png` | alegria (olhos fechados em arco, boca aberta) |
-| `surprise.png` | surpresa (olhos grandes, boca em "o") |
-| `sleep.png` | dormindo (olhos fechados, "z z") |
-| `wink.png` | piscadela com língua |
-| `sad.png` | triste (lágrima) |
-| `laugh.png` | gargalhada |
-| `shy.png` | tímido (olhar para baixo, blush forte) |
-| `yawn.png` | bocejo |
-| `hungry.png` | com fome (língua, babando) |
-| `sick.png` | enjoado (olhos em espiral, bochechas verdes) |
+| Arquivo         | Expressão                                                  |
+| --------------- | ---------------------------------------------------------- |
+| `neutral.png`   | neutro, sorriso leve                                       |
+| `joy.png`       | alegria (olhos fechados em arco, boca aberta)              |
+| `surprise.png`  | surpresa (olhos grandes, boca em "o")                      |
+| `sleep.png`     | dormindo (olhos fechados, "z z")                           |
+| `wink.png`      | piscadela com língua                                       |
+| `sad.png`       | triste (lágrima)                                           |
+| `laugh.png`     | gargalhada                                                 |
+| `shy.png`       | tímido (olhar para baixo, blush forte)                     |
+| `yawn.png`      | bocejo                                                     |
+| `hungry.png`    | com fome (língua, babando)                                 |
+| `sick.png`      | enjoado (olhos em espiral, bochechas verdes)               |
 | `celebrate.png` | comemorando, **as duas patas para cima**, olhos de estrela |
-| `clock.png` | impaciente (olhar de lado) |
-| `serious.png` | sério |
-| `greet.png` | acenando com a pata direita |
+| `clock.png`     | impaciente (olhar de lado)                                 |
+| `serious.png`   | sério                                                      |
+| `greet.png`     | acenando com a pata direita                                |
 
 E também:
+
 - `head.png`: só a cabeça (orelhas e rosto), quadrada, para o logo e o ícone do site.
 
 ## Onde entra no projeto
@@ -65,3 +66,7 @@ cartas) passam a usar essas imagens no lugar do SVG provisório (`packages/games
 - **Ilustrações dos jogos**: 25 imagens do **Copilot** (2 chamadas), com o Guará neutro como referência de estilo e
   personagem; todas aprovadas, recortadas e centralizadas por `tools/arte.py icones` → `apps/web/public/icones/*.webp`.
 - O desenho em SVG (`packages/games/src/host/mascot-svg.ts`) fica como reserva se alguma imagem não carregar.
+- **Jogos novos, lote 1 (piloto, 23/11/2026)**: 20 ilustrações dos jogos casuais da Fase 13 pelo **Copilot** (1 chamada,
+  ~10 min), com os pedidos de `tools/arte-pedidos.py` (cenas de `content/ilustracoes.csv`) e as referências
+  `mascote/neutral.webp`, `icones/memoria.webp` e `icones/pega-presente.webp`. 20 de 20 aprovadas na conferência
+  visual, sem retoque; recortadas por `tools/arte.py icones`. Faltam os outros lotes (ver `docs/ILUSTRACOES.md`).
