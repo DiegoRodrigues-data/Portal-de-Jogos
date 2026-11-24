@@ -39,7 +39,7 @@ palmas-das-silabas;Palmas das Sílabas;jogo;2;4-5;o Guará batendo palmas, com m
 caca-letras;Caça-Letras;jogo;2;4-6;o Guará com uma lupa achando uma letra A entre várias letras coloridas espalhadas
 meu-nome;Meu Nome;jogo;2;4-5;o Guará segurando um crachá em branco e montando letrinhas de madeira coloridas soltas
 hora-da-historia;Hora da História;jogo;2;4-5;o Guará sentado lendo um livro aberto grande, com três quadrinhos de cena saindo das páginas
-bichos-do-cerrado;Bichos do Cerrado;jogo;2;4-6;o Guará ao lado de um tatu-canastra, um filhote de tamanduá-bandeira e uma arara-canindé azul e amarela num galho
+bichos-do-cerrado;Bichos do Cerrado;jogo;2;4-6;o Guará ao lado de três vizinhos do Cerrado, cada um bem separado e reconhecível: um tatu (bicho de casco em faixas, focinho curto), um filhote de tamanduá-bandeira (focinho comprido, cauda peluda, sem casco) e uma arara-canindé azul e amarela num galho
 dia-e-noite;Dia e Noite;jogo;2;4-5;"uma cena dividida ao meio: de um lado sol e céu azul, do outro lua e estrelas; o Guará no meio se espreguiçando"
 que-roupa-eu-uso;Que Roupa Eu Uso?;jogo;2;4-5;o Guará de capa de chuva amarela e galochas segurando um guarda-chuva, com um gorro e óculos de sol ao lado
 horta-do-guara;Horta do Guará;jogo;2;4-6;o Guará com um regador molhando brotinhos num canteiro, com uma cenoura e um tomate
@@ -66,7 +66,7 @@ bons-amigos;Bons Amigos;jogo;3;5-8;o Guará e um tatu dividindo um lanche, sorri
 detetive-da-atencao;Detetive da Atenção;jogo;3;5-8;o Guará de chapéu de detetive e lupa achando joaninhas escondidas entre folhas
 memoria-de-sequencia;Memória de Sequência;jogo;3;5-8;"uma fila de quatro cartas com estrela, lua, sol e coração; o Guará de olhos fechados lembrando, com balão de pensamento"
 amigos-do-10;Amigos do 10;jogo;3;6-8;"duas peças de quebra-cabeça com os números 7 e 3 se encaixando e formando um 10 brilhante; o Guará segura uma delas"
-silabas-magicas;Sílabas Mágicas;jogo;3;6-8;o Guará com uma varinha mágica juntando dois blocos de sílaba que viram uma bola colorida, com brilhos
+silabas-magicas;Sílabas Mágicas;jogo;3;6-8;o Guará com uma varinha mágica juntando dois blocos de sílaba escritos BO e LA (só essas duas sílabas, em maiúsculas), que viram uma bola colorida com brilhos
 robo-guara;Robô Guará;jogo;3;6-10;um robozinho com orelhas de Guará andando sobre um tabuleiro de casas, com setas no chão até uma estrela
 reta-saltitante;Reta Saltitante;jogo;3;6-8;o Guará saltando em arcos sobre uma reta numérica colorida, com marcas de pulo
 balanca-do-guara;Balança do Guará;jogo;3;6-8;"uma balança de dois pratos com maçãs de um lado e laranjas do outro; o Guará observa curioso"
@@ -129,12 +129,12 @@ detetive-de-textos;Detetive de Textos;jogo;4;8-10;o Guará detetive de chapéu e
 monta-historias;Monta-Histórias;jogo;4;8-10;"um pergaminho com quadrinhos ligados por setas; o Guará com uma pena de escrever"
 palavras-cruzadas;Palavras Cruzadas;jogo;4;8-10;"uma grade de palavras cruzadas e um lápis; o Guará pensando"
 dedos-velozes;Dedos Velozes;jogo;4;8-10;o Guará digitando bem rápido num teclado de computador, com marcas de movimento
-monte-a-frase;Monte a Frase;jogo;4;8-10;"blocos de montar coloridos em fila formando uma frase, com bandeirinhas do Reino Unido e da Espanha; o Guará encaixando um bloco"
+monte-a-frase;Monte a Frase;jogo;4;8-10;"blocos de montar coloridos em fila, SEM nenhuma letra ou palavra (só cores e formas), com bandeirinhas do Reino Unido e da Espanha; o Guará encaixa o último bloco na fila"
 dialogos-na-viagem;Diálogos na Viagem;jogo;4;8-10;o Guará com uma mala de rodinha num aeroporto, com balões de fala
 verbos-em-acao;Verbos em Ação;jogo;4;8-10;o Guará acordando e se espreguiçando, com um despertador tocando e o sol nascendo
 vocabulario-tematico;Vocabulário Temático;jogo;4;8-10;o Guará cercado de figuras de maçã, casa, lápis e gato, com um balão de fala
 sistema-solar;Sistema Solar;jogo;4;8-10;o Guará astronauta flutuando entre planetas coloridos, com Saturno e seus anéis
-teia-do-cerrado;Teia do Cerrado;jogo;4;8-10;"setas ligando capim, gafanhoto, sapo e cobra numa teia; o Guará no centro observando"
+teia-do-cerrado;Teia do Cerrado;jogo;4;8-10;"uma corrente em linha reta, da esquerda para a direita, com setas simples: capim, gafanhoto, sapo e cobra (sem fechar círculo); o Guará observa ao lado, curioso"
 ciclo-da-agua;Ciclo da Água;jogo;4;8-10;"uma gotinha de água sorridente subindo do rio, uma nuvem e chuva caindo; o Guará apontando"
 corpo-por-dentro;Corpo por Dentro;jogo;4;8-10;o Guará de jaleco mostrando um cartaz simples do corpo com coração e pulmões fofos
 laboratorio-de-misturas;Laboratório de Misturas;jogo;4;8-10;"tubos de ensaio coloridos borbulhando e um cubo de gelo; o Guará de óculos de proteção"

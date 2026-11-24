@@ -70,3 +70,9 @@ cartas) passam a usar essas imagens no lugar do SVG provisório (`packages/games
   ~10 min), com os pedidos de `tools/arte-pedidos.py` (cenas de `content/ilustracoes.csv`) e as referências
   `mascote/neutral.webp`, `icones/memoria.webp` e `icones/pega-presente.webp`. 20 de 20 aprovadas na conferência
   visual, sem retoque; recortadas por `tools/arte.py icones`. Faltam os outros lotes (ver `docs/ILUSTRACOES.md`).
+- **Jogos novos e figurinhas, lotes 2 a 10 (23/11/2026)**: as 145 ilustrações de jogos e as 24 figurinhas que faltavam,
+  pelo **Copilot** (9 chamadas em série, ~70 min, mais 1 chamada para refazer), mesmos pedidos e referências do piloto.
+  165 de 169 aprovadas de primeira; 4 reprovadas e refeitas com a cena mais explícita (Bichos do Cerrado: tatu e
+  tamanduá misturados; Sílabas Mágicas: "ma"+"ça" com a figura de uma bola; Monte a Frase: "FRAE"; Teia do Cerrado:
+  setas em círculo). As reprovadas ficaram guardadas fora do projeto. Figurinhas em `apps/web/public/figurinhas/`
+  (`tools/arte.py figurinhas`).
