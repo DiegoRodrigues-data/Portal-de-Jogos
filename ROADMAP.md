@@ -139,7 +139,7 @@ peças. Esta fase vem antes deles.
       `packages/shared/src/constants.ts`; hoje desligada em toda a plataforma). Hoje 6 jogos que só funcionam
       ouvindo (`needsVoice`) ficam fora da vitrine por isso
 - [ ] Narração em todo enunciado (botão 🔊) e pronúncia nativa gravada para inglês e espanhol
-- [ ] Biblioteca de figuras no estilo do Guará (objetos, bichos, alimentos, lugares) e ilustração de cada jogo novo — os jogos novos usam emoji; as ilustrações dos 132 jogos novos precisam ser geradas (/DCR-equipeIA)
+- [ ] Biblioteca de figuras no estilo do Guará (objetos, bichos, alimentos, lugares) e ilustração de cada jogo novo — os jogos novos usam emoji; faltam 165 ilustrações de jogos e 24 figurinhas: plano, cenas e lotes prontos em `docs/ILUSTRACOES.md` (gerar com /DCR-equipeIA)
 - [x] Acessibilidade: letra bastão maiúscula para alfabetização, opção de fonte maior, não depender só de cor,
       alvos de toque ≥ 64 px para 4–5 anos, modo sem tempo — feito: letra de escola, alvos grandes, modo sem tempo, cor sempre com forma ou nome e a opção "Letra grande" (na vitrine e na conta; aumenta a interface e os enunciados)
 

@@ -6,9 +6,11 @@
   A cabeça (head) vira quadrada.
 - icones: recorta pelo alfa, centraliza num quadrado com margem e grava WebP 384 px em
   apps/web/public/icones/<id>.webp.
+- figurinhas: o mesmo, em 256 px, em apps/web/public/figurinhas/<id>.webp (álbum do Cerrado).
 
-Uso: python3 tools/arte.py mascote <pasta com <nome>-v1.png>
-     python3 tools/arte.py icones  <pasta com <id>.png>
+Uso: python3 tools/arte.py mascote    <pasta com <nome>-v1.png>
+     python3 tools/arte.py icones     <pasta com <id>.png>
+     python3 tools/arte.py figurinhas <pasta com <id>.png>
 """
 import sys
 from pathlib import Path
@@ -49,10 +51,9 @@ def mascote(origem: Path):
         print(f'{saida.relative_to(RAIZ)}  {tela.size}  {saida.stat().st_size // 1024} KB')
 
 
-def icones(origem: Path):
-    destino = RAIZ / 'apps/web/public/icones'
+def icones(origem: Path, pasta: str = 'icones', lado: int = 384):
+    destino = RAIZ / 'apps/web/public' / pasta
     destino.mkdir(parents=True, exist_ok=True)
-    lado = 384
     for f in sorted(origem.glob('*.png')):
         img = recorta(Image.open(f))
         s = lado * 0.92 / max(img.size)
@@ -65,7 +66,12 @@ def icones(origem: Path):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 3 or sys.argv[1] not in ('mascote', 'icones'):
+    if len(sys.argv) != 3 or sys.argv[1] not in ('mascote', 'icones', 'figurinhas'):
         print(__doc__)
         sys.exit(1)
-    (mascote if sys.argv[1] == 'mascote' else icones)(Path(sys.argv[2]))
+    if sys.argv[1] == 'mascote':
+        mascote(Path(sys.argv[2]))
+    elif sys.argv[1] == 'icones':
+        icones(Path(sys.argv[2]))
+    else:
+        icones(Path(sys.argv[2]), 'figurinhas', 256)

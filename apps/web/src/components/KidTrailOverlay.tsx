@@ -17,7 +17,7 @@ import {
   type StickerWhy,
 } from '../lib/trail';
 import { Guara } from './Guara';
-import { shade } from './icons';
+import { shade, StickerArt } from './icons';
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
 
@@ -135,9 +135,12 @@ function NewSticker({
               background: `radial-gradient(120% 90% at 50% 15%, ${shade(sticker.color, 0.45)} 0%, ${sticker.color} 60%, ${shade(sticker.color, -0.3)} 100%)`,
             }}
           >
-            <span aria-hidden className="text-[104px] leading-none drop-shadow-[0_6px_4px_rgb(0_0_0/0.35)]">
-              {sticker.emoji}
-            </span>
+            <StickerArt
+              id={sticker.id}
+              emoji={sticker.emoji}
+              size={128}
+              className="drop-shadow-[0_6px_4px_rgb(0_0_0/0.35)]"
+            />
           </div>
           <span aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center">
             {Array.from({ length: 12 }, (_, i) => (

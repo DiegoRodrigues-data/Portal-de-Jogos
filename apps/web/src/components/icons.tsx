@@ -3,7 +3,7 @@
 // emoji ficam só no conteúdo das crianças (avatares e figuras da senha).
 import { GAME_BY_ID, SKILL_INFO, type SkillId } from '@portal/shared';
 import clsx from 'clsx';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import {
   Blocks,
   Bomb,
@@ -217,5 +217,48 @@ export function SkillIcon({
     >
       <Icon size={size * 0.58} strokeWidth={2.4} />
     </span>
+  );
+}
+
+/**
+ * Figurinha do álbum: a ilustração em /figurinhas/<id>.webp (gerada no estilo do Guará) ou,
+ * enquanto ela não existe, o emoji. `size` em px; `style` vale para os dois (ex.: a sombra
+ * das figurinhas que faltam).
+ */
+export function StickerArt({
+  id,
+  emoji,
+  size,
+  className,
+  style,
+}: {
+  id: string;
+  emoji: string;
+  size: number;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (failed)
+    return (
+      <span
+        aria-hidden
+        className={clsx('leading-none', className)}
+        style={{ fontSize: size * 0.82, ...style }}
+      >
+        {emoji}
+      </span>
+    );
+  return (
+    <img
+      src={`/figurinhas/${id}.webp`}
+      alt=""
+      aria-hidden
+      draggable={false}
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className={clsx('shrink-0 object-contain', className)}
+      style={{ width: size, height: size, ...style }}
+    />
   );
 }

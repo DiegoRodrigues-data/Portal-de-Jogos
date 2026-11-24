@@ -8,7 +8,8 @@ português. Segue os padrões do projeto `../Xadrez`; os jogos vieram de `../Cha
 
 Docs: `README.md` (como rodar, demonstração, deploy), `DECISIONS.md` (por que cada escolha), `ROADMAP.md`
 (andamento e próximos jogos — mantenha os checkboxes em dia), `docs/PORTAR_JOGO.md` (adaptar/criar um jogo de
-arcade), `docs/PEDAGOGIA.md` (princípios e como escrever um jogo de conteúdo).
+arcade), `docs/PEDAGOGIA.md` (princípios e como escrever um jogo de conteúdo), `docs/ILUSTRACOES.md` (plano das
+ilustrações que faltam; cenas em `content/ilustracoes.csv`, lotes por `tools/arte-pedidos.py`).
 
 ## Comandos
 
@@ -133,7 +134,7 @@ em tamanho de celular em pé e deitado.
 ## Deploy (VPS com Dokploy)
 
 - `infra/nginx.conf`: `index.html` (inclusive o fallback) com `Cache-Control: no-cache`; `/assets/` com
-  `public, max-age=31536000, immutable`; `/mascote/` e `/icones/` (sem hash no nome) com 1 dia; proxy de `/api` (prefixo removido, `proxy_cookie_path /auth /api/auth`).
+  `public, max-age=31536000, immutable`; `/mascote/`, `/icones/` e `/figurinhas/` (sem hash no nome) com 1 dia; proxy de `/api` (prefixo removido, `proxy_cookie_path /auth /api/auth`).
   Mexeu? Confira com `curl -I`.
 - Dokploy **Compose** com `docker-compose.prod.yml` (web nginx, api, postgres, backup). Aliases de rede `guara-api` e
   `guara-db` (outros projetos rodam na mesma VPS). `SEED_DEMO` fica desligado em produção.

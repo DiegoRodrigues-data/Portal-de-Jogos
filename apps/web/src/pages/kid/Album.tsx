@@ -2,7 +2,7 @@
 // seguidos, subir de degrau, missão do dia), nunca por ranking. As que faltam aparecem
 // como sombra, com o que falta para a próxima.
 import { useState, type CSSProperties } from 'react';
-import { shade } from '../../components/icons';
+import { shade, StickerArt } from '../../components/icons';
 import { KidHeader, NeedsPlayer } from '../../components/KidTrail';
 import { usePlayer } from '../../lib/adventure';
 import { STICKERS, type Sticker } from '../../lib/stickers';
@@ -123,12 +123,12 @@ function StickerCard({
         </span>
       ) : (
         <>
-          <span
-            aria-hidden
-            className="relative mt-1 text-[76px] leading-none drop-shadow-[0_6px_4px_rgb(0_0_0/0.35)] transition group-hover:scale-110 group-hover:-rotate-6"
-          >
-            {sticker.emoji}
-          </span>
+          <StickerArt
+            id={sticker.id}
+            emoji={sticker.emoji}
+            size={92}
+            className="relative mt-1 drop-shadow-[0_6px_4px_rgb(0_0_0/0.35)] transition group-hover:scale-110 group-hover:-rotate-6"
+          />
           <span className="relative mt-2 font-display text-lg leading-tight text-white drop-shadow-[0_2px_2px_rgb(0_0_0/0.4)]">
             {sticker.name}
           </span>
@@ -149,13 +149,13 @@ function LockedCard({ sticker, n }: { sticker: Sticker; n: number }) {
       className="relative grid h-full min-h-[210px] place-items-center rounded-[24px] border-[3px] border-dashed border-line bg-night-2/70"
     >
       <span className="absolute top-2 left-3 font-display text-sm text-muted">{n}</span>
-      <span
-        aria-hidden
-        className="text-[76px] leading-none opacity-40 select-none"
+      <StickerArt
+        id={sticker.id}
+        emoji={sticker.emoji}
+        size={92}
+        className="opacity-40 select-none"
         style={{ filter: 'brightness(0) invert(0.25) sepia(1) hue-rotate(190deg) saturate(3)' }}
-      >
-        {sticker.emoji}
-      </span>
+      />
     </div>
   );
 }
