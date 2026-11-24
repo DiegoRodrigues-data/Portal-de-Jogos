@@ -2,15 +2,51 @@
 // botões redondos que levam a elas (vitrine e início).
 import clsx from 'clsx';
 import { ArrowLeft } from 'lucide-react';
-import type { CSSProperties, ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { usePlayer } from '../lib/adventure';
 import { dayKey, loadMission, loadProgress, missionDone, todayGames } from '../lib/trail';
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
 
+export type TrailId = 'missao' | 'mapa' | 'album';
+
+const TRAIL_EMOJI: Record<TrailId, string> = { missao: '🎯', mapa: '🗺️', album: '🦜' };
+
+/**
+ * Figura da trilha: a ilustração em /trilha/<id>.webp (no estilo do Guará) ou, se ela não
+ * carregar, o emoji. `className` dá o tamanho da imagem; `emojiClass`, o do emoji.
+ */
+export function TrailArt({
+  id,
+  className,
+  emojiClass,
+}: {
+  id: TrailId;
+  className: string;
+  emojiClass: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (failed)
+    return (
+      <span aria-hidden className={clsx('leading-none', emojiClass)}>
+        {TRAIL_EMOJI[id]}
+      </span>
+    );
+  return (
+    <img
+      src={`/trilha/${id}.webp`}
+      alt=""
+      aria-hidden
+      draggable={false}
+      onError={() => setFailed(true)}
+      className={clsx('shrink-0 object-contain', className)}
+    />
+  );
+}
+
 /** Cabeçalho das páginas da trilha: voltar, título com figura e quem joga. */
-export function KidHeader({ emoji, title }: { emoji: string; title: string }) {
+export function KidHeader({ art, title }: { art: TrailId; title: string }) {
   const navigate = useNavigate();
   const { current, age } = usePlayer();
   const back = () => {
@@ -30,9 +66,11 @@ export function KidHeader({ emoji, title }: { emoji: string; title: string }) {
           <ArrowLeft size={26} strokeWidth={3} />
         </button>
         <h1 className="flex min-w-0 items-center gap-2 font-display text-2xl tracking-wide text-ink sm:text-3xl">
-          <span aria-hidden className="text-3xl sm:text-4xl">
-            {emoji}
-          </span>
+          <TrailArt
+            id={art}
+            className="h-10 w-10 drop-shadow-[0_3px_3px_rgb(0_0_0/0.35)] sm:h-12 sm:w-12"
+            emojiClass="text-3xl sm:text-4xl"
+          />
           <span className="truncate">{title}</span>
         </h1>
         <div className="ml-auto shrink-0">
@@ -70,9 +108,9 @@ export function NeedsPlayer() {
 }
 
 const LINKS = [
-  { to: '/missao', emoji: '🎯', label: 'Missão', bg: 'from-[#ffe066] to-gold-2', sh: '#b38f00' },
-  { to: '/mapa', emoji: '🗺️', label: 'Mapa', bg: 'from-[#7ee8fa] to-[#1c9fd6]', sh: '#13698f' },
-  { to: '/album', emoji: '🦜', label: 'Álbum', bg: 'from-[#c3a6ff] to-[#7048e8]', sh: '#4527a0' },
+  { to: '/missao', art: 'missao', label: 'Missão', bg: 'from-[#ffe066] to-gold-2', sh: '#b38f00' },
+  { to: '/mapa', art: 'mapa', label: 'Mapa', bg: 'from-[#7ee8fa] to-[#1c9fd6]', sh: '#13698f' },
+  { to: '/album', art: 'album', label: 'Álbum', bg: 'from-[#c3a6ff] to-[#7048e8]', sh: '#4527a0' },
 ] as const;
 
 /** Três botões redondos e grandes: Missão do dia, Mapa da aventura e Álbum de figurinhas. */
@@ -117,12 +155,13 @@ export function TrailLinks({
           >
             <span
               aria-hidden
-              className={clsx(
-                'drop-shadow-[0_3px_2px_rgb(0_0_0/0.35)] transition group-hover:scale-110 group-hover:-rotate-6',
-                big ? 'text-[40px] short:text-3xl' : 'text-[34px]',
-              )}
+              className="drop-shadow-[0_3px_2px_rgb(0_0_0/0.35)] transition group-hover:scale-110 group-hover:-rotate-6"
             >
-              {l.emoji}
+              <TrailArt
+                id={l.art}
+                className={big ? 'h-[54px] w-[54px] short:h-10 short:w-10' : 'h-[46px] w-[46px]'}
+                emojiClass={big ? 'text-[40px] short:text-3xl' : 'text-[34px]'}
+              />
             </span>
             {badge[l.to] != null && (
               <span

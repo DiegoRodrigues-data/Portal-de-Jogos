@@ -80,3 +80,8 @@ cartas) passam a usar essas imagens no lugar do SVG provisório (`packages/games
   corpo) pelo **Copilot**, em folhas 3×3 (55 folhas, 4 chamadas, uma para refazer), com `pega-presente.webp` e duas
   figurinhas como referência de estilo. 488 de 490 aprovadas de primeira; banco (cifrão de dólar) e patinete (saiu
   lambreta) refeitos. Recortadas e instaladas por `tools/figuras.py` em `apps/web/public/figuras/`.
+- **Botões da trilha (24/11/2026)**: Missão (alvo com flecha), Mapa (mapa do tesouro) e Álbum (álbum aberto com
+  figurinhas) pelo **Copilot** (1 chamada, 2 versões de cada), com `pega-presente.webp` e `figurinhas/arara-caninde.webp`
+  como referência de estilo. As 6 aprovadas; ficou a versão "a" de cada, a que lê melhor no tamanho do botão.
+  Recortadas por `tools/arte.py trilha` em `apps/web/public/trilha/` (192 px); `TrailArt` em `KidTrail.tsx` cai no
+  emoji se a imagem não carregar.

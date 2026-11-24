@@ -84,8 +84,9 @@ Personagem e referências: `docs/MASCOTE_BRIEFING.md`. Cada pedido leva três re
 
 Fora deste plano, para depois:
 
-- a "biblioteca de figuras" dentro dos jogos de conteúdo, que hoje usam emoji nos itens;
-- arte para os botões da trilha (Missão, Mapa, Álbum).
+- a "biblioteca de figuras" dentro dos jogos de conteúdo (feita em 24/11/2026, seção abaixo);
+- arte para os botões da trilha (Missão, Mapa, Álbum): feita em 24/11/2026 pelo Copilot (1 chamada), em
+  `apps/web/public/trilha/` (`tools/arte.py trilha`); usada nos botões redondos e no cabeçalho das três páginas.
 
 ## Biblioteca de figuras (itens dos jogos de conteúdo)
 

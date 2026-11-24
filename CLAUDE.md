@@ -135,7 +135,7 @@ em tamanho de celular em pé e deitado.
 ## Deploy (VPS com Dokploy)
 
 - `infra/nginx.conf`: `index.html` (inclusive o fallback) com `Cache-Control: no-cache`; `/assets/` com
-  `public, max-age=31536000, immutable`; `/mascote/`, `/icones/` e `/figurinhas/` (sem hash no nome) com 1 dia; proxy de `/api` (prefixo removido, `proxy_cookie_path /auth /api/auth`).
+  `public, max-age=31536000, immutable`; `/mascote/`, `/icones/`, `/figurinhas/`, `/figuras/` e `/trilha/` (sem hash no nome) com 1 dia; proxy de `/api` (prefixo removido, `proxy_cookie_path /auth /api/auth`).
   Mexeu? Confira com `curl -I`.
 - Dokploy **Compose** com `docker-compose.prod.yml` (web nginx, api, postgres, backup). Aliases de rede `guara-api` e
   `guara-db` (outros projetos rodam na mesma VPS). `SEED_DEMO` fica desligado em produção.

@@ -17,7 +17,7 @@ export function Album() {
   if (!age) {
     return (
       <div className="min-h-dvh">
-        <KidHeader emoji="🦜" title="Meu álbum" />
+        <KidHeader art="album" title="Meu álbum" />
         <NeedsPlayer />
       </div>
     );
@@ -31,7 +31,7 @@ export function Album() {
 
   return (
     <div className="min-h-dvh pb-12">
-      <KidHeader emoji="🦜" title="Meu álbum" />
+      <KidHeader art="album" title="Meu álbum" />
       <main className="mx-auto max-w-5xl px-4 pt-4">
         {/* quantas tem e como ganhar mais */}
         <section className="mb-5 flex flex-col items-center gap-3 text-center">

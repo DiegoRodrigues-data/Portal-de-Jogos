@@ -58,7 +58,7 @@ export function Mission() {
   if (!age) {
     return (
       <div className="min-h-dvh">
-        <KidHeader emoji="🎯" title="Missão do dia" />
+        <KidHeader art="missao" title="Missão do dia" />
         <NeedsPlayer />
       </div>
     );
@@ -72,7 +72,7 @@ export function Mission() {
     <div className="relative min-h-dvh overflow-hidden pb-10">
       <CerradoNight />
       <div className="relative z-10">
-        <KidHeader emoji="🎯" title="Missão do dia" />
+        <KidHeader art="missao" title="Missão do dia" />
         <main className="mx-auto max-w-5xl px-4 pt-4">
           <section className="mb-5 flex items-end justify-center gap-3">
             <Guara

@@ -90,7 +90,7 @@ export function AdventureMap() {
   if (!age) {
     return (
       <div className="min-h-dvh">
-        <KidHeader emoji="🗺️" title="Mapa da aventura" />
+        <KidHeader art="mapa" title="Mapa da aventura" />
         <NeedsPlayer />
       </div>
     );
@@ -98,7 +98,7 @@ export function AdventureMap() {
 
   return (
     <div className="min-h-dvh pb-12">
-      <KidHeader emoji="🗺️" title="Mapa da aventura" />
+      <KidHeader art="mapa" title="Mapa da aventura" />
       <main className="mx-auto max-w-3xl px-4 pt-4">
         {areas.length === 0 ? (
           <div className="mx-auto flex max-w-sm flex-col items-center gap-3 pt-10 text-center">
