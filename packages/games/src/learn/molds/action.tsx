@@ -1,6 +1,7 @@
 // Moldes de ação: tocar (contagem e ritmo), robô, sudoku, pintar, traçar, respirar e estátua.
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 
+import { Emo } from '../Emo';
 import { T } from '../theme';
 import type { BreatheItem, FreezeItem, PaintItem, RobotItem, SudokuItem, TapItem, TraceItem } from '../types';
 import { BigButton, type MoldProps, tone } from './common';
@@ -82,7 +83,7 @@ export function Tap({ item, reveal, locked, h, attempt, answer }: MoldProps<TapI
           boxShadow: '0 10px 0 rgba(0,0,0,.35)',
         }}
       >
-        {item.emoji ?? (rhythm ? '🥁' : '👏')}
+        <Emo e={item.emoji ?? (rhythm ? '🥁' : '👏')} size={size * 0.45} />
       </button>
       {!rhythm && (
         <>

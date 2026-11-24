@@ -86,3 +86,35 @@ Fora deste plano, para depois:
 
 - a "biblioteca de figuras" dentro dos jogos de conteúdo, que hoje usam emoji nos itens;
 - arte para os botões da trilha (Missão, Mapa, Álbum).
+
+## Biblioteca de figuras (itens dos jogos de conteúdo)
+
+Os itens dos jogos de conteúdo usam emoji: uma maçã para contar, um cachorro para o som inicial e assim por diante.
+A biblioteca troca cada emoji de **coisa concreta** pela ilustração no estilo do Guará. São bichos, comidas,
+plantas, objetos, lugares, veículos e partes do corpo. Continuam emoji os rostos e as emoções, as pessoas e as
+profissões, os gestos, as setas, os símbolos e as cores. Também continuam emoji o xadrez (que tem desenho próprio)
+e as fases da lua, os relógios e os globos, porque neles a forma exata importa.
+
+- **Onde aparece:**
+  - nos cartões de resposta, nas figuras para contar, no quadro de dez e nos gráficos de figurinhas;
+  - nas sequências, nas cenas, na figura grande e no botão de tocar.
+
+  O componente `Emo` (`packages/games/src/learn/Emo.tsx`) mostra a ilustração quando existe e o emoji enquanto ela
+  carrega, ou se faltar. Assim nada some da tela, nem nos itens que piscam. As figuras do item são baixadas assim
+  que ele é sorteado.
+
+- **Lista:** `content/figuras.csv` (emoji, id, descrição para o pedido, usos). Gerada por
+  `python3 tools/figuras.py levantar` a partir dos jogos, que mantém as descrições já editadas. Hoje são
+  **490 figuras**.
+- **Geração em folhas:** cada pedido é uma folha 3×3 com 9 figuras, numa ordem fixa. As 490 cabem em 55 folhas,
+  ou seja, **3 chamadas ao Copilot** (20 folhas cada).
+  - `tools/figuras.py fatiar <lote>` recorta cada célula. Também avisa quando uma figura encosta na borda da célula
+    e pode ter saído cortada.
+  - O mesmo comando monta folhas de contato com o id embaixo de cada figura.
+- **Conferência:**
+  - cada figura tem que ser o objeto pedido e reconhecível por uma criança de 4 anos;
+  - cores reais, sem rosto em coisas (só os bichos têm carinha) e sem texto;
+  - figura reprovada é guardada fora do projeto e entra na próxima folha.
+- **Instalação:** `tools/figuras.py instalar <pasta>` grava WebP de 192 px em `apps/web/public/figuras/` e gera
+  `learn/figuras.ts`. Só as figuras instaladas passam a aparecer. Emoji novo num jogo: rode `levantar` e
+  depois `pedidos`, que só monta o que falta.

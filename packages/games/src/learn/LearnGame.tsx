@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 
 import { speak } from '../shared/Panel';
 import type { MiniGame, MiniGameProps } from '../types';
+import { preloadFiguras } from './Emo';
 import { type AnswerResult, LearnRun } from './engine';
 import { seeded } from './gen';
 import { Assemble, Choice, Match, Sort, TypeIn } from './molds/basic';
@@ -145,6 +146,7 @@ function LearnGameView({
       finish(r);
       return;
     }
+    preloadFiguras(it);
     setItem(it);
     setHint(0);
     setAttempt(0);

@@ -72,7 +72,8 @@ em tamanho de celular em pé e deitado.
   espaçada, intercalação, dicas e pontuação; `LearnGame.tsx` vira `MiniGame` (`learnMiniGame`); `store.ts` guarda nível e
   revisão por jogador (`setLearnPlayer`, chamado em `Play.tsx`). Todo grupo tem teste com `checkGame` (valida cada item
   gerado em todos os níveis) e `variety`. Ver todos os moldes em `/jogar/laboratorio`. Itens escritos em planilha:
-  `content/<nome>.csv` → `node tools/planilha-itens.mjs` → `learn/banks/<nome>.ts` → `bankGame()`. A memória do jogo
+  `content/<nome>.csv` → `node tools/planilha-itens.mjs` → `learn/banks/<nome>.ts` → `bankGame()`. Figuras dos itens: `Emo` troca o emoji pela ilustração de
+  `/figuras/<id>.webp` quando ela existe (`learn/figuras.ts`, gerado por `tools/figuras.py`). A memória do jogo
   (nível e revisão) sincroniza com a API quando há criança com token (`mergeLearnMemory`/`onLearnSave`, em `Play.tsx`).
 - Casuais novos (Fase 13, inclusive Dama e Xadrez): registro em `novos/<grupo>.ts` e ficha em
   `shared/src/catalog-arcade/<grupo>.ts`. Jogo a dois no mesmo aparelho manda `mode: 'dois-jogadores'` (fica fora do

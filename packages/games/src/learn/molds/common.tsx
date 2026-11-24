@@ -2,6 +2,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 
 import { isMuted } from '../../shared/audio/player';
+import { Emo } from '../Emo';
 import { textScale } from '../store';
 import { T } from '../theme';
 import type { Item, Option } from '../types';
@@ -66,11 +67,7 @@ export function OptionFace({ o, size }: { o: Option; size: number }) {
     );
   }
   if (o.emoji) {
-    parts.push(
-      <span key="e" style={{ fontSize: o.text ? size * 0.42 : size * 0.62, lineHeight: 1 }}>
-        {o.emoji}
-      </span>,
-    );
+    parts.push(<Emo key="e" e={o.emoji} size={o.text ? size * 0.42 : size * 0.62} />);
   }
   if (o.text) {
     const len = [...o.text].length;

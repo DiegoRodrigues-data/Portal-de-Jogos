@@ -140,7 +140,7 @@ peças. Esta fase vem antes deles.
       ouvindo (`needsVoice`) ficam fora da vitrine por isso
 - [ ] Narração em todo enunciado (botão 🔊) e pronúncia nativa gravada para inglês e espanhol
 - [x] Ilustração de cada jogo novo e das figurinhas do álbum — as 165 de jogos e 24 figurinhas geradas pelo Copilot e conferidas em 23/11/2026 (`docs/ILUSTRACOES.md`)
-- [ ] Biblioteca de figuras no estilo do Guará (objetos, bichos, alimentos, lugares) para os itens dos jogos de conteúdo, que hoje usam emoji
+- [ ] Biblioteca de figuras no estilo do Guará (objetos, bichos, alimentos, lugares) para os itens dos jogos de conteúdo, que hoje usam emoji — estrutura pronta (`Emo`, `content/figuras.csv` com 490 figuras, `tools/figuras.py`); falta gerar as imagens (3 chamadas ao Copilot, ver `docs/ILUSTRACOES.md`)
 - [x] Acessibilidade: letra bastão maiúscula para alfabetização, opção de fonte maior, não depender só de cor,
       alvos de toque ≥ 64 px para 4–5 anos, modo sem tempo — feito: letra de escola, alvos grandes, modo sem tempo, cor sempre com forma ou nome e a opção "Letra grande" (na vitrine e na conta; aumenta a interface e os enunciados)
 

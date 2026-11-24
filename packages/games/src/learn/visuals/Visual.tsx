@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 import { REGION_COLOR, STATES } from '../data/brasil';
+import { Emo, isFigura } from '../Emo';
 import { seeded } from '../gen';
 import { T } from '../theme';
 import type { ShapeName, Visual } from '../types';
@@ -133,6 +134,13 @@ export function Big({
   color?: string;
   font?: 'display' | 'school';
 }) {
+  if (isFigura(text)) {
+    return (
+      <div style={{ ...center, height: h, width: '100%' }}>
+        <Emo e={text.trim()} size={h * 0.8} />
+      </div>
+    );
+  }
   const len = [...text].length;
   const long = len > 16;
   const size = long ? Math.min(h * 0.32, 40) : Math.min(h * 0.8, (h * 2.6) / Math.max(1, len * 0.55));
@@ -223,7 +231,7 @@ function Emojis({ v, h }: { v: Extract<Visual, { kind: 'emojis' }>; h: number })
               fontSize: cell * 0.8,
             }}
           >
-            {v.emoji}
+            <Emo e={v.emoji} size={cell * 0.8} />
           </span>
         ))}
       </div>
@@ -261,7 +269,7 @@ function Emojis({ v, h }: { v: Extract<Visual, { kind: 'emojis' }>; h: number })
                 fontSize: size * 0.9,
               }}
             >
-              {v.emoji}
+              <Emo e={v.emoji} size={size * 0.9} />
             </span>
           );
         })}
@@ -284,7 +292,7 @@ function Emojis({ v, h }: { v: Extract<Visual, { kind: 'emojis' }>; h: number })
     >
       {Array.from({ length: n }, (_, i) => (
         <span key={i} style={{ width: size * 1.1, height: size, ...center, fontSize: size * 0.9 }}>
-          {v.emoji}
+          <Emo e={v.emoji} size={size * 0.9} />
         </span>
       ))}
     </div>
@@ -329,19 +337,21 @@ function TenFrame({ v, h }: { v: Extract<Visual, { kind: 'tenframe' }>; h: numbe
                   fontSize: cell * 0.62,
                 }}
               >
-                {k < v.filled
-                  ? (v.emoji ?? (
-                      <span
-                        style={{
-                          width: cell * 0.62,
-                          height: cell * 0.62,
-                          borderRadius: '50%',
-                          background: '#e03131',
-                          display: 'block',
-                        }}
-                      />
-                    ))
-                  : null}
+                {k < v.filled ? (
+                  v.emoji ? (
+                    <Emo e={v.emoji} size={cell * 0.62} />
+                  ) : (
+                    <span
+                      style={{
+                        width: cell * 0.62,
+                        height: cell * 0.62,
+                        borderRadius: '50%',
+                        background: '#e03131',
+                        display: 'block',
+                      }}
+                    />
+                  )
+                ) : null}
               </div>
             );
           })}
@@ -726,9 +736,7 @@ function Bars({ v, h }: { v: Extract<Visual, { kind: 'bars' }>; h: number }) {
               }}
             >
               {Array.from({ length: b.value }, (_, k) => (
-                <span key={k} style={{ fontSize: Math.min(colW * 0.7, plot / max) * 0.9, lineHeight: 1 }}>
-                  {v.pictogram}
-                </span>
+                <Emo key={k} e={v.pictogram!} size={Math.min(colW * 0.7, plot / max) * 0.9} />
               ))}
             </div>
           ) : (
@@ -749,7 +757,7 @@ function Bars({ v, h }: { v: Extract<Visual, { kind: 'bars' }>; h: number }) {
               whiteSpace: 'nowrap',
             }}
           >
-            {b.label}
+            {isFigura(b.label) ? <Emo e={b.label.trim()} size={Math.min(26, colW * 0.4)} /> : b.label}
           </div>
         </div>
       ))}
@@ -1002,7 +1010,7 @@ function PatternCell({ token, size }: { token: string; size: number }) {
     const k = m[3] === 'sm' ? 0.5 : m[3] === 'md' ? 0.7 : 0.9;
     return <ShapeSvg shape={m[1] as ShapeName} color={m[2]} size={size * k} />;
   }
-  return <span style={{ fontSize: size * 0.75, lineHeight: 1 }}>{token}</span>;
+  return <Emo e={token} size={size * 0.75} />;
 }
 
 function Pattern({ v, h }: { v: Extract<Visual, { kind: 'pattern' }>; h: number }) {
@@ -1073,7 +1081,7 @@ function Scene({ v, h }: { v: Extract<Visual, { kind: 'scene' }>; h: number }) {
             lineHeight: 1,
           }}
         >
-          {it.e}
+          <Emo e={it.e} size={h * 0.16 * (it.s ?? 1)} />
         </span>
       ))}
     </div>

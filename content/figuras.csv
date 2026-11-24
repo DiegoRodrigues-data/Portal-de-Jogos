@@ -1,0 +1,491 @@
+emoji;id;descricao;usos
+⏰;alarm-clock;alarm clock;12
+⏱;stopwatch;stopwatch;4
+⏳;hourglass-with-flowing-sand;hourglass with flowing sand;6
+☀;sun-with-rays;bright yellow sun;36
+☁;cloud;cloud;18
+☂;umbrella;umbrella;6
+☎;telephone;old telephone;5
+☕;hot-beverage;cup of hot coffee;9
+⚓;anchor;anchor;2
+⚖;scales;balance scale with two pans;3
+⚡;high-voltage;lightning bolt;4
+⚽;soccer-ball;soccer ball;48
+⚾;baseball;baseball;1
+⛄;snowman-without-snow;snowman;1
+⛈;thunder-cloud-and-rain;storm cloud with lightning and rain;6
+⛑;helmet-with-white-cross;rescue helmet with a red cross;3
+⛰;mountain;mountain;12
+⛲;fountain;fountain;2
+⛵;sailboat;sailboat;7
+⛺;tent;tent;3
+✂;scissors;scissors;13
+✈;airplane;airplane;9
+✉;envelope;envelope;9
+✏;pencil;pencil;30
+❄;snowflake;snowflake;11
+⭐;medium-star;yellow star;39
+🌂;closed-umbrella;closed umbrella;4
+🌅;sunrise;sunrise over the sea;9
+🌇;sunset-over-buildings;sunset over city buildings;1
+🌈;rainbow;rainbow;12
+🌉;bridge-at-night;bridge at night;2
+🌊;water-wave;water wave;12
+🌋;volcano;volcano;3
+🌌;milky-way;night sky with the Milky Way;1
+🌙;crescent-moon;crescent moon;30
+🌟;glowing-star;glowing star;1
+🌡;thermometer;thermometer;3
+🌤;white-sun-with-small-cloud;sun with a small cloud;2
+🌦;white-sun-behind-cloud-with-rain;sun behind a rain cloud;1
+🌧;cloud-with-rain;rain cloud;28
+🌫;fog;fog cloud;1
+🌭;hot-dog;hot dog;2
+🌰;chestnut;chestnut;10
+🌱;seedling;seedling;26
+🌲;evergreen-tree;evergreen tree;5
+🌳;deciduous-tree;deciduous tree;47
+🌴;palm-tree;palm tree;9
+🌵;cactus;cactus;8
+🌶;hot-pepper;hot pepper;1
+🌷;tulip;tulip;2
+🌸;cherry-blossom;cherry blossom;27
+🌹;rose;rose;7
+🌻;sunflower;sunflower;10
+🌼;blossom;small yellow flower;9
+🌽;ear-of-maize;ear of corn;13
+🌾;ear-of-rice;bunch of wheat ears;10
+🌿;herb;herb leaves;12
+🍀;four-leaf-clover;four leaf clover;3
+🍁;maple-leaf;maple leaf;1
+🍂;fallen-leaf;fallen leaf;6
+🍃;leaf-fluttering-in-wind;leaf fluttering in wind;12
+🍄;mushroom;mushroom;4
+🍅;tomato;tomato;14
+🍆;aubergine;aubergine;1
+🍇;grapes;grapes;25
+🍈;melon;melon;5
+🍉;watermelon;watermelon;18
+🍊;tangerine;orange fruit (tangerine);28
+🍋;lemon;lemon;16
+🍌;banana;banana;35
+🍍;pineapple;pineapple;12
+🍎;red-apple;red apple;56
+🍏;green-apple;green apple;6
+🍐;pear;pear;18
+🍑;peach;peach;6
+🍒;cherries;cherries;10
+🍓;strawberry;strawberry;31
+🍕;slice-of-pizza;slice of pizza;6
+🍖;meat-on-bone;meat on bone;1
+🍙;rice-ball;rice ball;1
+🍚;cooked-rice;bowl of cooked white rice;14
+🍝;spaghetti;spaghetti;5
+🍞;bread;bread;19
+🍟;french-fries;french fries;2
+🍦;soft-ice-cream;soft ice cream;24
+🍩;doughnut;doughnut;4
+🍪;cookie;cookie;17
+🍫;chocolate-bar;chocolate bar;17
+🍬;candy;candy;11
+🍭;lollipop;lollipop;6
+🍯;honey-pot;honey pot;12
+🍰;shortcake;shortcake;8
+🍲;pot-of-food;pot of food;7
+🍳;cooking;fried egg in a frying pan;7
+🍴;fork-and-knife;fork and knife;2
+🍵;teacup-without-handle;cup of tea;2
+🍹;tropical-drink;tropical drink;1
+🍼;baby-bottle;baby bottle;2
+🍽;fork-and-knife-with-plate;empty plate with fork and knife;23
+🍾;bottle-with-popping-cork;bottle with popping cork;1
+🍿;popcorn;popcorn;10
+🎀;ribbon;ribbon;4
+🎁;wrapped-present;wrapped present;11
+🎂;birthday-cake;birthday cake;28
+🎄;christmas-tree;christmas tree;2
+🎆;fireworks;fireworks;2
+🎈;balloon;balloon;26
+🎉;party-popper;party popper;16
+🎋;tanabata-tree;bamboo branch;3
+🎒;school-satchel;school backpack;15
+🎣;fishing-pole-and-fish;fishing pole and fish;1
+🎤;microphone;microphone;3
+🎧;headphone;headphone;1
+🎨;artist-palette;artist palette;10
+🎩;top-hat;top hat;5
+🎬;clapper-board;clapper board;3
+🎭;performing-arts;theatre masks;3
+🎮;video-game;video game;2
+🎲;game-die;game die;13
+🎵;musical-note;musical note;7
+🎶;multiple-musical-notes;multiple musical notes;2
+🎸;guitar;guitar;8
+🎹;musical-keyboard;musical keyboard;4
+🎺;trumpet;trumpet;1
+🎻;violin;violin;3
+🎽;running-shirt-with-sash;sports shirt with a stripe;1
+🏀;basketball-and-hoop;basketball;6
+🏅;sports-medal;sports medal;3
+🏆;trophy;trophy;4
+🏍;racing-motorcycle;motorcycle;4
+🏐;volleyball;volleyball;2
+🏓;table-tennis-paddle-and-ball;table tennis paddle and ball;1
+🏔;snow-capped-mountain;snow capped mountain;1
+🏖;beach-with-umbrella;beach with umbrella;14
+🏗;building-construction;building under construction with a crane;2
+🏘;house-buildings;group of houses;1
+🏙;cityscape;city skyline;7
+🏛;classical-building;classical public building with columns;5
+🏝;desert-island;small island with a palm tree;2
+🏞;national-park;national park landscape with river;10
+🏠;house-building;house;32
+🏢;office-building;office building;2
+🏥;hospital;hospital;6
+🏦;bank;bank;1
+🏨;hotel;hotel;1
+🏪;convenience-store;small corner shop;2
+🏫;school;school building;25
+🏰;european-castle;castle;9
+🏷;label;price tag;3
+🏺;amphora;amphora;1
+🐁;mouse;mouse;1
+🐂;ox;ox;4
+🐃;water-buffalo;water buffalo;1
+🐄;cow;cow;21
+🐅;tiger;tiger;2
+🐆;leopard;leopard;5
+🐇;rabbit;rabbit;2
+🐈;cat;cat;8
+🐉;dragon;friendly dragon;2
+🐊;crocodile;crocodile;10
+🐌;snail;snail;11
+🐍;snake;snake;10
+🐎;horse;horse;2
+🐐;goat;goat;4
+🐑;sheep;sheep;12
+🐒;monkey;monkey;16
+🐓;rooster;rooster;9
+🐔;chicken;chicken;23
+🐕;dog;dog;10
+🐖;pig;pig;2
+🐘;elephant;elephant;17
+🐙;octopus;octopus;8
+🐚;spiral-shell;spiral shell;9
+🐛;bug;green caterpillar;12
+🐜;ant;ant;11
+🐝;honeybee;honeybee;29
+🐞;lady-beetle;ladybug;21
+🐟;fish;fish;51
+🐠;tropical-fish;tropical fish;6
+🐡;blowfish;blowfish;3
+🐢;turtle;turtle;24
+🐣;hatching-chick;hatching chick;13
+🐤;baby-chick;baby chick;4
+🐥;front-facing-baby-chick;front-facing baby chick;8
+🐦;bird;bird;35
+🐧;penguin;penguin;7
+🐨;koala;koala;2
+🐪;dromedary-camel;dromedary camel;4
+🐫;bactrian-camel;bactrian camel;1
+🐬;dolphin;dolphin;9
+🐭;mouse-head;cute mouse head (face only);20
+🐮;cow-head;cute cow head (face only);6
+🐯;tiger-head;cute tiger head (face only);8
+🐰;rabbit-head;cute rabbit head (face only);29
+🐱;cat-head;cute cat head (face only);43
+🐳;spouting-whale;spouting whale;6
+🐴;horse-head;cute horse head (face only);15
+🐵;monkey-head;cute monkey head (face only);6
+🐶;dog-head;cute dog head (face only);50
+🐷;pig-head;cute pig head (face only);15
+🐸;frog-head;cute frog head (face only);34
+🐹;hamster-head;cute hamster head (face only);4
+🐺;maned-wolf;maned wolf (lobo-guará): Brazilian wild canid with very long thin black legs, reddish-orange fur, big ears, white throat, black mane — a realistic animal, NOT the mascot character;22
+🐻;bear-head;cute bear head (face only);15
+🐻‍❄;bear-head-snowflake;cute polar bear head (face only);1
+🐼;panda-head;cute panda head (face only);6
+🐾;paw-prints;animal paw prints;8
+🐿;chipmunk;chipmunk;2
+👁;eye;eye;3
+👂;ear;ear;10
+👃;nose;nose;11
+👄;mouth;mouth with lips;7
+👅;tongue;tongue;7
+👑;crown;crown;1
+👒;hat;straw sun hat;4
+👓;eyeglasses;eyeglasses;2
+👔;necktie;necktie;1
+👕;t-shirt;t-shirt;14
+👖;jeans;jeans;6
+👗;dress;dress;4
+👚;clothes;blouse;2
+👛;purse;purse;1
+👜;handbag;handbag;2
+👞;shoe;leather shoe;5
+👟;athletic-shoe;athletic shoe;6
+👢;boots;boots;2
+👣;footprints;footprints;1
+💉;syringe;vaccine syringe;2
+💊;pill;medicine pill;3
+💌;love-letter;love letter;1
+💍;ring;ring;4
+💎;gem-stone;gem stone;4
+💡;electric-light-bulb;electric light bulb;19
+💧;droplet;water drop;42
+💪;flexed-biceps;flexed arm;12
+💰;money-bag;money bag;1
+💳;credit-card;credit card;1
+💵;banknote-with-dollar;paper money banknote (no dollar sign, no text);3
+💺;seat;seat;2
+💻;personal-computer;laptop computer;5
+📁;file-folder;file folder;1
+📄;page-facing-up;sheet of paper;11
+📅;calendar;calendar;11
+📋;clipboard;clipboard;1
+📍;round-pushpin;map pin;1
+📎;paperclip;paperclip;15
+📏;straight-ruler;straight ruler;3
+📐;triangular-ruler;triangular ruler;1
+📓;notebook;notebook;9
+📕;closed-book;closed book;6
+📖;open-book;open book;19
+📗;green-book;green book;1
+📘;blue-book;blue book;5
+📙;orange-book;orange book;1
+📚;books;books;12
+📛;name-badge;name tag;3
+📜;scroll;scroll;2
+📝;memo;note paper with a pencil;4
+📞;telephone-receiver;telephone receiver;3
+📢;public-address-loudspeaker;loudspeaker;6
+📣;cheering-megaphone;megaphone;1
+📦;package;package;8
+📬;open-mailbox-with-raised-flag;open mailbox with raised flag;4
+📮;postbox;red mailbox;5
+📰;newspaper;newspaper;3
+📱;mobile-phone;mobile phone;5
+📷;camera;camera;2
+📺;television;television;9
+📻;radio;radio;2
+📿;prayer-beads;bead necklace;1
+🔋;battery;battery;9
+🔌;electric-plug;electric plug;2
+🔍;left-pointing-magnifying-glass;magnifying glass;1
+🔎;right-pointing-magnifying-glass;magnifying glass tilted to the right;6
+🔑;key;key;15
+🔒;lock;lock;2
+🔔;bell;bell;8
+🔥;fire;campfire flame;15
+🔦;electric-torch;flashlight;4
+🔧;wrench;wrench;2
+🔨;hammer;hammer;2
+🔩;nut-and-bolt;nut and bolt;7
+🔪;hocho;kitchen knife;1
+🔬;microscope;microscope;1
+🔭;telescope;telescope;1
+🔮;crystal-ball;crystal ball;2
+🕊;dove-of-peace;white dove;3
+🕌;mosque;mosque;1
+🕯;candle;candle;9
+🕳;hole;hole in the ground;6
+🕶;dark-sunglasses;dark sunglasses;3
+🕷;spider;spider;9
+🕸;spider-web;spider web;2
+🖊;ballpoint-pen;ballpoint pen;2
+🖌;paintbrush;paintbrush;3
+🖍;crayon;crayon;13
+🖼;frame-with-picture;framed picture;5
+🗑;wastebasket;wastebasket;9
+🗓;spiral-calendar-pad;spiral calendar;4
+🗝;old-key;old key;1
+🗺;world-map;world map;5
+🗻;mount-fuji;Mount Fuji;1
+🗼;tokyo-tower;Tokyo tower;2
+🗽;statue-of-liberty;Statue of Liberty;1
+🚀;rocket;rocket;6
+🚁;helicopter;helicopter;6
+🚂;steam-locomotive;steam locomotive;9
+🚃;railway-car;railway car;2
+🚌;bus;bus;17
+🚏;bus-stop;bus stop;5
+🚑;ambulance;ambulance;3
+🚒;fire-engine;fire engine;7
+🚓;police-car;police car;1
+🚕;taxi;taxi;3
+🚗;automobile;automobile;36
+🚙;recreational-vehicle;family car (SUV);1
+🚚;delivery-truck;delivery truck;5
+🚜;tractor;tractor;5
+🚢;ship;ship;4
+🚦;vertical-traffic-light;vertical traffic light;2
+🚧;construction;construction sign;2
+🚩;triangular-flag-on-post;triangular flag on post;1
+🚪;door;door;18
+🚲;bicycle;bicycle;22
+🚽;toilet;toilet;2
+🚿;shower;shower;7
+🛁;bathtub;bathtub;9
+🛋;couch-and-lamp;couch and lamp;7
+🛍;shopping-bags;shopping bags;6
+🛏;bed;bed;14
+🛑;octagonal;red octagonal stop sign (no text);6
+🛒;shopping-trolley;shopping trolley;4
+🛝;playground-slide;playground slide;11
+🛞;wheel;wheel;6
+🛟;ring-buoy;ring buoy;2
+🛡;shield;shield;2
+🛢;oil-drum;oil drum;1
+🛣;motorway;highway road;10
+🛩;small-airplane;small airplane;1
+🛫;airplane-departure;airplane departure;1
+🛰;satellite;satellite;1
+🛴;scooter;scooter;5
+🛵;motor-scooter;motor scooter;3
+🛶;canoe;canoe;3
+🛹;skateboard;skateboard;3
+🛼;roller-skate;roller skate;1
+🥀;wilted-flower;wilted flower;1
+🥁;drum-with-drumsticks;drum with drumsticks;14
+🥃;tumbler-glass;glass;1
+🥄;spoon;spoon;9
+🥅;goal-net;soccer goal with net;1
+🥐;croissant;croissant;1
+🥑;avocado;avocado;4
+🥒;cucumber;cucumber;4
+🥔;potato;potato;10
+🥕;carrot;carrot;20
+🥖;baguette-bread;french bread loaf (pão francês);3
+🥗;green-salad;green salad;3
+🥚;egg;egg;34
+🥛;glass-of-milk;glass of milk;24
+🥝;kiwifruit;kiwifruit;5
+🥞;pancakes;pancakes;1
+🥢;chopsticks;chopsticks;1
+🥣;bowl-with-spoon;bowl with spoon;15
+🥤;cup-with-straw;cup with straw;14
+🥥;coconut;coconut;8
+🥦;broccoli;broccoli;3
+🥩;cut-of-meat;cut of meat;2
+🥪;sandwich;sandwich;10
+🥫;canned-food;canned food;6
+🥬;leafy-green;leafy green;7
+🥭;mango;mango;6
+🥽;goggles;goggles;1
+🥾;hiking-boot;hiking boot;1
+🦀;crab;crab;8
+🦁;lion-head;cute lion head (face only);17
+🦃;turkey;turkey;1
+🦅;eagle;eagle;4
+🦆;duck;duck;22
+🦇;bat;bat;3
+🦈;shark;shark;7
+🦉;owl;owl;16
+🦊;fox-head;red fox (raposa);8
+🦋;butterfly;butterfly;29
+🦌;deer;deer;4
+🦍;gorilla;gorilla;1
+🦎;lizard;lizard;5
+🦏;rhinoceros;rhinoceros;1
+🦐;shrimp;shrimp;1
+🦑;squid;squid;2
+🦒;giraffe-head;cute giraffe head (face only);19
+🦓;zebra-head;cute zebra head (face only);7
+🦔;hedgehog;hedgehog;2
+🦕;sauropod;long-necked dinosaur;3
+🦖;t-rex;T-rex dinosaur;1
+🦗;cricket;cricket;6
+🦘;kangaroo;kangaroo;3
+🦚;peacock;peacock;2
+🦛;hippopotamus;hippopotamus;4
+🦜;parrot;parrot;10
+🦞;lobster;lobster;3
+🦟;mosquito;mosquito;1
+🦢;swan;swan;1
+🦥;sloth;sloth;2
+🦩;flamingo;flamingo;2
+🦭;seal;seal;3
+🦴;bone;bone;6
+🦵;leg;leg;3
+🦶;foot;foot;8
+🦷;tooth;tooth;17
+🦺;safety-vest;safety vest;1
+🧀;cheese-wedge;cheese wedge;19
+🧁;cupcake;cupcake;2
+🧂;salt-shaker;salt shaker;4
+🧃;beverage-box;juice box with straw;14
+🧅;onion;onion;5
+🧈;butter;butter;6
+🧊;ice-cube;ice cube;18
+🧠;brain;brain (cute);3
+🧢;billed-cap;billed cap;12
+🧣;scarf;scarf;6
+🧤;gloves;gloves;8
+🧥;coat;coat;7
+🧦;socks;socks;13
+🧩;jigsaw-puzzle-piece;jigsaw puzzle piece;6
+🧪;test-tube;test tube;1
+🧭;compass;compass;1
+🧯;fire-extinguisher;fire extinguisher;1
+🧱;brick;brick;11
+🧲;magnet;magnet;3
+🧳;luggage;luggage;4
+🧴;lotion-bottle;lotion bottle;10
+🧶;ball-of-yarn;ball of yarn;1
+🧷;safety-pin;safety pin;2
+🧸;teddy-bear;teddy bear;24
+🧹;broom;broom;4
+🧺;basket;basket;6
+🧻;roll-of-paper;roll of paper;4
+🧼;bar-of-soap;bar of soap;16
+🧽;sponge;sponge;2
+🩱;one-piece-swimsuit;one-piece swimsuit;1
+🩳;shorts;shorts;3
+🩴;thong-sandal;thong sandal;5
+🩸;drop-of-blood;drop of blood;4
+🩹;adhesive-bandage;adhesive bandage;2
+🩺;stethoscope;stethoscope;2
+🪀;yo-yo;yo-yo;10
+🪁;kite;kite;22
+🪂;parachute;parachute;1
+🪃;boomerang;boomerang;1
+🪆;nesting-dolls;nesting dolls;8
+🪇;maracas;maracas;1
+🪈;flute;flute;3
+🪐;ringed-planet;ringed planet;5
+🪑;chair;chair;7
+🪓;axe;axe;1
+🪘;long-drum;long drum;1
+🪙;coin;coin;7
+🪜;ladder;ladder;3
+🪞;mirror;mirror;8
+🪟;window;window;12
+🪡;sewing-needle;sewing needle;1
+🪢;knot;knot;1
+🪣;bucket;bucket;9
+🪥;toothbrush;toothbrush;18
+🪨;rock;rock;9
+🪪;identification-card;identification card;1
+🪫;low-battery;low battery;1
+🪮;hair-pick;comb;2
+🪰;fly;fly;4
+🪱;worm;worm;4
+🪲;beetle;beetle;3
+🪳;cockroach;cockroach;2
+🪴;potted-plant;potted plant;3
+🪵;wood;wood;11
+🪶;feather;feather;7
+🪷;lotus;lotus;2
+🪸;coral;coral;1
+🪺;nest-with-eggs;nest with eggs;7
+🪼;jellyfish;jellyfish;1
+🪽;wing;wing;1
+🫀;anatomical-heart;anatomical heart (cute, not gory);3
+🫁;lungs;lungs (cute, not gory);4
+🫐;blueberries;blueberries;2
+🫖;teapot;teapot;1
+🫗;pouring-liquid;pouring water from a glass;6
+🫘;beans;brown beans (feijão) in a small bowl;14
+🫙;jar;jar;4
+🫛;pea-pod;pea pod;4
+🫧;bubbles;bubbles;5
