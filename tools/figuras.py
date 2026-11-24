@@ -28,6 +28,11 @@ CSV = RAIZ / 'content/figuras.csv'
 PUBLICO = RAIZ / 'apps/web/public/figuras'
 MAPA = LEARN / 'figuras.ts'
 GRADE = 3
+
+
+def grade_de(n: int) -> int:
+    """Lado da grade de uma folha com n figuras (a última folha pode ter menos: 4 viram 2×2)."""
+    return 2 if n <= 4 else GRADE
 LADO = 192
 
 EMOJI = re.compile(
@@ -261,10 +266,11 @@ def pedidos(trabalho: Path, por_lote: int = 20):
         for k, folha in enumerate(folhas[li : li + por_lote], 1):
             nomef = f'folha{li + k:03d}'
             lista = '; '.join(f'{i + 1}) {r["descricao"]}' for i, r in enumerate(folha))
+            g = grade_de(len(folha))
             ped.append(
                 {
                     'prompt': (
-                        f'{ESTILO} A sticker sheet: a {GRADE} by {GRADE} grid of {len(folha)} separate items, in this exact '
+                        f'{ESTILO} A sticker sheet: a {g} by {g} grid of {len(folha)} separate items, in this exact '
                         f'order, left to right then top to bottom: {lista}. Each item alone and centered in its own '
                         'equal square cell, all items about the same size, with wide empty transparent gaps between '
                         'cells; nothing touches or crosses the cell borders; no grid lines, no labels, no numbers, no '
@@ -283,7 +289,9 @@ def pedidos(trabalho: Path, por_lote: int = 20):
 
 
 def fatiar(lote: Path):
+    import numpy as np
     from PIL import Image, ImageDraw, ImageFont
+    from scipy import ndimage
 
     mapa = json.loads((lote / 'folhas.json').read_text(encoding='utf-8'))
     saida = lote / 'figuras'
@@ -296,19 +304,39 @@ def fatiar(lote: Path):
             continue
         img = Image.open(f).convert('RGBA')
         w, h = img.size
+        # cada pedaço desenhado (componente conectado) vai para a célula onde está o seu centro: a
+        # figura que passa um pouco do risco da grade sai inteira
+        alfa = np.asarray(img.getchannel('A')) > 24
+        rot, n = ndimage.label(alfa, structure=np.ones((3, 3)))
+        caixas = ndimage.find_objects(rot)
+        centros = ndimage.center_of_mass(alfa, rot, range(1, n + 1))
+        g = grade_de(len(ids))
+        por_celula: dict[int, list[int]] = {}
+        for k, (cy, cx) in enumerate(centros):
+            sl = caixas[k]
+            area = (sl[0].stop - sl[0].start) * (sl[1].stop - sl[1].start)
+            if area < 40:  # poeira
+                continue
+            cel = min(g - 1, int(cy * g / h)) * g + min(g - 1, int(cx * g / w))
+            por_celula.setdefault(cel, []).append(k + 1)
+        # folha incompleta: se as células ocupadas são tantas quantas as figuras, vale a ordem de leitura
+        ocupadas = sorted(por_celula)
+        celula_de = {i: ocupadas[i] for i in range(len(ids))} if len(ocupadas) == len(ids) else {i: i for i in range(len(ids))}
         for i, id_ in enumerate(ids):
-            c, r = i % GRADE, i // GRADE
-            cel = img.crop((c * w // GRADE, r * h // GRADE, (c + 1) * w // GRADE, (r + 1) * h // GRADE))
-            a = cel.getchannel('A').point(lambda v: 255 if v > 24 else 0)
-            bb = a.getbbox()
-            if not bb:
+            comps = por_celula.get(celula_de[i])
+            if not comps:
                 avisos.append(f'{folha} #{i + 1} {id_}: célula vazia')
                 continue
-            cw, ch = cel.size
-            borda = bb[0] <= 1 or bb[1] <= 1 or bb[2] >= cw - 1 or bb[3] >= ch - 1
-            if borda:
-                avisos.append(f'{folha} #{i + 1} {id_}: encosta na borda da célula (pode estar cortada)')
-            cel.crop(bb).save(saida / f'{id_}.png')
+            mascara = np.isin(rot, comps)
+            ys, xs = np.nonzero(mascara)
+            x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+            # o que é de outra célula fica transparente no recorte
+            arr = np.asarray(img).copy()
+            arr[~mascara, 3] = 0
+            peca = Image.fromarray(arr[y0:y1, x0:x1], 'RGBA')
+            if x0 == 0 or y0 == 0 or x1 >= w or y1 >= h:
+                avisos.append(f'{folha} #{i + 1} {id_}: encosta na borda da folha (pode estar cortada)')
+            peca.save(saida / f'{id_}.png')
             feitas.append(id_)
     # folha de contato com o id embaixo de cada figura, para conferir
     font = ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial.ttf', 16)

@@ -284,7 +284,8 @@ function Emojis({ v, h }: { v: Extract<Visual, { kind: 'emojis' }>; h: number })
       style={{
         ...center,
         flexWrap: 'wrap',
-        maxWidth: perRow * size * 1.15,
+        // largura exata da fileira: num cartão estreito o Fit encolhe tudo em vez de quebrar a linha
+        width: perRow * size * 1.1 + 1,
         height: h,
         margin: '0 auto',
         alignContent: 'center',

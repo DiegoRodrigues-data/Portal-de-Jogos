@@ -142,7 +142,7 @@ emoji;id;descricao;usos
 🏠;house-building;house;32
 🏢;office-building;office building;2
 🏥;hospital;hospital;6
-🏦;bank;bank;1
+🏦;bank;bank building with columns (no money symbols, no text);1
 🏨;hotel;hotel;1
 🏪;convenience-store;small corner shop;2
 🏫;school;school building;25
@@ -340,7 +340,7 @@ emoji;id;descricao;usos
 🛩;small-airplane;small airplane;1
 🛫;airplane-departure;airplane departure;1
 🛰;satellite;satellite;1
-🛴;scooter;scooter;5
+🛴;scooter;children's kick scooter (patinete) with handlebar, small wheels and NO motor;5
 🛵;motor-scooter;motor scooter;3
 🛶;canoe;canoe;3
 🛹;skateboard;skateboard;3

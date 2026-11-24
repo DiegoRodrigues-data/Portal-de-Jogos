@@ -89,6 +89,10 @@ Fora deste plano, para depois:
 
 ## Biblioteca de figuras (itens dos jogos de conteúdo)
 
+**Andamento:** concluída em 24/11/2026. As 490 figuras foram geradas pelo Copilot em 55 folhas (4 chamadas, uma delas
+para refazer). 488 saíram aprovadas de primeira; o banco (veio com cifrão de dólar) e o patinete (saiu lambreta)
+foram refeitos.
+
 Os itens dos jogos de conteúdo usam emoji: uma maçã para contar, um cachorro para o som inicial e assim por diante.
 A biblioteca troca cada emoji de **coisa concreta** pela ilustração no estilo do Guará. São bichos, comidas,
 plantas, objetos, lugares, veículos e partes do corpo. Continuam emoji os rostos e as emoções, as pessoas e as
