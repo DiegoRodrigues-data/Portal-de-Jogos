@@ -31,6 +31,12 @@ export const RULES = {
   lineShare: 0.92,
   /** Velocidade do alvo pelas setas (px/s). */
   targetSpeed: 650,
+  /**
+   * O vento também leva a mão (o alvo anda com o vento, em px/s por px/s²): quem deixa o dedo
+   * parado vê a pipa ser carregada e precisa corrigir. Sem isso, ficar parado rendia mais pontos
+   * que o "bom" da ficha.
+   */
+  slack: 0.25,
 
   // vento (px/s²; × `tuning.pace` para os menores)
   windBase: 240,
@@ -440,6 +446,9 @@ function moveTarget(g: Game, input: Input, dt: number) {
   const dy = (input.down ? 1 : 0) - (input.up ? 1 : 0);
   if (dx !== 0 || dy !== 0) {
     setTarget(g, g.target.x + dx * RULES.targetSpeed * dt, g.target.y + dy * RULES.targetSpeed * dt);
+  }
+  if (g.falling === 0) {
+    setTarget(g, g.target.x + g.wind.x * RULES.slack * dt, g.target.y + g.wind.y * RULES.slack * dt);
   }
 }
 

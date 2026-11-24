@@ -151,7 +151,7 @@ function CategoryTile({
       data-cat={keyOf(cat.id)}
       onClick={onSelect}
       className={clsx(
-        'group relative flex h-[168px] w-[138px] shrink-0 snap-center flex-col overflow-hidden rounded-[26px] border-[3px] text-left transition duration-300 ease-[cubic-bezier(0.2,1.4,0.4,1)] focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-white sm:h-[180px] sm:w-[152px]',
+        'group relative flex h-[10.5rem] w-[8.625rem] shrink-0 snap-center flex-col overflow-hidden rounded-[26px] border-[3px] text-left transition duration-300 ease-[cubic-bezier(0.2,1.4,0.4,1)] focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-white sm:h-[11.25rem] sm:w-[9.5rem]',
         'shadow-[0_8px_0_0_rgb(0_0_0/0.35)] active:translate-y-1 active:shadow-none',
         selected
           ? 'z-[1] -translate-y-1.5 scale-[1.06] border-gold shadow-[0_10px_0_0_rgb(0_0_0/0.35),0_0_24px_0_rgb(255_204_0/0.45)]'

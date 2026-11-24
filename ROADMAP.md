@@ -512,7 +512,7 @@ cenário do Cerrado com o Guará e ilustração no estilo aprovado.
 - [x] **Ponte do Guará** — desenha uma linha para o Guará atravessar o buraco; tinta limitada, física simples (planejamento, espacial)
 - [x] **Canal da Chuva** — arrasta peças de cano para levar a água até a horta (lógica, espacial)
 - [x] **Balão Flutuante** — segura para subir, solta para descer, desviando dos galhos (controle motor fino)
-- [x] **Pipa no Vento** — arrasta a linha para manter a pipa no ar com o vento mudando (coordenação, antecipação) — calibrar: no nível 1, sem mexer, ainda faz ~150 pontos (vento fraco demais); rever depois de jogar no aparelho
+- [x] **Pipa no Vento** — arrasta a linha para manter a pipa no ar com o vento mudando (coordenação, antecipação) — o vento também leva a mão (`slack`): quem fica parado cai em menos de 90 s e faz menos que o "bom" da ficha
 - [x] **Torre de Cupinzeiro** — empilha blocos que balançam, o mais alto possível (coordenação, paciência)
 
 **Física e quebra-cabeça (7–10 anos)**
@@ -526,7 +526,7 @@ cenário do Cerrado com o Guará e ilustração no estilo aprovado.
 
 - [x] **Corrida da Seriema** — corrida infinita pelo cerrado: pula buracos, abaixa sob galhos (agilidade)
 - [x] **Batucada** — toca os tambores quando as notas chegam à linha, com músicas brasileiras de domínio público (ritmo)
-- [x] **Sinal Verde** — só toca quando cor e forma combinam; a regra muda no meio (autocontrole, atenção)
+- [x] **Sinal Verde** — só toca quando cor e forma combinam; a regra muda no meio (autocontrole, atenção) — cada cor tem também uma textura (bolinhas, listras), para quem é daltônico
 
 **A dois, no mesmo aparelho (família e sala)**
 

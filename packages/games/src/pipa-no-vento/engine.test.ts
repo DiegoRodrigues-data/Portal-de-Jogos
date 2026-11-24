@@ -195,6 +195,7 @@ describe('Pipa no Vento', () => {
 
   it('as setas levam o alvo, sem sair da tela', () => {
     const g = newGame();
+    calm(g);
     const x = g.target.x;
     step(g, { ...IDLE, left: true }, 0.5);
     assert.ok(Math.abs(g.target.x - (x - RULES.targetSpeed * RULES.maxDt)) < 1e-6);
@@ -366,7 +367,19 @@ describe('Pipa no Vento', () => {
     assert.deepEqual([a.score, a.falls, a.flowers], [b.score, b.falls, b.flowers]);
   });
 
-  it('o piloto que antecipa fica minutos no ar sem cair; quem não mexe o dedo cai logo', () => {
+  it('o vento leva a mão: o alvo parado anda com o vento (e não durante a queda)', () => {
+    const g = newGame();
+    calm(g, { x: 200, y: 0 });
+    const x = g.target.x;
+    step(g, IDLE, 0.05);
+    assert.ok(Math.abs(g.target.x - (x + 200 * RULES.slack * 0.05)) < 1e-6);
+    g.falling = 0.5;
+    const t = { ...g.target };
+    step(g, IDLE, 0.05);
+    assert.deepEqual(g.target, t);
+  });
+
+  it('o piloto que antecipa fica minutos no ar sem cair; quem não mexe o dedo cai logo e faz menos que o "bom"', () => {
     for (const seed of [1, 2, 3]) {
       const good = play(newGame(RAW[1], undefined, seed), 300, seed, smart);
       assert.equal(good.falls, 0, `semente ${seed}: o bom piloto caiu`);
@@ -376,10 +389,11 @@ describe('Pipa no Vento', () => {
       }
       const still = play(newGame(RAW[1], undefined, seed), 300, seed, null);
       assert.ok(
-        still.firstFall > 0 && still.firstFall < 200,
+        still.firstFall > 0 && still.firstFall < 90,
         `semente ${seed}: parado caiu em ${still.firstFall}`,
       );
       assert.ok(still.score < good.score / 2);
+      assert.ok(still.score < 200, `semente ${seed}: parado fez ${still.score} (o "bom" aos 4 anos é 200)`);
     }
   });
 

@@ -66,11 +66,56 @@ export function drawShape(
   // brilho, para parecer uma peça e não um buraco
   ctx.save();
   ctx.clip();
+  drawPattern(ctx, color, x, y, r);
   ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
   ctx.beginPath();
   ctx.ellipse(x - r * 0.3, y - r * 0.45, r * 0.45, r * 0.22, -0.4, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
+}
+
+/**
+ * Cada cor tem também uma textura (verde: bolinhas; vermelho: listras inclinadas; azul: listras
+ * deitadas; amarelo: lisa), para a criança daltônica não depender só da cor. A placa da regra usa
+ * o mesmo desenho, então a textura também vira pista.
+ */
+export const PATTERN: Record<Color, 'bolinhas' | 'inclinadas' | 'deitadas' | 'lisa'> = {
+  verde: 'bolinhas',
+  vermelho: 'inclinadas',
+  azul: 'deitadas',
+  amarelo: 'lisa',
+};
+
+function drawPattern(ctx: CanvasRenderingContext2D, color: Color, x: number, y: number, r: number) {
+  const kind = PATTERN[color];
+  if (kind === 'lisa') {
+    return;
+  }
+  ctx.fillStyle = ctx.strokeStyle = 'rgba(0, 0, 0, 0.28)';
+  ctx.lineWidth = Math.max(1.5, r * 0.09);
+  const gap = Math.max(5, r * 0.32);
+  if (kind === 'bolinhas') {
+    const dot = Math.max(1.5, r * 0.08);
+    for (let i = -4; i <= 4; i++) {
+      for (let j = -4; j <= 4; j++) {
+        ctx.beginPath();
+        ctx.arc(x + i * gap + (j % 2 ? gap / 2 : 0), y + j * gap * 0.87, dot, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    return;
+  }
+  ctx.beginPath();
+  for (let i = -6; i <= 6; i++) {
+    if (kind === 'deitadas') {
+      ctx.moveTo(x - r, y + i * gap);
+      ctx.lineTo(x + r, y + i * gap);
+    } else {
+      ctx.moveTo(x - r + i * gap, y + r);
+      ctx.lineTo(x + r + i * gap, y - r);
+    }
+  }
+  ctx.stroke();
 }
 
 // Capim, pedrinhas e vaga-lumes no pé da tela.
