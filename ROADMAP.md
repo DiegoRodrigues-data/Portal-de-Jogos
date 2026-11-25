@@ -64,7 +64,7 @@ pedagógica dos conteúdos e códigos BNCC; envio do e-mail semanal (SMTP); test
 - [x] Dockerfiles, `docker-compose.prod.yml`, Nginx com cache correto, backup diário
 - [x] Repositório Git privado no GitHub
 - [ ] Testar em celular (retrato e paisagem) e tablet de verdade: toque longo, arrastar, botões, tela cheia, som
-- [ ] Criar o serviço Compose no Dokploy, domínio, variáveis (`JWT_SECRET`, `ADMIN_PASSWORD`, `POSTGRES_PASSWORD`, `PUBLIC_WEB_URL`)
+- [ ] Criar o serviço Compose no Dokploy, domínio, variáveis (`JWT_SECRET`, `ADMIN_PASSWORD`, `POSTGRES_PASSWORD`, `PUBLIC_WEB_URL`; para o resumo por e-mail, `SMTP_URL` e `MAIL_FROM`)
 - [ ] Conferências pós-deploy: hash do bundle, `/api/health`, cabeçalhos de cache (`curl -I`)
 - [ ] Ambiente de apresentação com `SEED_DEMO=true` (separado da produção)
 
@@ -459,7 +459,7 @@ pai entender **em um minuto** como a criança está e **o que fazer**.
 
 - [x] **Resumo da semana**: quantos dias brincou, 2 ou 3 conquistas, 1 coisa para praticar com uma sugestão para
       fazer em casa
-- [ ] Mensagem semanal por e-mail (com consentimento), com o mesmo resumo e um botão "ver mais" — consentimento e conteúdo prontos; falta configurar o servidor de e-mail (SMTP) para enviar
+- [x] Mensagem semanal por e-mail (com consentimento), com o mesmo resumo e um botão "ver mais" — sai toda segunda às 8h pelo SMTP de `SMTP_URL`, com link e `List-Unsubscribe` para cancelar e teste de envio na Administração (`modules/email`)
 - [x] Linha do tempo de conquistas ("aprendeu a ler palavras com LH")
 - [x] Mapa por disciplina com os 4 degraus de domínio, do que já sabe ao que vem a seguir
 - [x] "Jogar junto": jogos sugeridos para adulto e criança fazerem lado a lado

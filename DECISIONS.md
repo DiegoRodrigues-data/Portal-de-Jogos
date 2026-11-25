@@ -86,7 +86,25 @@ Toda tela abre com uma frase gerada (`childSentence`, `orgLearning.sentence`): "
 está aprendendo a somar até 20". Depois o detalhe por área (degraus com ícone + rótulo, nunca só cor) e, por último,
 "ver todos os dados". Cada informação termina numa ação (atividade de 5 minutos sem tela, jogos do conteúdo, grupo de
 reforço, tarefa). Não há ranking entre crianças. O resumo semanal por e-mail tem o consentimento gravado
-(`users.weekly_email`), mas o envio depende de configurar um servidor de e-mail (pendente).
+(`users.weekly_email`).
+
+## Resumo semanal por e-mail (25/11/2026)
+
+- **Quem recebe:** só o adulto que ligou o resumo em Minha conta, com a semana das crianças que acompanha (vinculadas
+  pelo código do responsável e as da família de que participa). Equipe de escola não recebe as turmas: o painel da
+  turma já cumpre esse papel e o e-mail ficaria grande demais.
+- **Quando:** segunda-feira a partir das 8h de Brasília; a API confere a cada 15 min. `weekly_emails` (adulto ×
+  semana) é reservado antes do envio, então reiniciar a API ou ter duas instâncias não repete; se o SMTP falhar, a
+  reserva é desfeita e a próxima rodada tenta de novo. Fora da segunda o envio só sai pelo botão da Administração.
+- **Conteúdo:** o mesmo `childWeek` do cartão de Meus filhos (frase, conquistas, uma coisa para praticar com a dica
+  para casa, jogos para jogar juntos) e o botão "ver mais" para o painel da criança. Sem número de desempenho nem
+  comparação com outras crianças.
+- **Cancelar:** link "parar de receber" (página `/descadastrar`, que pede um clique, porque leitores de link de
+  antivírus abrem as URLs) e `List-Unsubscribe` com um clique (RFC 8058), exigido pelo Gmail e pelo Yahoo de quem
+  manda muito e-mail. O token tem emissor próprio (`guaragames-email`) e não serve para entrar na conta; o
+  `verifyToken` também passou a aceitar só `typ: 'adult'` ou `'kid'`.
+- **Envio:** `nodemailer` com `SMTP_URL`, sem fila nem provedor específico (o volume é pequeno: um e-mail por adulto
+  por semana). Sem `SMTP_URL`, nada sai e o painel continua igual.
 
 ## Jogos casuais da Fase 13: um arquivo por grupo (23/11/2026)
 

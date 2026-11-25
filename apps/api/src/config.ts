@@ -20,6 +20,10 @@ const schema = z.object({
   SIGNUP_OPEN: bool.default(true),
   /** Banco vazio: cria uma escola e uma família de demonstração com partidas simuladas. */
   SEED_DEMO: bool.default(true),
+  /** Servidor de e-mail do resumo semanal: smtp(s)://usuario:senha@host:porta. Vazio = não envia. */
+  SMTP_URL: z.string().optional(),
+  /** Remetente dos e-mails (precisa ser aceito pelo servidor SMTP). */
+  MAIL_FROM: z.string().default('GuaráGames <nao-responda@guaragames.local>'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   MAX_SIGNUPS_PER_IP_PER_DAY: z.coerce.number().int().default(10),
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().default(600),

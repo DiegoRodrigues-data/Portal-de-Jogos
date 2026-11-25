@@ -100,6 +100,9 @@ em tamanho de celular em pé e deitado.
   criança, mapa da turma (grupos de reforço, erros típicos), tarefas (`assignments`), anotações (`notes`, só equipe),
   "isso combina?" (`mastery_feedback`), limite diário, visão da escola (adesão, bimestres, cobertura BNCC), CSV e rede
   de escolas (`orgs.parent_id`, kind `network`).
+- Resumo semanal por e-mail (`modules/email`): segunda 8h de Brasília, a quem ligou `users.weekly_email`, com as
+  crianças vinculadas e as da família; `weekly_emails` evita repetir; `SMTP_URL`/`MAIL_FROM` (sem eles não envia);
+  cancelar por `/descadastrar` e `List-Unsubscribe` (token com emissor próprio, não serve de login).
 - Banco: `src/db/schema.ts`, migrações em `drizzle/` (rodam no boot com advisory lock). PGlite em dev (trava por PID,
   ver Xadrez). Não rode o prettier sobre `drizzle/meta`. Seed de demonstração em `db/bootstrap.ts`.
 - Testes (`apps/api/test`): `setupApp()` com PGlite em memória e `ManualClock`.

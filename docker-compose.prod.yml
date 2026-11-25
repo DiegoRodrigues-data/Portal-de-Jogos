@@ -31,6 +31,9 @@ services:
       SIGNUP_OPEN: ${SIGNUP_OPEN:-true}
       # demonstração com senha conhecida: deixe desligada em produção (ligue só num ambiente de apresentação)
       SEED_DEMO: ${SEED_DEMO:-false}
+      # resumo semanal por e-mail (opcional): smtps://usuario:senha@smtp.exemplo.com:465
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-GuaráGames <nao-responda@guaragames.local>}
       LOG_LEVEL: info
     depends_on:
       postgres:

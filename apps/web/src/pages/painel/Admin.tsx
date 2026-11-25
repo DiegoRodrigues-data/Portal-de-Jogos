@@ -6,7 +6,7 @@ import { StatTile } from '../../components/charts';
 import { ErrorBox, PageHeader, Section, Spinner } from '../../components/ui';
 import { get, post, put } from '../../lib/api';
 import { fmtDate, fmtMinutes, gameName } from '../../lib/format';
-import { House, School, ShieldCheck } from 'lucide-react';
+import { House, Mail, School, ShieldCheck } from 'lucide-react';
 import { GameBadge } from '../../components/icons';
 
 type Norm = { segment?: string | null; gameId: string; band: string; count: number; p: number[] };
@@ -74,6 +74,7 @@ export function Admin() {
           </table>
         </Section>
       </div>
+      <EmailSettings />
       <Calibration norms={norms.data ?? []} />
       <Section
         title="Distribuição real por faixa etária"
@@ -218,6 +219,84 @@ function Calibration({ norms }: { norms: Norm[] }) {
             ))}
           </tbody>
         </table>
+      )}
+    </Section>
+  );
+}
+
+/** Resumo semanal por e-mail: se o SMTP está configurado, teste de envio e envio manual da semana. */
+function EmailSettings() {
+  const q = useQuery({
+    queryKey: ['admin-email'],
+    queryFn: () => get<{ mailer: string | null; from: string; consenting: number }>('/admin/email'),
+  });
+  const [to, setTo] = useState('');
+  const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const run = async (f: () => Promise<string>) => {
+    setMsg(null);
+    setError(null);
+    try {
+      setMsg(await f());
+    } catch (e) {
+      setError(e);
+    }
+  };
+  if (!q.data) return null;
+  const on = !!q.data.mailer;
+  return (
+    <Section
+      title={
+        <span className="flex items-center gap-2">
+          <Mail size={18} className="text-gold" /> Resumo semanal por e-mail
+        </span>
+      }
+    >
+      <p className="text-sm font-semibold text-ink-2">
+        {on
+          ? `Servidor de e-mail configurado; remetente ${q.data.from}. Sai toda segunda-feira, a partir das 8h.`
+          : 'Servidor de e-mail não configurado: defina SMTP_URL (e MAIL_FROM) nas variáveis da API para o resumo sair.'}{' '}
+        {q.data.consenting} {q.data.consenting === 1 ? 'adulto pediu' : 'adultos pediram'} o resumo.
+      </p>
+      {on && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <input
+            className="input max-w-xs"
+            type="email"
+            placeholder="e-mail para o teste"
+            value={to}
+            onChange={(e) => setTo(e.target.value)}
+          />
+          <button
+            className="btn-ghost"
+            disabled={!to.includes('@')}
+            onClick={() =>
+              void run(async () => {
+                await post('/admin/email/test', { to });
+                return `Teste enviado para ${to}.`;
+              })
+            }
+          >
+            Mandar teste
+          </button>
+          <button
+            className="btn-ghost"
+            onClick={() =>
+              void run(async () => {
+                const r = await post<{ sent: number; failed: number }>('/admin/email/weekly');
+                return `Resumo da semana: ${r.sent} enviados${r.failed ? `, ${r.failed} falharam` : ''} (quem já recebeu nesta semana não recebe de novo).`;
+              })
+            }
+          >
+            Mandar o resumo agora
+          </button>
+        </div>
+      )}
+      {msg && <p className="mt-2 text-sm font-bold text-go">{msg}</p>}
+      {error != null && (
+        <div className="mt-2">
+          <ErrorBox error={error} />
+        </div>
       )}
     </Section>
   );

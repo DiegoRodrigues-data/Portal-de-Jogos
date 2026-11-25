@@ -1,7 +1,8 @@
 // Privacidade (dados de crianças: LGPD, art. 14) e Sobre.
 import { GAMES, SKILL_INFO, SKILLS } from '@portal/shared';
-import type { ReactNode } from 'react';
-import { Link } from 'react-router';
+import { useState, type ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { errorMessage, post } from '../lib/api';
 import { Brand } from '../components/Guara';
 
 function Page({ title, children }: { title: string; children: ReactNode }) {
@@ -67,6 +68,10 @@ export function Privacy() {
       <h2>Direitos</h2>
       <ul>
         <li>
+          O resumo semanal por e-mail só vai para o adulto que pediu, e cada e-mail traz o link para parar de
+          receber.
+        </li>
+        <li>
           O relatório de cada criança tem o botão “Baixar dados” (partidas, respostas, domínio, conquistas e
           anotações).
         </li>
@@ -112,6 +117,48 @@ export function About() {
         média ponderada das partidas dos jogos que a treinam, com as recentes pesando mais. É um indicador
         para conversar e planejar, não um diagnóstico.
       </p>
+    </Page>
+  );
+}
+
+/** Link "parar de receber" do resumo semanal: confirma com um botão (leitores de link só abrem a página). */
+export function Unsubscribe() {
+  const [params] = useSearchParams();
+  const token = params.get('t') ?? '';
+  const [state, setState] = useState<'ask' | 'busy' | 'done' | { error: string }>('ask');
+  const stop = async () => {
+    setState('busy');
+    try {
+      await post('/email/unsubscribe', { t: token });
+      setState('done');
+    } catch (e) {
+      setState({ error: errorMessage(e) });
+    }
+  };
+  return (
+    <Page title="Resumo semanal por e-mail">
+      {state === 'done' ? (
+        <p>
+          Pronto: você não vai mais receber o resumo da semana. O resumo continua no painel, em Meus filhos, e
+          dá para ligar de novo em{' '}
+          <Link to="/painel/conta" className="text-gold underline">
+            Minha conta
+          </Link>
+          .
+        </p>
+      ) : (
+        <>
+          <p>
+            Quer parar de receber, toda segunda-feira, o resumo da semana das crianças que você acompanha?
+          </p>
+          {typeof state === 'object' && <p className="font-bold text-hot">{state.error}</p>}
+          <div>
+            <button className="btn-primary" disabled={!token || state === 'busy'} onClick={() => void stop()}>
+              Parar de receber
+            </button>
+          </div>
+        </>
+      )}
     </Page>
   );
 }

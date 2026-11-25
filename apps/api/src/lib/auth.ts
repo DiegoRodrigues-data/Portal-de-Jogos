@@ -53,6 +53,7 @@ export async function verifyToken(
   const { payload } = await jwtVerify(token, enc(secret), { issuer: ISSUER, currentDate: new Date(now) });
   if (!payload.sub) throw new Error('sub ausente');
   if (payload.typ === 'kid') return { kid: { id: payload.sub, ver: Number(payload.ver ?? 0) } };
+  if (payload.typ !== 'adult') throw new Error('token de outro tipo');
   return { user: { id: payload.sub, roles: (payload.roles as Role[]) ?? ['adult'] } };
 }
 

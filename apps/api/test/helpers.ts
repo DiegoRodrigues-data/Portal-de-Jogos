@@ -3,8 +3,9 @@ import { loadConfig } from '../src/config';
 import { ensureAdmin } from '../src/db/bootstrap';
 import { createDb } from '../src/db/client';
 import { ManualClock } from '../src/lib/clock';
+import { MemoryMailer } from '../src/lib/mailer';
 
-/** API com PGlite em memória e relógio manual. */
+/** API com PGlite em memória, relógio manual (segunda, 23/11/2026, 12h de Brasília) e e-mail em memória. */
 export async function setupApp() {
   const config = loadConfig({
     NODE_ENV: 'test',
@@ -15,7 +16,8 @@ export async function setupApp() {
   await dbHandle.migrate();
   await ensureAdmin(dbHandle.db, config);
   const clock = new ManualClock(Date.UTC(2026, 10, 23, 15));
-  const { app, ctx } = await buildApp({ config, dbHandle, clock, logger: false });
+  const mailer = new MemoryMailer();
+  const { app, ctx } = await buildApp({ config, dbHandle, clock, logger: false, mailer });
   const call = async <T = any>(
     method: string,
     url: string,
@@ -40,6 +42,7 @@ export async function setupApp() {
     app,
     ctx,
     clock,
+    mailer,
     call,
     signup,
     close: async () => {

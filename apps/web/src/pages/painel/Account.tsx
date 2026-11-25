@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ErrorBox, PageHeader, Section } from '../../components/ui';
-import { post, put } from '../../lib/api';
+import { get, post, put } from '../../lib/api';
 import { useSession } from '../../lib/session';
 import { UserRound } from 'lucide-react';
 import { TextSizeToggle } from '../../components/TextSize';
@@ -13,6 +13,7 @@ export function Account() {
   const [pw, setPw] = useState({ currentPassword: '', newPassword: '' });
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const [preview, setPreview] = useState<{ subject: string; html: string } | null>(null);
   const run = async (f: () => Promise<void>) => {
     setError(null);
     setMsg(null);
@@ -85,10 +86,32 @@ export function Account() {
             Meus filhos.
           </span>
         </label>
-        <p className="mt-2 text-xs font-semibold text-muted">
-          O envio começa quando o servidor de e-mail da plataforma estiver configurado; até lá, o resumo fica
-          no painel.
-        </p>
+        <div className="mt-3">
+          <button
+            className="btn-ghost"
+            onClick={() =>
+              void run(async () =>
+                setPreview(
+                  preview ? null : await get<{ subject: string; html: string }>('/me/weekly-email/preview'),
+                ),
+              )
+            }
+          >
+            {preview ? 'Fechar o exemplo' : 'Ver como fica o e-mail desta semana'}
+          </button>
+        </div>
+        {preview && (
+          <div className="mt-3 overflow-hidden rounded-2xl border border-line">
+            <div className="bg-night-3 px-3 py-2 text-sm font-bold">{preview.subject}</div>
+            {/* sem scripts nem links ativos: é só para ver */}
+            <iframe
+              title="Exemplo do e-mail"
+              sandbox=""
+              srcDoc={preview.html}
+              className="h-[520px] w-full bg-white"
+            />
+          </div>
+        )}
       </Section>
       <Section title="Trocar senha">
         <form

@@ -30,7 +30,7 @@ export const users = pgTable('users', {
   /** active | blocked */
   status: text('status').notNull().default('active'),
   signupIp: text('signup_ip'),
-  /** Aceitou receber o resumo semanal por e-mail (consentimento; envio depende do SMTP). */
+  /** Aceitou receber o resumo semanal por e-mail (consentimento; o envio usa o SMTP de `SMTP_URL`). */
   weeklyEmail: boolean('weekly_email').notNull().default(false),
   createdAt: ts('created_at').notNull().defaultNow(),
   lastLoginAt: ts('last_login_at'),
@@ -328,3 +328,17 @@ export const auditLog = pgTable('audit_log', {
   detail: jsonb('detail'),
   createdAt: ts('created_at').notNull().defaultNow(),
 });
+
+/** Resumo semanal por e-mail já enviado (um por adulto e semana: reiniciar a API não manda de novo). */
+export const weeklyEmails = pgTable(
+  'weekly_emails',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** Segunda-feira da semana, "AAAA-MM-DD" (horário de Brasília). */
+    week: text('week').notNull(),
+    sentAt: ts('sent_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.week] })],
+);

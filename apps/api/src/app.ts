@@ -10,10 +10,13 @@ import type { Ctx } from './context';
 import type { DbHandle } from './db/client';
 import { verifyToken } from './lib/auth';
 import type { Clock } from './lib/clock';
+import { smtpMailer, type Mailer } from './lib/mailer';
 import { MemoryStore } from './lib/store';
 import { adminRoutes } from './modules/admin/routes';
 import { authRoutes } from './modules/auth/routes';
 import { dashRoutes } from './modules/dash/routes';
+import { emailRoutes } from './modules/email/routes';
+import { sendWeeklyDigests } from './modules/email/service';
 import { kidRoutes } from './modules/kids/routes';
 import { learningRoutes } from './modules/learning/routes';
 import { pruneAttempts } from './modules/learning/service';
@@ -25,6 +28,10 @@ export interface BuildOptions {
   dbHandle: DbHandle;
   clock: Clock;
   logger?: boolean | object;
+  /** Padrão: SMTP de `SMTP_URL` (ou nenhum). Os testes passam um `MemoryMailer`. */
+  mailer?: Mailer | null;
+  /** Liga as tarefas periódicas (resumo semanal). Desligado nos testes, que chamam as funções direto. */
+  jobs?: boolean;
 }
 
 export async function buildApp(opts: BuildOptions): Promise<{ app: FastifyInstance; ctx: Ctx }> {
@@ -54,6 +61,7 @@ export async function buildApp(opts: BuildOptions): Promise<{ app: FastifyInstan
     store,
     clock: opts.clock,
     log: app.log,
+    mailer: opts.mailer !== undefined ? opts.mailer : smtpMailer(config),
   };
 
   await app.register(helmet, {
@@ -126,6 +134,7 @@ export async function buildApp(opts: BuildOptions): Promise<{ app: FastifyInstan
         dbKind: opts.dbHandle.kind,
         uptime: Math.round(process.uptime()),
         version: process.env.APP_VERSION ?? 'dev',
+        mail: ctx.mailer?.kind ?? 'off',
       });
   });
 
@@ -136,6 +145,7 @@ export async function buildApp(opts: BuildOptions): Promise<{ app: FastifyInstan
   dashRoutes(app, ctx);
   learningRoutes(app, ctx);
   adminRoutes(app, ctx);
+  emailRoutes(app, ctx);
 
   const sweep = setInterval(() => store.sweep(), 60_000);
   sweep.unref();
@@ -147,9 +157,21 @@ export async function buildApp(opts: BuildOptions): Promise<{ app: FastifyInstan
   const daily = setInterval(prune, 24 * 3600_000);
   daily.unref();
   app.addHook('onReady', async () => void prune());
+  // resumo semanal: confere a cada 15 min se já é segunda-feira 8h (Brasília) e manda a quem falta
+  const weekly = () =>
+    sendWeeklyDigests(ctx)
+      .then((r) => {
+        if (r.sent || r.failed) app.log.info(r, 'resumo semanal por e-mail');
+      })
+      .catch((e: unknown) => app.log.warn({ err: e }, 'resumo semanal falhou'));
+  const jobs = opts.jobs ?? config.NODE_ENV !== 'test';
+  const weeklyTimer = jobs && ctx.mailer ? setInterval(weekly, 15 * 60_000) : null;
+  weeklyTimer?.unref();
+  if (weeklyTimer) app.addHook('onReady', async () => void weekly());
   app.addHook('onClose', async () => {
     clearInterval(sweep);
     clearInterval(daily);
+    if (weeklyTimer) clearInterval(weeklyTimer);
   });
   return { app, ctx };
 }

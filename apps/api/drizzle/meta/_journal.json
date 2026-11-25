@@ -22,6 +22,13 @@
       "when": 1795471285562,
       "tag": "0002_memoria_aprendizagem",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795604307757,
+      "tag": "0003_resumo_semanal",
+      "breakpoints": true
     }
   ]
 }

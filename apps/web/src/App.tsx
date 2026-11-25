@@ -2,7 +2,7 @@ import { lazy, Suspense, type ComponentType } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { AdultLayout } from './components/AdultLayout';
 import { KidTrailOverlay } from './components/KidTrailOverlay';
-import { About, Privacy } from './pages/Info';
+import { About, Privacy, Unsubscribe } from './pages/Info';
 import { AdventureMap } from './pages/kid/AdventureMap';
 import { AgePicker } from './pages/kid/AgePicker';
 import { Album } from './pages/kid/Album';
@@ -60,6 +60,7 @@ export function App() {
         <Route path="/cadastro" element={<Signup />} />
         <Route path="/privacidade" element={<Privacy />} />
         <Route path="/sobre" element={<About />} />
+        <Route path="/descadastrar" element={<Unsubscribe />} />
         <Route path="/painel" element={<AdultLayout />}>
           <Route index element={<Overview />} />
           <Route path="turma/:id" element={<GroupPage />} />

@@ -107,6 +107,9 @@ só como tempo jogado, não entra na nota) e de tabuleiro: **Dama** (regras bras
 1. No Dokploy, crie um serviço **Compose** apontando para este repositório e o arquivo `docker-compose.prod.yml`.
 2. Variáveis: `POSTGRES_PASSWORD`, `JWT_SECRET` (longo e aleatório), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `PUBLIC_WEB_URL`
    (ex.: `https://jogos.seudominio.com`). Opcional: `SIGNUP_OPEN=false` para só a administração criar escolas.
+   Resumo semanal por e-mail (opcional): `SMTP_URL` (ex.: `smtps://usuario:senha@smtp.provedor.com:465`) e
+   `MAIL_FROM` (remetente aceito pelo provedor, com SPF/DKIM do domínio). Sem `SMTP_URL`, o resumo fica só no
+   painel. Depois do deploy, em Administração → "Resumo semanal por e-mail", mande um teste.
 3. Em **Domains**, aponte o domínio para o serviço **web**, porta **80**, com HTTPS. Se aparecer `404 page not found`
    com o certificado `TRAEFIK DEFAULT CERT` e os containers saudáveis, o domínio foi criado depois do container:
    confira serviço/porta e faça um novo Deploy.
@@ -114,7 +117,7 @@ só como tempo jogado, não entra na nota) e de tabuleiro: **Dama** (regras bras
 5. Confira depois de cada deploy:
 
 ```bash
-curl -s https://SEU_DOMINIO/api/health                               # {"status":"ok","dbKind":"postgres",...}
+curl -s https://SEU_DOMINIO/api/health                               # {"status":"ok","dbKind":"postgres","mail":"smtp",...}
 curl -sI https://SEU_DOMINIO/ | grep -i cache-control                 # no-cache
 curl -sI https://SEU_DOMINIO/painel/x | grep -i cache-control         # no-cache (fallback da SPA)
 curl -s https://SEU_DOMINIO/ | grep -o '/assets/index-[^"]*\.js'      # mesmo hash do build local
