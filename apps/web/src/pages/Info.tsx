@@ -72,8 +72,8 @@ export function Privacy() {
           receber.
         </li>
         <li>
-          O relatório de cada criança tem o botão “Baixar dados” (partidas, respostas, domínio, conquistas e
-          anotações).
+          O relatório de cada criança tem o botão “Baixar dados” (partidas, respostas, domínio e conquistas;
+          para a equipe da escola, também as anotações).
         </li>
         <li>
           A gestão pode excluir a criança, o que apaga também todas as partidas, respostas e anotações dela,

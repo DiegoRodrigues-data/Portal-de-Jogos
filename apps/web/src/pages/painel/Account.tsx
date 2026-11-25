@@ -50,6 +50,7 @@ export function Account() {
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
             placeholder="CÓDIGO"
+            aria-label="Código do responsável"
             maxLength={12}
           />
           <button className="btn-primary" disabled={code.length < 4}>
@@ -119,7 +120,7 @@ export function Account() {
           onSubmit={(e) => {
             e.preventDefault();
             void run(async () => {
-              await put('/me/password', pw);
+              await put('/auth/password', pw);
               setPw({ currentPassword: '', newPassword: '' });
               setMsg('Senha trocada. As outras sessões foram encerradas.');
             });
@@ -130,6 +131,7 @@ export function Account() {
             type="password"
             autoComplete="current-password"
             placeholder="Senha atual"
+            aria-label="Senha atual"
             value={pw.currentPassword}
             onChange={(e) => setPw({ ...pw, currentPassword: e.target.value })}
           />
@@ -138,6 +140,7 @@ export function Account() {
             type="password"
             autoComplete="new-password"
             placeholder="Nova senha (8+)"
+            aria-label="Nova senha, com 8 ou mais caracteres"
             minLength={8}
             value={pw.newPassword}
             onChange={(e) => setPw({ ...pw, newPassword: e.target.value })}

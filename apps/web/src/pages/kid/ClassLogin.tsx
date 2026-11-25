@@ -62,7 +62,7 @@ export function ClassLogin() {
     <div className="flex min-h-dvh flex-col items-center gap-5 p-5 pt-16 text-center">
       <button
         onClick={() => (chosen ? (setChosen(null), setPin([])) : roster ? setRoster(null) : navigate('/'))}
-        className="btn-ghost absolute top-4 left-4 !py-1.5 text-xs"
+        className="btn-ghost absolute top-4 left-4 min-h-11 text-sm"
       >
         ← Voltar
       </button>

@@ -164,6 +164,7 @@ export function FamilyWeeks({ orgId }: { orgId?: string }) {
     queryFn: () => get<ChildDto[]>(orgId ? `/orgs/${orgId}/children` : '/me/children'),
   });
   if (kids.isLoading) return <Spinner />;
+  if (kids.error) return <ErrorBox error={kids.error} />;
   return (
     <>
       {(kids.data ?? []).map((c) => (
@@ -191,7 +192,7 @@ function ChildWeek({ child }: { child: ChildDto }) {
         </Link>
       }
     >
-      {q.data ? <WeekCard week={q.data} /> : <Spinner />}
+      {q.error ? <ErrorBox error={q.error} /> : q.data ? <WeekCard week={q.data} /> : <Spinner />}
     </Section>
   );
 }
@@ -219,34 +220,34 @@ export function NetworkView({ orgId }: { orgId: string }) {
   if (q.error) return <ErrorBox error={q.error} />;
   return (
     <Section title="Escolas da rede">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="text-left text-xs text-muted">
-            <th className="pb-1">Escola</th>
-            <th>Crianças</th>
-            <th>Brincaram na semana</th>
-            <th>Partidas na semana</th>
-            <th>"Já sabe"</th>
-            <th>Objetivos trabalhados</th>
-            <th>Turmas paradas</th>
-          </tr>
-        </thead>
-        <tbody>
-          {q.data!.schools.map((s) => (
-            <tr key={s.orgId} className="border-t border-line">
-              <td className="py-1.5 font-bold">
-                <Link to={`/painel?org=${s.orgId}`}>{s.name}</Link>
-              </td>
-              <td className="tabular-nums">{s.children}</td>
-              <td className="tabular-nums">{s.activeWeek}</td>
-              <td className="tabular-nums">{s.sessionsWeek}</td>
-              <td className="tabular-nums">{s.mastered}</td>
-              <td className="tabular-nums">{s.objectivesWorked}</td>
-              <td className="tabular-nums">{s.idleGroups || '—'}</td>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-xs text-muted">
+              <th className="pb-1">Escola</th>
+              <th>Crianças</th>
+              <th>Brincaram na semana</th>
+              <th>Partidas na semana</th>
+              <th>"Já sabe"</th>
+              <th>Objetivos trabalhados</th>
+              <th>Turmas paradas</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {q.data!.schools.map((s) => (
+              <tr key={s.orgId} className="border-t border-line">
+                <td className="py-1.5 font-bold">{s.name}</td>
+                <td className="tabular-nums">{s.children}</td>
+                <td className="tabular-nums">{s.activeWeek}</td>
+                <td className="tabular-nums">{s.sessionsWeek}</td>
+                <td className="tabular-nums">{s.mastered}</td>
+                <td className="tabular-nums">{s.objectivesWorked}</td>
+                <td className="tabular-nums">{s.idleGroups || '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {q.data!.schools.length === 0 && (
         <p className="font-semibold text-muted">
           Nenhuma escola ligada a esta rede ainda (a administração da plataforma liga).

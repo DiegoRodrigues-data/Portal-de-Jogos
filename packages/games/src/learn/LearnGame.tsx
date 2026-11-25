@@ -247,8 +247,20 @@ function LearnGameView({
         return !p;
       });
     };
+    // trocar de app ou bloquear o tablet pausa: o tempo fora não conta como tempo jogado
+    const hide = () => {
+      if (document.visibilityState !== 'hidden' || screen !== 'play') return;
+      setPaused((p) => {
+        if (!p) onPhase?.('paused');
+        return true;
+      });
+    };
     window.addEventListener('keydown', on);
-    return () => window.removeEventListener('keydown', on);
+    document.addEventListener('visibilitychange', hide);
+    return () => {
+      window.removeEventListener('keydown', on);
+      document.removeEventListener('visibilitychange', hide);
+    };
   }, [screen, onPhase]);
 
   useEffect(() => {

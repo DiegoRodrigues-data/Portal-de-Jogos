@@ -9,7 +9,12 @@ import { FileText } from 'lucide-react';
 export function Report() {
   const [params] = useSearchParams();
   const org = params.get('org');
-  if (!org) return null;
+  if (!org)
+    return (
+      <p className="font-semibold text-muted">
+        Abra o relatório pelo botão “Relatório do bimestre” na visão da escola.
+      </p>
+    );
   const today = new Date().toLocaleDateString('pt-BR');
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-5">

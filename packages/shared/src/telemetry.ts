@@ -59,7 +59,13 @@ export function priorPerformance(game: GameMeta, value: number, ageYears: number
 export function percentilePerformance(value: number, deciles: Deciles, lowerIsBetter: boolean): number {
   const p = deciles.p;
   let rank: number;
-  if (value <= p[0]!) {
+  // valor igual a vários percentis (pontuações inteiras, distribuição achatada): ponto médio da faixa
+  // empatada, e não o pior lugar dela (com todos iguais, quem tirou o mesmo fica no meio)
+  const below = p.filter((x) => x < value).length;
+  const ties = p.filter((x) => x === value).length;
+  if (ties > 0) {
+    rank = Math.min(0.95, Math.max(0.05, 0.05 * (2 * below + ties + 1)));
+  } else if (value <= p[0]!) {
     rank = 0.05;
   } else if (value >= p[p.length - 1]!) {
     rank = 0.95;

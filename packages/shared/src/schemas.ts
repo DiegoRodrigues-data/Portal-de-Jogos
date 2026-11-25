@@ -208,7 +208,10 @@ export const sessionInputSchema = z.object({
     levelUp: count,
     record: count,
   }),
-  metrics: z.record(z.string().max(40), z.number().finite()).default({}),
+  metrics: z
+    .record(z.string().max(40), z.number().finite())
+    .refine((m) => Object.keys(m).length <= 30, 'Métricas demais.')
+    .default({}),
   mode: z.string().max(40).nullable().default(null),
   device: z.enum(['touch', 'mouse', 'keyboard']),
   lang: z.enum(['pt-BR', 'en', 'es']).default('pt-BR'),

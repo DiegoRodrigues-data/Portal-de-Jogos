@@ -97,6 +97,11 @@ describe('desempenho de uma partida', () => {
     expect(percentilePerformance(5, deciles, false)).toBe(0.05);
     expect(percentilePerformance(500, deciles, false)).toBe(0.95);
     expect(percentilePerformance(20, deciles, true)).toBeCloseTo(0.8);
+    // empates: valor igual a vários percentis fica no meio da faixa empatada
+    const flat = { count: 50, p: [100, 100, 100, 100, 100, 100, 100, 100, 100] };
+    expect(percentilePerformance(100, flat, false)).toBeCloseTo(0.5);
+    const low = { count: 50, p: [65, 65, 65, 70, 75, 80, 85, 90, 95] };
+    expect(percentilePerformance(65, low, false)).toBeCloseTo(0.2);
     const s = sessionPerformance({ ...base, score: 85 }, 6, deciles)!;
     expect(s).toBeCloseTo(0.85);
     // população pequena: volta para a estimativa

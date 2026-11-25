@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ComponentType } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
+import { ActionError } from './components/ActionError';
 import { AdultLayout } from './components/AdultLayout';
 import { KidTrailOverlay } from './components/KidTrailOverlay';
 import { About, Privacy, Unsubscribe } from './pages/Info';
@@ -40,6 +41,7 @@ const Play = lazy(() => import('./pages/Play').then((m) => ({ default: m.Play })
 export function App() {
   return (
     <>
+      <ActionError />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/idade" element={<AgePicker />} />

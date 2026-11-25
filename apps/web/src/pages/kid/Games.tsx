@@ -97,7 +97,7 @@ export function Games() {
               key={a}
               onClick={() => setAge(a)}
               className={clsx(
-                'h-9 min-w-9 shrink-0 rounded-full px-2 text-sm font-extrabold',
+                'h-11 min-w-11 shrink-0 rounded-full px-2 text-base font-extrabold',
                 age === a ? 'bg-gold text-night' : 'bg-night-2 text-ink-2',
               )}
             >

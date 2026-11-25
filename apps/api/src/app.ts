@@ -22,6 +22,9 @@ import { learningRoutes } from './modules/learning/routes';
 import { pruneAttempts } from './modules/learning/service';
 import { orgRoutes } from './modules/orgs/routes';
 import { telemetryRoutes } from './modules/telemetry/routes';
+import { pruneGuests } from './modules/telemetry/service';
+import { refreshTokens } from './db/schema';
+import { lt } from 'drizzle-orm';
 
 export interface BuildOptions {
   config: Config;
@@ -49,7 +52,9 @@ export async function buildApp(opts: BuildOptions): Promise<{ app: FastifyInstan
           }
         : { level: config.LOG_LEVEL }),
     bodyLimit: 256 * 1024,
-    trustProxy: true,
+    // só os saltos que são nossos (Traefik do Dokploy → nginx): o IP do cliente é o que o Traefik viu, e um
+    // X-Forwarded-For forjado pelo cliente não burla os limites por IP (login, senha de figuras, cadastros)
+    trustProxy: (_addr: string, hop: number) => hop < 2,
     genReqId: () => crypto.randomUUID(),
     requestIdHeader: 'x-request-id',
   });
@@ -112,7 +117,10 @@ export async function buildApp(opts: BuildOptions): Promise<{ app: FastifyInstan
       if (err.status >= 500) req.log.error({ err }, err.message);
       return reply.code(err.status).send(err.toBody());
     }
-    const e = err as { statusCode?: number; message: string };
+    const e = err as { statusCode?: number; message: string; code?: string; cause?: { code?: string } };
+    // id que não é UUID numa coluna uuid (Postgres 22P02): o recurso simplesmente não existe
+    if (e.code === '22P02' || e.cause?.code === '22P02')
+      return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Não encontrado.' } });
     if (e.statusCode === 429)
       return reply.code(429).send({ error: { code: 'RATE_LIMITED', message: 'Muitas requisições.' } });
     if (e.statusCode && e.statusCode < 500)
@@ -149,11 +157,14 @@ export async function buildApp(opts: BuildOptions): Promise<{ app: FastifyInstan
 
   const sweep = setInterval(() => store.sweep(), 60_000);
   sweep.unref();
-  // respostas item a item com mais de 12 meses saem do banco (o domínio resumido fica)
+  // limpeza diária: respostas item a item com mais de 12 meses (o domínio resumido fica), partidas de
+  // visitante fora da janela da distribuição e sessões de login vencidas
   const prune = () =>
-    pruneAttempts(ctx).catch((e: unknown) =>
-      app.log.warn({ err: e }, 'limpeza das respostas antigas falhou'),
-    );
+    Promise.all([
+      pruneAttempts(ctx),
+      pruneGuests(ctx),
+      ctx.db.delete(refreshTokens).where(lt(refreshTokens.expiresAt, new Date(ctx.clock.now()))),
+    ]).catch((e: unknown) => app.log.warn({ err: e }, 'limpeza dos dados antigos falhou'));
   const daily = setInterval(prune, 24 * 3600_000);
   daily.unref();
   app.addHook('onReady', async () => void prune());

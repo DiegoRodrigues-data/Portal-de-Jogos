@@ -1,6 +1,9 @@
 // Domínio de um objetivo a partir das respostas da criança. Regra simples e explicável:
 // "já sabe" exige acertos sem dica em pelo menos dois dias diferentes (lembrou, não só
-// acabou de ver) e as três últimas respostas certas.
+// acabou de ver) e as três últimas respostas certas. Para sair de "já sabe" não basta um
+// deslize: só com 2 erros (ou dicas) nas 3 últimas ou se a precisão cair abaixo de 60 %
+// (sem essa folga, uma criança com 90 % de acerto entrava e saía do degrau várias vezes,
+// e cada volta virava uma "conquista" nova no painel).
 import type { MasteryLevel } from './types';
 
 export type Attempt = {
@@ -33,7 +36,12 @@ export const RUSTY_AFTER_DAYS = 45;
 const clean = (a: Attempt) => a.correct && a.hints === 0;
 const dayOf = (at: number) => Math.floor((at - 3 * 3600_000) / DAY); // dia em UTC-3
 
-export function mastery(all: Attempt[], now: number = Date.now()): Mastery {
+export function mastery(
+  all: Attempt[],
+  now: number = Date.now(),
+  /** Degrau anterior (o que está gravado): quem já está em "já sabe" tem folga para um deslize. */
+  prev?: MasteryLevel,
+): Mastery {
   if (all.length === 0) {
     return { level: 'nao-iniciado', attempts: 0, accuracy: null, cleanDays: 0, lastAt: null, rusty: false };
   }
@@ -44,7 +52,10 @@ export function mastery(all: Attempt[], now: number = Date.now()): Mastery {
   const lastAt = recent[n - 1]!.at;
   const lastThree = recent.slice(-3);
   let level: MasteryLevel = 'aprendendo';
-  if (n >= 6 && accuracy >= 0.8 && cleanDays >= 2 && lastThree.length === 3 && lastThree.every(clean)) {
+  const reaches =
+    n >= 6 && accuracy >= 0.8 && cleanDays >= 2 && lastThree.length === 3 && lastThree.every(clean);
+  const keeps = prev === 'sabe' && n >= 6 && accuracy >= 0.6 && lastThree.filter(clean).length >= 2;
+  if (reaches || keeps) {
     level = 'sabe';
   } else if (n >= 4 && accuracy >= 0.6) {
     level = 'quase';

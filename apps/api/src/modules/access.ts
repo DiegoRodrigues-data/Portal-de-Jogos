@@ -36,11 +36,11 @@ export async function assertViewChild(ctx: Ctx, u: AuthUser, childId: string) {
   const [c] = await ctx.db.select().from(children).where(eq(children.id, childId));
   if (!c) throw new AppError('NOT_FOUND', 'Criança não encontrada.');
   const r = await orgRole(ctx, u, c.orgId);
-  if (r === 'gestor' || r === 'educador') return { child: c, manage: r === 'gestor' };
+  if (r === 'gestor' || r === 'educador') return { child: c, manage: r === 'gestor', staff: true };
   const [g] = await ctx.db
     .select({ childId: guardianLinks.childId })
     .from(guardianLinks)
     .where(and(eq(guardianLinks.userId, u.id), eq(guardianLinks.childId, childId)));
   if (!g) throw new AppError('FORBIDDEN', 'Sem acesso a esta criança.');
-  return { child: c, manage: false };
+  return { child: c, manage: false, staff: false };
 }

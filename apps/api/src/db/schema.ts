@@ -51,7 +51,7 @@ export const refreshTokens = pgTable(
     ip: text('ip'),
     createdAt: ts('created_at').notNull().defaultNow(),
   },
-  (t) => [index('refresh_tokens_user_idx').on(t.userId)],
+  (t) => [index('refresh_tokens_user_idx').on(t.userId), index('refresh_tokens_family_idx').on(t.familyId)],
 );
 
 /** Escola ou família. */
@@ -138,7 +138,11 @@ export const guardianLinks = pgTable(
       .references(() => children.id, { onDelete: 'cascade' }),
     createdAt: ts('created_at').notNull().defaultNow(),
   },
-  (t) => [primaryKey({ columns: [t.userId, t.childId] })],
+  (t) => [
+    primaryKey({ columns: [t.userId, t.childId] }),
+    // apagar a criança (cascade) e listar os responsáveis dela
+    index('guardian_links_child_idx').on(t.childId),
+  ],
 );
 
 /**
@@ -209,6 +213,8 @@ export const itemAttempts = pgTable(
   },
   (t) => [
     index('attempts_child_obj_idx').on(t.childId, t.objective, t.at),
+    // apagar partidas (cascade) sem varrer a tabela inteira a cada partida
+    index('attempts_session_idx').on(t.sessionId),
     index('attempts_org_idx').on(t.orgId, t.at),
   ],
 );
@@ -260,6 +266,8 @@ export const masteryFeedback = pgTable(
     userId: uuid('user_id').notNull(),
     /** agree | lower | higher (a criança sabe menos / mais do que o painel diz) */
     verdict: text('verdict').notNull(),
+    /** Degrau que o painel mostrava quando a pessoa respondeu (para o relatório do piloto). */
+    level: text('level'),
     createdAt: ts('created_at').notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.childId, t.objective, t.userId] })],

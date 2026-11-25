@@ -113,7 +113,13 @@ export async function listGroups(ctx: Ctx, orgId: string): Promise<GroupDto[]> {
       .groupBy(children.groupId),
   ]);
   const n = new Map(counts.map((c) => [c.groupId, c.n]));
-  return rows.map((g) => ({ id: g.id, orgId: g.orgId, name: g.name, code: g.code, children: n.get(g.id) ?? 0 }));
+  return rows.map((g) => ({
+    id: g.id,
+    orgId: g.orgId,
+    name: g.name,
+    code: g.code,
+    children: n.get(g.id) ?? 0,
+  }));
 }
 
 export async function getGroup(ctx: Ctx, groupId: string) {

@@ -122,6 +122,9 @@ const toSessionDto = (r: Row, perf: number | null): SessionDto => ({
 
 // ------------------------------------------------------------------ criança
 
+/** Colegas com partidas necessários para mostrar a média da faixa etária. */
+const MIN_PEERS = 5;
+
 export async function childReport(ctx: Ctx, child: ChildDto, days = 30): Promise<ChildReportDto> {
   const now = ctx.clock.now();
   const rows = await loadSessions(ctx, [child.id], now - PROFILE_DAYS * DAY);
@@ -172,7 +175,8 @@ export async function childReport(ctx: Ctx, child: ChildDto, days = 30): Promise
     strengths: strengths(profile).map((s) => s.skill),
     needs: needs(profile).map((s) => s.skill),
     unexplored: unexplored(profile),
-    peers: average(peerProfiles),
+    // a média dos colegas só aparece com 5 ou mais: com poucos, ela mostraria o perfil de uma criança específica
+    peers: peerProfiles.length >= MIN_PEERS ? average(peerProfiles) : {},
     recommendations: weak
       .map((skill) => ({ skill, games: gamesForSkill(skill, child.age).map((g) => g.id) }))
       .filter((r) => r.games.length > 0)
@@ -203,7 +207,7 @@ export async function childReport(ctx: Ctx, child: ChildDto, days = 30): Promise
 export async function groupReport(ctx: Ctx, groupId: string, days = 30): Promise<GroupReportDto> {
   const now = ctx.clock.now();
   const g = await getGroup(ctx, groupId);
-  const kids = await listChildren(ctx, { groupId }, true);
+  const kids = await listChildren(ctx, { groupId }, false); // sem os códigos de responsável (só a gestão vê)
   const score = await scorer(ctx);
   const rows = byChild(
     await loadSessions(

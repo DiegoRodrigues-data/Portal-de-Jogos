@@ -14,7 +14,7 @@ import {
   type Deciles,
   type SessionInput,
 } from '@portal/shared';
-import { sql } from 'drizzle-orm';
+import { and, isNull, lt, sql } from 'drizzle-orm';
 import type { Ctx } from '../../context';
 import { sessions } from '../../db/schema';
 import { recordAttempts } from '../learning/service';
@@ -23,6 +23,20 @@ const DAY = 86_400_000;
 const DECILES_TTL_MS = 10 * 60_000;
 /** Janela da distribuição real. */
 const POPULATION_DAYS = 180;
+/** Partidas de visitante aceitas por endereço por dia (um visitante de verdade joga bem menos). */
+export const GUEST_DAILY_MAX = 200;
+
+/** Partidas de visitante só servem para a distribuição dos últimos 180 dias: depois disso saem do banco. */
+export async function pruneGuests(ctx: Ctx) {
+  await ctx.db
+    .delete(sessions)
+    .where(
+      and(
+        isNull(sessions.childId),
+        lt(sessions.startedAt, new Date(ctx.clock.now() - POPULATION_DAYS * DAY)),
+      ),
+    );
+}
 
 let cache: { at: number; map: Map<string, Deciles> } | null = null;
 

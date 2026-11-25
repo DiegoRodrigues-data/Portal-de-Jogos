@@ -8,6 +8,7 @@ import type { Ctx } from '../../context';
 import { assignments, children, learnMemory, mastery, notes, orgs, users } from '../../db/schema';
 import { requireAdmin, requireAuth, requireKid } from '../../lib/auth';
 import { parse } from '../../lib/validate';
+import { kidFromToken } from '../kids/service';
 import { assertManage, assertViewChild, assertViewOrg, orgRole } from '../access';
 import { audit, getGroup, listChildren } from '../orgs/service';
 import * as svc from './service';
@@ -234,18 +235,21 @@ export function learningRoutes(app: FastifyInstance, ctx: Ctx) {
       .where(eq(users.id, u.id));
     return { ok: true };
   });
-  app.get('/kids/me/assignments', async (req) => svc.openAssignmentsFor(ctx, requireKid(req).id));
+  // rotas da criança: kidFromToken confere token_version e arquivamento ("desconectar dos aparelhos")
+  app.get('/kids/me/assignments', async (req) =>
+    svc.openAssignmentsFor(ctx, (await kidFromToken(ctx, requireKid(req))).id),
+  );
 
   // Nível e revisão dos jogos de conteúdo (o aparelho manda; vale a versão mais nova)
   app.get('/kids/me/learn-memory', async (req) => {
-    const k = requireKid(req);
+    const k = await kidFromToken(ctx, requireKid(req));
     const rows = await ctx.db.select().from(learnMemory).where(eq(learnMemory.childId, k.id));
     return Object.fromEntries(
       rows.map((r) => [r.gameId, { data: r.data, updatedAt: r.updatedAt.getTime() }]),
     );
   });
   app.put('/kids/me/learn-memory/:gameId', async (req) => {
-    const k = requireKid(req);
+    const k = await kidFromToken(ctx, requireKid(req));
     const { gameId } = req.params as { gameId: string };
     if (!GAME_BY_ID[gameId]) throw new AppError('NOT_FOUND', 'Jogo não encontrado.');
     const b = parse(memorySchema, req.body);
@@ -255,8 +259,12 @@ export function learningRoutes(app: FastifyInstance, ctx: Ctx) {
       .select()
       .from(learnMemory)
       .where(and(eq(learnMemory.childId, k.id), eq(learnMemory.gameId, gameId)));
-    if (cur && cur.updatedAt.getTime() >= b.updatedAt) return { ok: true, kept: 'server' };
-    const values = { childId: k.id, gameId, data: b.data, updatedAt: new Date(b.updatedAt) };
+    // o carimbo vem do relógio do aparelho: um tablet adiantado não pode gravar uma versão "do futuro" que
+    // passaria a vencer todas as outras; nada vale depois de agora (nem o que já estava gravado)
+    const now = ctx.clock.now();
+    const stamp = Math.min(b.updatedAt, now);
+    if (cur && Math.min(cur.updatedAt.getTime(), now) >= stamp) return { ok: true, kept: 'server' };
+    const values = { childId: k.id, gameId, data: b.data, updatedAt: new Date(stamp) };
     await ctx.db
       .insert(learnMemory)
       .values(values)
@@ -264,7 +272,7 @@ export function learningRoutes(app: FastifyInstance, ctx: Ctx) {
     return { ok: true, kept: 'device' };
   });
   app.get('/kids/me/learning', async (req) => {
-    const k = requireKid(req);
+    const k = await kidFromToken(ctx, requireKid(req));
     const [c] = await ctx.db
       .select({ child: children.dailyLimitMin, org: orgs.dailyLimitMin })
       .from(children)

@@ -90,14 +90,15 @@ export async function updateMastery(ctx: Ctx, childId: string, objectives: strin
       .where(and(eq(itemAttempts.childId, childId), eq(itemAttempts.objective, objective)))
       .orderBy(desc(itemAttempts.at))
       .limit(MASTERY_WINDOW);
-    const m = computeMastery(
-      last.map((a) => ({ at: a.at.getTime(), correct: a.correct, hints: a.hints })),
-      now,
-    );
     const [prev] = await ctx.db
       .select()
       .from(mastery)
       .where(and(eq(mastery.childId, childId), eq(mastery.objective, objective)));
+    const m = computeMastery(
+      last.map((a) => ({ at: a.at.getTime(), correct: a.correct, hints: a.hints })),
+      now,
+      prev?.level as MasteryLevel | undefined,
+    );
     const reachedAt = prev?.reachedAt ?? (m.level === 'sabe' ? new Date(m.lastAt ?? now) : null);
     const values = {
       childId,
@@ -534,7 +535,11 @@ export async function orgLearning(ctx: Ctx, orgId: string): Promise<OrgLearningD
           .where(and(eq(sessions.orgId, orgId), gte(sessions.startedAt, yearAgo))),
         masteryOf(ctx, ids),
         ctx.db
-          .select({ childId: masteryEvents.childId, at: masteryEvents.at })
+          .select({
+            childId: masteryEvents.childId,
+            objective: masteryEvents.objective,
+            at: masteryEvents.at,
+          })
           .from(masteryEvents)
           .where(
             and(
@@ -576,9 +581,15 @@ export async function orgLearning(ctx: Ctx, orgId: string): Promise<OrgLearningD
     s.sessions++;
     s.minutes += r.ms / 60_000;
   }
+  // cada objetivo conta uma vez por criança e bimestre, mesmo que tenha saído e voltado a "já sabe"
+  const counted = new Set<string>();
   for (const e of events) {
     const g = groupOf.get(e.childId);
-    if (g) slot(bimesterOf(e.at), g).mastered++;
+    const b = bimesterOf(e.at);
+    const key = `${e.childId}|${e.objective}|${b}`;
+    if (!g || counted.has(key)) continue;
+    counted.add(key);
+    slot(b, g).mastered++;
   }
   const ages = kids.map((k) => k.age);
   const minAge = ages.length ? Math.min(...ages) : 4;
@@ -629,7 +640,8 @@ export async function orgCsv(ctx: Ctx, orgId: string): Promise<string> {
   for (const m of ms) byKid.set(m.childId, [...(byKid.get(m.childId) ?? []), m]);
   const skills = SKILLS.filter((s) => OBJECTIVES.some((o) => o.skill === s));
   const esc = (v: string | number) => {
-    const s = String(v);
+    // texto que começa com = + - @ vira fórmula na planilha: um apóstrofo na frente o mantém como texto
+    const s = typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? `'${v}` : String(v);
     return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const header = [

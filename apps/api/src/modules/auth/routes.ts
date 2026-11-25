@@ -82,12 +82,16 @@ export function authRoutes(app: FastifyInstance, ctx: Ctx) {
 
   app.get('/me', async (req) => svc.getMe(ctx, requireAuth(req).id));
 
-  app.put('/me/password', async (req) => {
+  // Em /auth/ para o cookie de refresh (path /auth) ir junto: assim a sessão atual continua e só as outras
+  // são encerradas. /me/password fica por compatibilidade (sem o cookie, encerra todas).
+  const changePassword = async (req: FastifyRequest) => {
     const u = requireAuth(req);
     const b = parse(changePasswordSchema, req.body);
     await svc.changePassword(ctx, u.id, b.currentPassword, b.newPassword, req.cookies[REFRESH_COOKIE]);
     return svc.getMe(ctx, u.id);
-  });
+  };
+  app.put('/auth/password', changePassword);
+  app.put('/me/password', changePassword);
 
   // Responsável acompanha mais uma criança (código que a escola entrega).
   app.post('/me/children/link', authLimit, async (req) => {

@@ -47,6 +47,9 @@ export function loadConfig(
 ): Config {
   const cfg = { ...schema.parse(env), ...overrides };
   if (cfg.NODE_ENV === 'production') {
+    // a demonstração (logins públicos do README) só nasce em produção se pedida de forma explícita
+    // (o ambiente de apresentação); sem a variável, fica desligada
+    if (env.SEED_DEMO === undefined && overrides.SEED_DEMO === undefined) cfg.SEED_DEMO = false;
     if (cfg.JWT_SECRET.startsWith('dev-secret'))
       throw new Error('JWT_SECRET precisa ser definido em produção');
     if (cfg.ADMIN_PASSWORD === 'admin12345')

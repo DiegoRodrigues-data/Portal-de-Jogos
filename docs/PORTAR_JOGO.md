@@ -46,7 +46,7 @@ seguradas + botões de toque).
 9. **Toda ação essencial precisa existir no toque**: escolher opções, virar, marcar bandeira (toque longo ou botão de
    modo), digitar letras (teclado na tela), etc. Iniciar/Jogar de novo já vêm do painel.
 10. **Textos** (`text.ts`, três idiomas): o mascote é o Guará (`characterName`, masculino: "o Guará", "nele"); troque menções à área de trabalho,
-   janela, papel de parede e teclas ditas como única forma de jogar. Frases curtas e diretas (crianças de 4 a 10).
+    janela, papel de parede e teclas ditas como única forma de jogar. Frases curtas e diretas (crianças de 4 a 10).
 11. **Testes** (`engine.test.ts`): manter os existentes e acrescentar um bloco "nas telas do portal" com
     `LANDSCAPE_SCREENS` (e `PORTRAIT_SCREENS` se `orientation: 'any'`) de `../shared/screens`, rodando o piloto
     automático / teste de jogabilidade que o arquivo já tem. Se o jogo falhar numa tela pequena, ajuste o

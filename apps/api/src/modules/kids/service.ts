@@ -66,12 +66,18 @@ export async function kidLogin(
   b: { code: string; childId: string; pin?: number[] },
   ip: string | null,
 ): Promise<KidLoginResponse> {
-  const { g } = await groupByCode(ctx, b.code);
+  const { g, org } = await groupByCode(ctx, b.code);
   const [c] = await ctx.db
     .select()
     .from(children)
     .where(and(eq(children.id, b.childId), eq(children.groupId, g.id), isNull(children.archivedAt)));
   if (!c) throw new AppError('NOT_FOUND', 'Criança não encontrada nesta turma.');
+  // escola que exige a senha de figuras: sem senha cadastrada, a criança não entra com quaisquer figuras
+  if (org.pinRequired && !c.pin)
+    throw new AppError(
+      'WRONG_PIN',
+      'Esta criança ainda não tem senha de figuras. Peça a um adulto para criar.',
+    );
   if (c.pin) {
     const key = `pinfail:${c.id}:${ip ?? '-'}`;
     const failures = Number(ctx.store.get(key) ?? 0);

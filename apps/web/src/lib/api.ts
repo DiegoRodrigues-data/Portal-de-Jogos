@@ -29,14 +29,22 @@ export function onSessionChange(fn: (r: AuthResponse | null) => void) {
   return () => listeners.delete(fn);
 }
 
+/** A última renovação falhou por rede ou servidor fora do ar (5xx), e não por sessão inválida. */
+export let refreshUnreachable = false;
+
 export async function refreshSession(): Promise<AuthResponse | null> {
   refreshing ??= (async () => {
+    refreshUnreachable = false;
     try {
       const res = await fetch(`${API_BASE}/auth/refresh`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'x-guara-csrf': '1' },
       });
+      if (res.status >= 500) {
+        refreshUnreachable = true; // API reiniciando (deploy): a sessão pode estar boa
+        return null;
+      }
       if (!res.ok) {
         accessToken = null;
         listeners.forEach((l) => l(null));
@@ -47,6 +55,7 @@ export async function refreshSession(): Promise<AuthResponse | null> {
       listeners.forEach((l) => l(body));
       return body;
     } catch {
+      refreshUnreachable = true;
       return null;
     } finally {
       setTimeout(() => (refreshing = null), 0);
@@ -59,8 +68,8 @@ export async function api<T>(
   path: string,
   init: { method?: string; body?: unknown; auth?: boolean; signal?: AbortSignal; token?: string | null } = {},
 ): Promise<T> {
-  const bearer = init.token !== undefined ? init.token : accessToken;
-  const doFetch = () =>
+  // o token é lido a cada tentativa: depois de renovar, a repetição vai com o token novo
+  const doFetch = (bearer = init.token !== undefined ? init.token : accessToken) =>
     fetch(`${API_BASE}${path}`, {
       method: init.method ?? (init.body !== undefined ? 'POST' : 'GET'),
       credentials: 'include',

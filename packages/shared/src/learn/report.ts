@@ -131,11 +131,15 @@ export function childSentence(
   return `${name} ${listPt(parts)}.`;
 }
 
-/** Bimestre escolar de uma data: 1º fev–abr (janeiro conta no 1º), 2º mai–jul, 3º ago–set, 4º out–dez. */
+/**
+ * Bimestre escolar de uma data, no horário de Brasília (UTC-3): 1º fev–abr (janeiro conta no 1º), 2º mai–jul,
+ * 3º ago–set, 4º out–dez. Uma partida às 22h de 30 de abril ainda é do 1º bimestre.
+ */
 export function bimesterOf(date: Date): string {
-  const m = date.getUTCMonth() + 1;
+  const local = new Date(date.getTime() - 3 * 3600_000);
+  const m = local.getUTCMonth() + 1;
   const b = m <= 4 ? 1 : m <= 7 ? 2 : m <= 9 ? 3 : 4;
-  return `${date.getUTCFullYear()}-B${b}`;
+  return `${local.getUTCFullYear()}-B${b}`;
 }
 
 export const bimesterLabel = (key: string) => `${key.split('-B')[1]}º bim. ${key.split('-B')[0]}`;

@@ -62,6 +62,19 @@ describe('domínio por objetivo', () => {
     const attempts = Array.from({ length: 12 }, (_, i) => ({ at: at(i), correct: i % 3 === 0, hints: 0 }));
     expect(mastery(attempts, at(13)).level).toBe('aprendendo');
   });
+  it('"já sabe" não cai por um deslize, só com dois erros nas três últimas', () => {
+    const base = Array.from({ length: 10 }, (_, i) => ({
+      at: at(i % 3) + i * 60_000,
+      correct: true,
+      hints: 0,
+    }));
+    expect(mastery(base, at(4)).level).toBe('sabe');
+    const slip = [...base, { at: at(4), correct: false, hints: 0 }];
+    expect(mastery(slip, at(4, 20)).level).toBe('quase'); // sem o degrau anterior, a regra de entrada
+    expect(mastery(slip, at(4, 20), 'sabe').level).toBe('sabe'); // quem já sabia tem folga
+    const two = [...slip, { at: at(4) + 60_000, correct: false, hints: 0 }];
+    expect(mastery(two, at(4, 20), 'sabe').level).not.toBe('sabe');
+  });
   it('quem sabia e ficou 45 dias sem praticar precisa relembrar', () => {
     const all = Array.from({ length: 8 }, (_, i) => ({ at: at(i % 3), correct: true, hints: 0 }));
     expect(mastery(all, at(60)).rusty).toBe(true);

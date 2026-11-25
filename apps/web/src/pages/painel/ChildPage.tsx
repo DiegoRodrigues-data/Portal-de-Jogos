@@ -430,6 +430,7 @@ function Notes({ childId }: { childId: string }) {
           value={text}
           maxLength={2000}
           placeholder="Ex.: conta nos dedos; precisa de apoio para ler o enunciado"
+          aria-label="Nova anotação"
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void add()}
         />

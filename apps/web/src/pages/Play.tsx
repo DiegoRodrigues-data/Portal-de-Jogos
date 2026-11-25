@@ -49,7 +49,12 @@ export function Play() {
     <GameHost
       key={id}
       game={game}
-      onExit={() => navigate(-1)}
+      onExit={() => {
+        // aberto por link direto ou favorito: não há página anterior no site, volta para a vitrine
+        const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+        if (idx > 0) navigate(-1);
+        else navigate('/jogos');
+      }}
       onSession={recordSession}
       age={playerAge(kid) ?? undefined}
     />

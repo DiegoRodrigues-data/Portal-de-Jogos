@@ -167,13 +167,14 @@ export function orgRoutes(app: FastifyInstance, ctx: Ctx) {
   /** Exportar os dados de uma criança (portabilidade, LGPD). */
   app.get('/children/:id/export', async (req, reply) => {
     const u = requireAuth(req);
-    const { child } = await assertViewChild(ctx, u, (req.params as { id: string }).id);
+    const { child, staff } = await assertViewChild(ctx, u, (req.params as { id: string }).id);
     const [list, attempts, levels, events, childNotes] = await Promise.all([
       ctx.db.select().from(sessions).where(eq(sessions.childId, child.id)),
       ctx.db.select().from(itemAttempts).where(eq(itemAttempts.childId, child.id)),
       ctx.db.select().from(mastery).where(eq(mastery.childId, child.id)),
       ctx.db.select().from(masteryEvents).where(eq(masteryEvents.childId, child.id)),
-      ctx.db.select().from(notes).where(eq(notes.childId, child.id)),
+      // anotações são da equipe (como em /children/:id/notes): a família não as recebe
+      staff ? ctx.db.select().from(notes).where(eq(notes.childId, child.id)) : Promise.resolve([]),
     ]);
     reply.header('content-disposition', `attachment; filename="guaragames-${child.id}.json"`);
     return {
@@ -185,11 +186,11 @@ export function orgRoutes(app: FastifyInstance, ctx: Ctx) {
         createdAt: child.createdAt,
       },
       sessions: list.map(({ childId: _c, orgId: _o, ...s }) => s),
-      // respostas item a item (últimos 12 meses), domínio por objetivo, conquistas e anotações da escola
+      // respostas item a item (últimos 12 meses), domínio por objetivo, conquistas e (para a equipe) anotações
       answers: attempts.map(({ childId: _c, orgId: _o, ...a }) => a),
       mastery: levels.map(({ childId: _c, ...m }) => m),
       conquests: events.map(({ childId: _c, ...e }) => e),
-      notes: childNotes.map(({ childId: _c, userId: _u, ...n }) => n),
+      ...(staff ? { notes: childNotes.map(({ childId: _c, userId: _u, ...n }) => n) } : {}),
     };
   });
 

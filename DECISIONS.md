@@ -88,6 +88,51 @@ está aprendendo a somar até 20". Depois o detalhe por área (degraus com ícon
 reforço, tarefa). Não há ranking entre crianças. O resumo semanal por e-mail tem o consentimento gravado
 (`users.weekly_email`).
 
+## Revisão completa de 25/11/2026: o que mudou e por quê
+
+Três revisões independentes (API e infraestrutura, web, lógica de medida), cada achado conferido no código antes de
+corrigir. Testes novos em `apps/api/test/revisao.test.ts` e nos testes do contrato.
+
+- **Permissões.** A exportação de dados da criança só leva as anotações da equipe para a equipe (a família, que
+  baixa pelo código do responsável, não as recebe, como em `/children/:id/notes`). O painel da turma não devolve
+  mais os códigos de responsável (só a gestão os vê; com eles um educador podia se vincular como responsável e
+  continuar vendo a criança depois de sair da escola). As rotas de aprendizagem da criança passaram a conferir
+  `token_version`, então "desconectar dos aparelhos" vale para tudo. "Exigir a senha de figuras" agora é aplicado
+  na API: criança sem senha não entra com quaisquer figuras.
+- **Sessão.** Trocar a senha virou `PUT /auth/password`, para o cookie de refresh (path `/auth`) ir junto: a
+  sessão atual continua e só as outras caem (antes caíam todas). No navegador, a repetição depois de renovar o
+  token usa o token novo (antes repetia com o vencido e a ação falhava a cada 15 min); sair ou trocar de conta
+  limpa o cache das consultas (computador de escola compartilhado); sem rede ou com a API reiniciando, o painel
+  tenta de novo antes de mandar para o login.
+- **Telemetria.** O aparelho deixa cada partida dentro dos limites que a API aceita (pergunta esquecida na tela,
+  tablet dormindo, criança que erra 20 vezes) e, se a API recusa um lote, divide ao meio até achar a partida
+  ruim: só ela é descartada (antes, uma partida inválida apagava até 50). O lote da criança aceita até 2 MB. Jogos
+  de conteúdo pausam quando o app vai para o fundo.
+- **Medida.** "Já sabe" tem folga para um deslize (só cai com 2 erros nas 3 últimas ou precisão abaixo de 60 %):
+  sem isso, uma criança com 90 % de acerto entrava e saía do degrau e cada volta virava conquista; o bimestre
+  conta cada objetivo uma vez por criança. Empate nos percentis fica no meio da faixa empatada, não no pior lugar.
+  Visitantes: até 200 partidas por endereço por dia e saem do banco depois de 180 dias, para um script não deslocar
+  os percentis de todas as crianças. A média dos colegas só aparece com 5 ou mais (com menos, mostrava o perfil de
+  uma criança). Memória dos jogos de conteúdo: o carimbo do aparelho não vale depois de agora (tablet adiantado).
+- **Operação.** Índices nas chaves usadas pelos cascades (excluir criança ou escola sem varrer `item_attempts`
+  partida a partida); limpeza diária de visitantes antigos e de sessões vencidas; id que não é UUID responde 404;
+  a API confia só nos dois saltos de proxy nossos (Traefik → nginx), então um `X-Forwarded-For` forjado não burla
+  os limites por IP; `SEED_DEMO` fica desligado em produção quando a variável não é dada; o CSV neutraliza
+  fórmulas; o bimestre usa o horário de Brasília.
+- **Ficou para depois** (decisão do produto ou da infraestrutura): exclusão da conta de um adulto (hoje só a da
+  criança); backup fora da VPS e criptografado; bloqueio de login também por conta (hoje só por IP, o que numa
+  escola atrás de NAT trava todos por 10 min); precisão dos jogos de conteúdo igual entre moldes (Parear e Separar
+  contam erro e acerto de forma diferente de Escolher).
+
+## Piloto e revisão pedagógica: o que o portal já entrega (25/11/2026)
+
+- **Piloto:** o botão "isso combina?" passou a guardar o degrau que o painel mostrava na hora da resposta
+  (`mastery_feedback.level`), e a Administração tem o relatório "o painel combina com a professora?" (por degrau,
+  por conteúdo e por escola). É a medida da validade do domínio calculado; o roteiro está em `docs/PILOTO.md`.
+- **Pedagogo(a):** `pnpm revisao` gera o caderno em `docs/revisao-pedagogica/` (objetivos com BNCC, erros típicos,
+  fichas, 4 itens de cada nível de cada jogo, frases dos painéis) em CSV com colunas de parecer. Planilha, e não
+  uma tela no portal, porque quem revisa trabalha fora do sistema e devolve comentários linha a linha.
+
 ## Resumo semanal por e-mail (25/11/2026)
 
 - **Quem recebe:** só o adulto que ligou o resumo em Minha conta, com a semana das crianças que acompanha (vinculadas
