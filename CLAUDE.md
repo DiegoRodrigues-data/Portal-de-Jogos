@@ -9,7 +9,9 @@ português. Segue os padrões do projeto `../Xadrez`; os jogos vieram de `../Cha
 Docs: `README.md` (como rodar, demonstração, deploy), `DECISIONS.md` (por que cada escolha), `ROADMAP.md`
 (andamento e próximos jogos — mantenha os checkboxes em dia), `docs/PORTAR_JOGO.md` (adaptar/criar um jogo de
 arcade), `docs/PEDAGOGIA.md` (princípios e como escrever um jogo de conteúdo), `docs/ILUSTRACOES.md` (plano das
-ilustrações que faltam; cenas em `content/ilustracoes.csv`, lotes por `tools/arte-pedidos.py`).
+ilustrações que faltam; cenas em `content/ilustracoes.csv`, lotes por `tools/arte-pedidos.py`), `docs/PILOTO.md`
+(piloto com turmas, teste de uso, teste em aparelhos) e `docs/revisao-pedagogica/` (caderno para o(a) pedagogo(a),
+gerado por `pnpm revisao`; gere de novo depois de mudar objetivos, erros ou jogos).
 
 ## Comandos
 
@@ -23,6 +25,7 @@ pnpm dev            # API :3001 (tsx watch) + web :5173 (Vite faz proxy de /api)
 pnpm lint | pnpm typecheck | pnpm test | pnpm build
 pnpm test:e2e       # Playwright (apps/web/e2e): sobe API :3101 com PGlite novo + Vite :5174; computador e celular
 pnpm db:generate    # drizzle-kit: migração SQL a partir de apps/api/src/db/schema.ts
+pnpm revisao        # caderno de revisão pedagógica (CSV) em docs/revisao-pedagogica/
 pnpm --filter @portal/games exec vitest run src/memoria     # testes de um jogo
 pnpm --filter @portal/api exec vitest run -t "telemetria"   # um teste da API
 ```
@@ -105,6 +108,9 @@ deitado.
 - Resumo semanal por e-mail (`modules/email`): segunda 8h de Brasília, a quem ligou `users.weekly_email`, com as
   crianças vinculadas e as da família; `weekly_emails` evita repetir; `SMTP_URL`/`MAIL_FROM` (sem eles não envia);
   cancelar por `/descadastrar` e `List-Unsubscribe` (token com emissor próprio, não serve de login).
+- Piloto: "isso combina?" (`mastery_feedback`, com o degrau mostrado) → `GET /admin/pilot` e a seção da
+  Administração. Visitante: teto de 200 partidas por IP por dia; limpeza diária (respostas > 12 meses, visitantes
+  > 180 dias, sessões vencidas). Rotas da criança passam por `kidFromToken` (confere `token_version`).
 - Banco: `src/db/schema.ts`, migrações em `drizzle/` (rodam no boot com advisory lock). PGlite em dev (trava por PID,
   ver Xadrez). Não rode o prettier sobre `drizzle/meta`. Seed de demonstração em `db/bootstrap.ts`.
 - Testes (`apps/api/test`): `setupApp()` com PGlite em memória e `ManualClock`.

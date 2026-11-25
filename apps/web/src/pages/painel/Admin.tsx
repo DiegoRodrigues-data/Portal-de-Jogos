@@ -1,4 +1,4 @@
-import type { AdminOverviewDto } from '@portal/shared';
+import type { AdminOverviewDto, MasteryLevel, PilotReportDto, VerdictCounts } from '@portal/shared';
 import { GAME_BY_ID } from '@portal/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -8,6 +8,7 @@ import { get, post, put } from '../../lib/api';
 import { fmtDate, fmtMinutes, gameName } from '../../lib/format';
 import { House, Mail, School, ShieldCheck } from 'lucide-react';
 import { GameBadge } from '../../components/icons';
+import { MasteryBadge, objectiveTitle } from '../../components/learning';
 
 type Norm = { segment?: string | null; gameId: string; band: string; count: number; p: number[] };
 
@@ -34,47 +35,52 @@ export function Admin() {
       <div className="grid gap-5 lg:grid-cols-2">
         <Networks orgs={d.orgs} />
         <Section title="Escolas e famílias">
-          <table className="w-full text-sm">
-            <tbody>
-              {d.orgs.map((o) => (
-                <tr key={o.id} className="border-t border-line">
-                  <td className="py-1.5 font-bold">
-                    <span className="inline-flex items-center gap-2">
-                      {o.kind === 'school' ? (
-                        <School size={16} className="text-gold" />
-                      ) : (
-                        <House size={16} className="text-gold" />
-                      )}{' '}
-                      {o.name}
-                    </span>
-                  </td>
-                  <td className="tabular-nums">{o.children} crianças</td>
-                  <td className="tabular-nums">{o.sessions} partidas</td>
-                  <td className="text-xs text-muted">{fmtDate(o.createdAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <tbody>
+                {d.orgs.map((o) => (
+                  <tr key={o.id} className="border-t border-line">
+                    <td className="py-1.5 font-bold">
+                      <span className="inline-flex items-center gap-2">
+                        {o.kind === 'school' ? (
+                          <School size={16} className="text-gold" />
+                        ) : (
+                          <House size={16} className="text-gold" />
+                        )}{' '}
+                        {o.name}
+                      </span>
+                    </td>
+                    <td className="tabular-nums">{o.children} crianças</td>
+                    <td className="tabular-nums">{o.sessions} partidas</td>
+                    <td className="text-xs text-muted">{fmtDate(o.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Section>
         <Section title="Uso por jogo">
-          <table className="w-full text-sm">
-            <tbody>
-              {d.games.map((g) => (
-                <tr key={g.gameId} className="border-t border-line">
-                  <td className="py-1.5 font-bold">
-                    <span className="inline-flex items-center gap-2">
-                      <GameBadge gameId={g.gameId} size={24} /> {gameName(g.gameId)}
-                    </span>
-                  </td>
-                  <td className="tabular-nums">{g.sessions} partidas</td>
-                  <td className="tabular-nums">{fmtMinutes(g.minutes)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <tbody>
+                {d.games.map((g) => (
+                  <tr key={g.gameId} className="border-t border-line">
+                    <td className="py-1.5 font-bold">
+                      <span className="inline-flex items-center gap-2">
+                        <GameBadge gameId={g.gameId} size={24} /> {gameName(g.gameId)}
+                      </span>
+                    </td>
+                    <td className="tabular-nums">{g.sessions} partidas</td>
+                    <td className="tabular-nums">{fmtMinutes(g.minutes)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Section>
       </div>
       <EmailSettings />
+      <Pilot />
       <Calibration norms={norms.data ?? []} />
       <Section
         title="Distribuição real por faixa etária"
@@ -199,26 +205,147 @@ function Calibration({ norms }: { norms: Norm[] }) {
           Ainda sem partidas suficientes (20 por faixa) para sugerir ajustes.
         </p>
       ) : (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-xs text-muted">
-              <th className="pb-1">Jogo</th>
-              <th>Prior atual</th>
-              <th>Sugestão [4 anos, 10 anos]</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(({ g, young, old }) => (
-              <tr key={g} className="border-t border-line">
-                <td className="py-1 font-bold">{gameName(g)}</td>
-                <td className="tabular-nums">{JSON.stringify(GAME_BY_ID[g]?.prior)}</td>
-                <td className="font-mono tabular-nums">
-                  [{young ? Math.round(young.p[4]!) : '?'}, {old ? Math.round(old.p[4]!) : '?'}]
-                </td>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-xs text-muted">
+                <th className="pb-1">Jogo</th>
+                <th>Prior atual</th>
+                <th>Sugestão [4 anos, 10 anos]</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map(({ g, young, old }) => (
+                <tr key={g} className="border-t border-line">
+                  <td className="py-1 font-bold">{gameName(g)}</td>
+                  <td className="tabular-nums">{JSON.stringify(GAME_BY_ID[g]?.prior)}</td>
+                  <td className="font-mono tabular-nums">
+                    [{young ? Math.round(young.p[4]!) : '?'}, {old ? Math.round(old.p[4]!) : '?'}]
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Section>
+  );
+}
+
+const answers = (c: VerdictCounts) => c.agree + c.lower + c.higher;
+const pct = (n: number, d: number) => `${Math.round((100 * n) / Math.max(1, d))}%`;
+
+/** Uma linha do relatório do piloto: quantas respostas e quanto combina, sabe menos, sabe mais. */
+function VerdictCells({ c }: { c: VerdictCounts }) {
+  const n = answers(c);
+  return (
+    <>
+      <td className="pr-3 tabular-nums">{n}</td>
+      <td className="pr-3 font-bold tabular-nums">{pct(c.agree, n)}</td>
+      <td className="pr-3 tabular-nums">{pct(c.lower, n)}</td>
+      <td className="tabular-nums">{pct(c.higher, n)}</td>
+    </>
+  );
+}
+
+function VerdictHead({ first }: { first: string }) {
+  return (
+    <thead>
+      <tr className="text-left text-xs text-muted">
+        <th className="pr-3 pb-1">{first}</th>
+        <th className="pr-3">Respostas</th>
+        <th className="pr-3">Combina</th>
+        <th className="pr-3">Sabe menos</th>
+        <th>Sabe mais</th>
+      </tr>
+    </thead>
+  );
+}
+
+/**
+ * Piloto com turmas: o degrau que o portal calcula comparado com o que a professora vê em sala (botões
+ * "Combina / Sabe menos / Sabe mais" na página da criança). Mostra onde o cálculo precisa de ajuste.
+ */
+function Pilot() {
+  const q = useQuery({ queryKey: ['admin-pilot'], queryFn: () => get<PilotReportDto>('/admin/pilot') });
+  const r = q.data;
+  const n = r ? answers(r.total) : 0;
+  return (
+    <Section
+      title="Piloto: o painel combina com a professora?"
+      aside={
+        <span className="text-xs font-bold text-muted">respostas a "isso combina com o que você vê?"</span>
+      }
+    >
+      {q.error ? (
+        <ErrorBox error={q.error} />
+      ) : !r ? (
+        <Spinner />
+      ) : n === 0 ? (
+        <p className="text-sm font-semibold text-muted">
+          Ainda não há respostas. No piloto, peça a cada professora que abra a página de cada criança e, em
+          cada conteúdo, toque em "Combina", "Sabe menos" ou "Sabe mais".
+        </p>
+      ) : (
+        <div className="flex flex-col gap-4">
+          <p className="font-display text-lg leading-snug">
+            Em {pct(r.total.agree, n)} das {n} respostas, quem ensina disse que o degrau combina com o que vê
+            em sala ({r.people} {r.people === 1 ? 'pessoa' : 'pessoas'}, {r.children}{' '}
+            {r.children === 1 ? 'criança' : 'crianças'}).
+            {r.total.lower > r.total.higher * 2
+              ? ' Quando não combina, o painel costuma achar que a criança sabe mais do que sabe.'
+              : r.total.higher > r.total.lower * 2
+                ? ' Quando não combina, o painel costuma achar que a criança sabe menos do que sabe.'
+                : ''}
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <VerdictHead first="Degrau no painel" />
+              <tbody>
+                {r.byLevel.map((b) => (
+                  <tr key={b.level ?? 'sem'} className="border-t border-line">
+                    <td className="py-1.5 pr-3">
+                      {b.level ? (
+                        <MasteryBadge level={b.level as MasteryLevel} />
+                      ) : (
+                        <span className="text-xs text-muted">antes do registro do degrau</span>
+                      )}
+                    </td>
+                    <VerdictCells c={b.counts} />
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {r.objectives.length > 0 && (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <VerdictHead first="Conteúdos com 3 ou mais respostas (do que menos combina)" />
+                <tbody>
+                  {r.objectives.map((o) => (
+                    <tr key={o.objective} className="border-t border-line">
+                      <td className="py-1.5 font-bold">{objectiveTitle(o.objective)}</td>
+                      <VerdictCells c={o.counts} />
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <VerdictHead first="Escola ou família" />
+              <tbody>
+                {r.orgs.map((o) => (
+                  <tr key={o.id} className="border-t border-line">
+                    <td className="py-1.5 font-bold">{o.name}</td>
+                    <VerdictCells c={o.counts} />
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       )}
     </Section>
   );

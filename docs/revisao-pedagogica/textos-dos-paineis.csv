@@ -1,0 +1,8 @@
+﻿onde aparece;texto;parecer;sugestão
+"degrau ""Ainda não começou""";Ainda não jogou nada deste conteúdo.;;
+"degrau ""Aprendendo""";"Já começou a praticar; ainda erra bastante ou precisa de dicas.";;
+"degrau ""Quase lá""";"Acerta a maioria das vezes; falta firmeza.";;
+"degrau ""Já sabe""";Acerta sem dica e lembrou em dias diferentes.;;
+frase da criança: sem dados;Ana ainda está começando: jogando um pouco mais, aparecem aqui o que já sabe e o que está aprendendo.;;
+frase da criança: só aprendendo;Ana está aprendendo a contar objetos até 10.;;
+frase da criança: sabe e aprendendo;Ana já sabe contar objetos até 10 e dizer os números em ordem até 20 (antes e depois) e está aprendendo a juntar sílabas para formar palavras.;;

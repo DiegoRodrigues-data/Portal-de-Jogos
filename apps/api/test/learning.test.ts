@@ -252,4 +252,31 @@ describe('aprendizagem por objetivo', () => {
     expect(w.body.effort).toMatchObject({ quits: 0, finished: 1 });
     expect(l.body.evolution.now.sabe).toBe(0);
   });
+
+  it('piloto: a administração vê se o degrau calculado combina com a professora', async () => {
+    const s = await school();
+    await t.call('POST', '/telemetry/sessions', {
+      token: s.anaToken,
+      body: { sessions: [learnSession([{ correct: true }, { correct: false }, { correct: true }])] },
+    });
+    const put = (child: string, objective: string, verdict: string | null) =>
+      t.call('PUT', `/dash/children/${child}/mastery/${objective}`, { token: s.g.token, body: { verdict } });
+    await put(s.ana.id, 'mat-contar-10', 'agree');
+    await put(s.bia.id, 'mat-contar-10', 'lower');
+    await put(s.bia.id, 'mat-sequencia-20', 'higher');
+    await put(s.bia.id, 'mat-sequencia-20', null); // desfez
+    const admin = await t.call('POST', '/auth/login', {
+      body: { email: 'admin@guaragames.local', password: 'admin12345' },
+    });
+    const token = admin.body.accessToken as string;
+    expect((await t.call('GET', '/admin/pilot', { token: s.g.token })).status).toBe(403);
+    const r = await t.call('GET', '/admin/pilot', { token });
+    expect(r.status).toBe(200);
+    const mine = r.body.orgs.find((o: { id: string }) => o.id === s.orgId);
+    expect(mine.counts).toEqual({ agree: 1, lower: 1, higher: 0 });
+    // o degrau que o painel mostrava fica guardado: Ana já tinha respostas, Bia ainda não tinha começado
+    const levels = r.body.byLevel.map((b: { level: string | null }) => b.level);
+    expect(levels).toContain('nao-iniciado');
+    expect(levels.some((l: string | null) => l === 'aprendendo' || l === 'quase')).toBe(true);
+  });
 });

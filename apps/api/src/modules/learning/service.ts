@@ -10,6 +10,7 @@ import {
   listPt,
   mastery as computeMastery,
   MASTERY_WINDOW,
+  MASTERY_LEVELS,
   masteryRank,
   OBJECTIVE_BY_ID,
   OBJECTIVES,
@@ -22,6 +23,8 @@ import {
   type MasteryDto,
   type MasteryLevel,
   type OrgLearningDto,
+  type PilotReportDto,
+  type VerdictCounts,
   type SessionInput,
   type WeekDto,
   type SkillId,
@@ -254,12 +257,18 @@ export async function setFeedback(
       );
     return;
   }
+  // guarda o degrau que o painel mostrava, para o relatório do piloto comparar com a professora
+  const [shown] = await ctx.db
+    .select({ level: mastery.level })
+    .from(mastery)
+    .where(and(eq(mastery.childId, childId), eq(mastery.objective, objective)));
+  const level = shown?.level ?? 'nao-iniciado';
   await ctx.db
     .insert(masteryFeedback)
-    .values({ childId, objective, userId, verdict })
+    .values({ childId, objective, userId, verdict, level })
     .onConflictDoUpdate({
       target: [masteryFeedback.childId, masteryFeedback.objective, masteryFeedback.userId],
-      set: { verdict, createdAt: new Date(ctx.clock.now()) },
+      set: { verdict, level, createdAt: new Date(ctx.clock.now()) },
     });
 }
 
@@ -693,3 +702,60 @@ export async function networkOverview(ctx: Ctx, networkId: string) {
 
 export const groupIdsOf = async (ctx: Ctx, orgId: string) =>
   (await ctx.db.select({ id: groups.id }).from(groups).where(eq(groups.orgId, orgId))).map((g) => g.id);
+
+/**
+ * Piloto: quantas vezes quem ensina disse que o degrau do painel combina com o que vê em sala, por degrau,
+ * por objetivo (do que mais discorda) e por escola. É a medida da validade do domínio calculado.
+ */
+export async function pilotReport(ctx: Ctx): Promise<PilotReportDto> {
+  const rows = await ctx.db
+    .select({
+      childId: masteryFeedback.childId,
+      userId: masteryFeedback.userId,
+      objective: masteryFeedback.objective,
+      verdict: masteryFeedback.verdict,
+      level: masteryFeedback.level,
+      orgId: orgs.id,
+      orgName: orgs.name,
+    })
+    .from(masteryFeedback)
+    .innerJoin(children, eq(children.id, masteryFeedback.childId))
+    .innerJoin(orgs, eq(orgs.id, children.orgId));
+  const empty = (): VerdictCounts => ({ agree: 0, lower: 0, higher: 0 });
+  const total = empty();
+  const byLevel = new Map<string | null, VerdictCounts>();
+  const byObjective = new Map<string, VerdictCounts>();
+  const byOrg = new Map<string, { id: string; name: string; counts: VerdictCounts }>();
+  const bump = <K>(m: Map<K, VerdictCounts>, k: K, v: keyof VerdictCounts) => {
+    const c = m.get(k) ?? empty();
+    c[v]++;
+    m.set(k, c);
+  };
+  for (const r of rows) {
+    const v = r.verdict as keyof VerdictCounts;
+    if (!(v in total)) continue;
+    total[v]++;
+    bump(byLevel, r.level, v);
+    bump(byObjective, r.objective, v);
+    const o = byOrg.get(r.orgId) ?? { id: r.orgId, name: r.orgName, counts: empty() };
+    o.counts[v]++;
+    byOrg.set(r.orgId, o);
+  }
+  const n = (c: VerdictCounts) => c.agree + c.lower + c.higher;
+  const agreeRate = (c: VerdictCounts) => c.agree / Math.max(1, n(c));
+  const levelOrder = [...MASTERY_LEVELS, null] as (string | null)[];
+  return {
+    total,
+    people: new Set(rows.map((r) => r.userId)).size,
+    children: new Set(rows.map((r) => r.childId)).size,
+    byLevel: [...byLevel.entries()]
+      .sort((a, b) => levelOrder.indexOf(a[0]) - levelOrder.indexOf(b[0]))
+      .map(([level, counts]) => ({ level, counts })),
+    objectives: [...byObjective.entries()]
+      .filter(([, c]) => n(c) >= 3)
+      .sort((a, b) => agreeRate(a[1]) - agreeRate(b[1]) || n(b[1]) - n(a[1]))
+      .slice(0, 15)
+      .map(([objective, counts]) => ({ objective, counts })),
+    orgs: [...byOrg.values()].sort((a, b) => n(b.counts) - n(a.counts)),
+  };
+}

@@ -1,9 +1,10 @@
-import type { AdminOverviewDto, OrgKind } from '@portal/shared';
+import type { AdminOverviewDto, OrgKind, PilotReportDto } from '@portal/shared';
 import { desc, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import type { Ctx } from '../../context';
 import { auditLog, children, orgs, sessions, users } from '../../db/schema';
 import { requireAdmin } from '../../lib/auth';
+import { pilotReport } from '../learning/service';
 import { getDeciles } from '../telemetry/service';
 
 export function adminRoutes(app: FastifyInstance, ctx: Ctx) {
@@ -52,6 +53,11 @@ export function adminRoutes(app: FastifyInstance, ctx: Ctx) {
       const [gameId, band, seg] = k.split('|');
       return { gameId, band, segment: seg ?? null, count: d.count, p: d.p };
     });
+  });
+  /** Piloto: o degrau calculado comparado com a avaliação de quem ensina ("isso combina?"). */
+  app.get('/admin/pilot', async (req): Promise<PilotReportDto> => {
+    requireAdmin(req);
+    return pilotReport(ctx);
   });
   app.get('/admin/audit', async (req) => {
     requireAdmin(req);

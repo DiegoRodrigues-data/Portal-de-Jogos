@@ -315,3 +315,19 @@ export interface AdminOverviewDto {
   totals: { users: number; orgs: number; children: number; sessions: number; guestSessions: number };
   games: { gameId: string; sessions: number; minutes: number }[];
 }
+
+/** Respostas a "isso combina com o que você vê?": combina, sabe menos, sabe mais. */
+export type VerdictCounts = { agree: number; lower: number; higher: number };
+
+/** Piloto: o degrau calculado pelo portal comparado com a avaliação de quem ensina. */
+export interface PilotReportDto {
+  total: VerdictCounts;
+  /** Pessoas que responderam e crianças avaliadas. */
+  people: number;
+  children: number;
+  /** Por degrau que o painel mostrava (null = resposta anterior ao registro do degrau). */
+  byLevel: { level: string | null; counts: VerdictCounts }[];
+  /** Objetivos com 3 ou mais respostas, do que mais discorda ao que mais combina. */
+  objectives: { objective: string; counts: VerdictCounts }[];
+  orgs: { id: string; name: string; counts: VerdictCounts }[];
+}

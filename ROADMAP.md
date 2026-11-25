@@ -7,18 +7,20 @@ Marque cada item conforme for concluído: `[ ]` → `[x]`.
 
 ---
 
-## Estado atual (23/11/2026)
+## Estado atual (25/11/2026)
 
-**Funcional e testado localmente:** 165 jogos — 25 de habilidade (arcade, com dificuldade pela idade) e 140 de
-conteúdo sobre 13 moldes, de 4 a 10 anos, em matemática, leitura e escrita, idiomas, ciências, mundo e sociedade,
-emoções, lógica, atenção e artes (6 esperam a voz oficial); 236 objetivos de aprendizagem ligados à BNCC, com erros
-típicos; motor com nível adaptativo, revisão espaçada, intercalação e dicas; telemetria por resposta e domínio em 4
-degraus; painéis em linguagem simples para família, professor, gestão e rede; trilha da criança (missão do dia,
-mapa, álbum, aviso de pausa); API com escolas, famílias, turmas, crianças, tarefas e anotações; demonstração com
-2.225 partidas e 10.757 respostas simuladas.
-**Verificação:** 1.160 testes dos jogos (motores, telas do portal, todo item gerado de todo jogo de conteúdo), 20 do
-contrato/telemetria/domínio, 27 de integração da API, 10 de ponta a ponta (Playwright); lint, typecheck e build; conferência no Chrome (painéis,
-mapa da turma, relatório da criança, missão, mapa, moldes e vários jogos novos).
+**Funcional e testado localmente:** 190 jogos — 46 de habilidade e educativos (arcade, com dificuldade pela idade,
+inclusive Dama e Xadrez) e 144 de conteúdo sobre 13 moldes, de 4 a 10 anos, em matemática, leitura e escrita,
+idiomas, ciências, mundo e sociedade, emoções, lógica, atenção e artes (6 esperam a voz oficial), todos com
+ilustração; 236 objetivos de aprendizagem ligados à BNCC, com erros típicos; motor com nível adaptativo, revisão
+espaçada, intercalação e dicas; telemetria por resposta e domínio em 4 degraus; painéis em linguagem simples para
+família, professor, gestão e rede; resumo semanal por e-mail; trilha da criança (missão do dia, mapa, álbum, aviso
+de pausa); API com escolas, famílias, turmas, crianças, tarefas e anotações; demonstração com partidas e respostas
+simuladas. Pronto para o que depende de gente: caderno de revisão pedagógica (`pnpm revisao`), relatório do piloto
+na Administração e roteiros em `docs/PILOTO.md`.
+**Verificação:** 1.599 testes dos jogos (motores, telas do portal, todo item gerado de todo jogo de conteúdo), 21
+do contrato/telemetria/domínio, 34 de integração da API, 10 de ponta a ponta (Playwright, computador e celular);
+lint, typecheck e build; revisão completa do código em 25/11/2026 (`DECISIONS.md`).
 **Faltando:** testar em aparelhos de verdade; publicar na VPS (com o SMTP do resumo semanal); voz oficial; revisão
 pedagógica dos conteúdos e códigos BNCC; piloto e teste de uso com escolas e famílias.
 
@@ -63,7 +65,7 @@ pedagógica dos conteúdos e códigos BNCC; piloto e teste de uso com escolas e 
 
 - [x] Dockerfiles, `docker-compose.prod.yml`, Nginx com cache correto, backup diário
 - [x] Repositório Git privado no GitHub
-- [ ] Testar em celular (retrato e paisagem) e tablet de verdade: toque longo, arrastar, botões, tela cheia, som
+- [ ] Testar em celular (retrato e paisagem) e tablet de verdade: toque longo, arrastar, botões, tela cheia, som — lista de conferência em `docs/PILOTO.md`
 - [ ] Criar o serviço Compose no Dokploy, domínio, variáveis (`JWT_SECRET`, `ADMIN_PASSWORD`, `POSTGRES_PASSWORD`, `PUBLIC_WEB_URL`; para o resumo por e-mail, `SMTP_URL` e `MAIL_FROM`)
 - [ ] Conferências pós-deploy: hash do bundle, `/api/health`, cabeçalhos de cache (`curl -I`)
 - [ ] Ambiente de apresentação com `SEED_DEMO=true` (separado da produção)
@@ -103,7 +105,7 @@ peças. Esta fase vem antes deles.
   - **Partidas curtas**: 2–3 min (4–5 anos), 3–5 min (6–7), 5–8 min (8–10); sem relógio para os menores de 7
   - **Pouca coisa na tela** e nenhuma leitura obrigatória antes dos 7 anos (figura + narração)
   - **Pensar sobre o que fez**: ao fim, uma pergunta ("o que foi mais difícil?") com carinhas
-- [ ] Revisão dos princípios e dos conteúdos por um(a) pedagogo(a) antes de construir a primeira leva
+- [ ] Revisão dos princípios e dos conteúdos por um(a) pedagogo(a) antes de construir a primeira leva — material pronto: caderno em `docs/revisao-pedagogica/` (`pnpm revisao`: objetivos com BNCC, erros típicos, fichas, itens de exemplo de cada nível, frases dos painéis, com colunas de parecer); falta o(a) pedagogo(a)
 
 **Mapa de objetivos de aprendizagem**
 
@@ -427,7 +429,7 @@ habilidade. Para os jogos de conteúdo isso é pouco: a escola e a família prec
 
 **Validar a medida**
 
-- [ ] Piloto com 1 ou 2 turmas: comparar o domínio calculado com a avaliação da professora
+- [ ] Piloto com 1 ou 2 turmas: comparar o domínio calculado com a avaliação da professora — pronto no portal: o "isso combina?" guarda o degrau mostrado e a Administração tem o relatório "o painel combina com a professora?"; roteiro em `docs/PILOTO.md`; falta fazer com as turmas
 - [x] Botão "isso combina com o que você vê?" no painel do professor, para corrigir o cálculo com o tempo
 - [x] Testes automáticos com crianças simuladas (uma que aprende, uma que chuta, uma que esquece)
 
@@ -486,9 +488,9 @@ pai entender **em um minuto** como a criança está e **o que fazer**.
 
 **Testar com gente de verdade**
 
-- [ ] Teste de uso com 5 gestores, 5 professores e 5 famílias: em 1 minuto, a pessoa diz um ponto forte e uma
+- [ ] Teste de uso com 5 gestores, 5 professores e 5 famílias (roteiro em `docs/PILOTO.md`): em 1 minuto, a pessoa diz um ponto forte e uma
       coisa a praticar da criança? Ajustar até a maioria conseguir
-- [ ] Revisão dos textos automáticos por um(a) pedagogo(a)
+- [ ] Revisão dos textos automáticos por um(a) pedagogo(a) — vão no caderno (`textos-dos-paineis.csv`)
 
 ---
 
@@ -566,5 +568,6 @@ cenário do Cerrado com o Guará e ilustração no estilo aprovado.
 4. **Fase 13** (jogos casuais novos): começar por Ponte do Guará, Torre de Cupinzeiro, Corrida da Seriema, Pula-Pedra
    e Cabo de Guerra (fecham as lacunas de toque, 4–5 anos, física e jogo a dois); Dama e Xadrez em seguida, com o
    motor do Peão Brabo reaproveitado.
-5. O que ficou aberto nas Fases 7, 11 e 12: sincronizar a revisão com a API, evolução "há um mês × agora", tempo por
-   disciplina, fonte maior, e-mail semanal, testes E2E (feitos) e teste de uso com gestores, professores e famílias.
+5. Com gente de verdade (roteiros em `docs/PILOTO.md`): piloto com 1 ou 2 turmas, teste de uso com gestores,
+   professores e famílias, e aparelhos reais. Pendências técnicas que ficaram da revisão de 25/11/2026 (exclusão de
+   conta de adulto, backup fora da VPS, bloqueio de login por conta): ver `DECISIONS.md`.
