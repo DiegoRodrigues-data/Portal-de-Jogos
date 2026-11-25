@@ -21,7 +21,8 @@ na Administração e roteiros em `docs/PILOTO.md`.
 **Verificação:** 1.599 testes dos jogos (motores, telas do portal, todo item gerado de todo jogo de conteúdo), 21
 do contrato/telemetria/domínio, 34 de integração da API, 10 de ponta a ponta (Playwright, computador e celular);
 lint, typecheck e build; revisão completa do código em 25/11/2026 (`DECISIONS.md`).
-**Faltando:** testar em aparelhos de verdade; publicar na VPS (com o SMTP do resumo semanal); voz oficial; revisão
+**No ar:** https://guaragames.diegorodrigues.com.br (25/11/2026, Dokploy).
+**Faltando:** testar em aparelhos de verdade; SMTP do resumo semanal; voz oficial; revisão
 pedagógica dos conteúdos e códigos BNCC; piloto e teste de uso com escolas e famílias.
 
 ---
@@ -66,8 +67,8 @@ pedagógica dos conteúdos e códigos BNCC; piloto e teste de uso com escolas e 
 - [x] Dockerfiles, `docker-compose.prod.yml`, Nginx com cache correto, backup diário
 - [x] Repositório Git privado no GitHub
 - [ ] Testar em celular (retrato e paisagem) e tablet de verdade: toque longo, arrastar, botões, tela cheia, som — lista de conferência em `docs/PILOTO.md`
-- [ ] Criar o serviço Compose no Dokploy, domínio, variáveis (`JWT_SECRET`, `ADMIN_PASSWORD`, `POSTGRES_PASSWORD`, `PUBLIC_WEB_URL`; para o resumo por e-mail, `SMTP_URL` e `MAIL_FROM`)
-- [ ] Conferências pós-deploy: hash do bundle, `/api/health`, cabeçalhos de cache (`curl -I`)
+- [x] Criar o serviço Compose no Dokploy, domínio, variáveis (`JWT_SECRET`, `ADMIN_PASSWORD`, `POSTGRES_PASSWORD`, `PUBLIC_WEB_URL`; para o resumo por e-mail, `SMTP_URL` e `MAIL_FROM`) — 25/11/2026: projeto Games → GuaraGames, https://guaragames.diegorodrigues.com.br, autodeploy no push; falta o SMTP (o resumo fica só no painel até lá)
+- [x] Conferências pós-deploy: hash do bundle, `/api/health`, cabeçalhos de cache (`curl -I`) — 25/11/2026: bundle igual ao build local, health com Postgres, `no-cache` no HTML e no fallback, `immutable` nos assets, certificado Let's Encrypt, demonstração desligada
 - [ ] Ambiente de apresentação com `SEED_DEMO=true` (separado da produção)
 
 ## Fase 6 — Qualidade da medição 🟡
