@@ -21,6 +21,7 @@ pnpm install
 cp .env.example apps/api/.env
 pnpm dev            # API :3001 (tsx watch) + web :5173 (Vite faz proxy de /api)
 pnpm lint | pnpm typecheck | pnpm test | pnpm build
+pnpm test:e2e       # Playwright (apps/web/e2e): sobe API :3101 com PGlite novo + Vite :5174; computador e celular
 pnpm db:generate    # drizzle-kit: migração SQL a partir de apps/api/src/db/schema.ts
 pnpm --filter @portal/games exec vitest run src/memoria     # testes de um jogo
 pnpm --filter @portal/api exec vitest run -t "telemetria"   # um teste da API
@@ -28,8 +29,9 @@ pnpm --filter @portal/api exec vitest run -t "telemetria"   # um teste da API
 
 Sem `DATABASE_URL` a API usa PGlite em `apps/api/.data/pglite` (apague a pasta para zerar); com o banco vazio e
 `SEED_DEMO=true` nasce a escola de demonstração. Logins da demo na tabela do `README.md` (gestora:
-`gestor@gestor.com` / `gestor123456`). A web não tem testes próprios; confira mudanças de tela no navegador, também
-em tamanho de celular em pé e deitado.
+`gestor@gestor.com` / `gestor123456`). A web só tem os testes de ponta a ponta (`pnpm test:e2e`: turma → partida →
+painel, visitante, resumo semanal); confira mudanças de tela no navegador, também em tamanho de celular em pé e
+deitado.
 
 ## Arquitetura
 

@@ -17,10 +17,10 @@ degraus; painéis em linguagem simples para família, professor, gestão e rede;
 mapa, álbum, aviso de pausa); API com escolas, famílias, turmas, crianças, tarefas e anotações; demonstração com
 2.225 partidas e 10.757 respostas simuladas.
 **Verificação:** 1.160 testes dos jogos (motores, telas do portal, todo item gerado de todo jogo de conteúdo), 20 do
-contrato/telemetria/domínio, 19 de integração da API; lint, typecheck e build; conferência no Chrome (painéis,
+contrato/telemetria/domínio, 27 de integração da API, 10 de ponta a ponta (Playwright); lint, typecheck e build; conferência no Chrome (painéis,
 mapa da turma, relatório da criança, missão, mapa, moldes e vários jogos novos).
-**Faltando:** testar em aparelhos de verdade; publicar na VPS; voz oficial; ilustrações dos 132 jogos novos; revisão
-pedagógica dos conteúdos e códigos BNCC; envio do e-mail semanal (SMTP); testes E2E (Playwright).
+**Faltando:** testar em aparelhos de verdade; publicar na VPS (com o SMTP do resumo semanal); voz oficial; revisão
+pedagógica dos conteúdos e códigos BNCC; piloto e teste de uso com escolas e famílias.
 
 ---
 
@@ -80,7 +80,7 @@ Os números do painel só valem o que a métrica de cada jogo vale; aqui ficam o
 - [x] Cruz direcional de 4 botões em `TouchControls` (Labirinto, Serpente, Pintura) e botão com estado liga/desliga (🚩 do Campo Minado)
 - [x] Serpente em retrato (os becos sem saída entre o placar, o Guará e a borda viram parede; liberada em pé)
 - [x] Palavras raras na Forca (fora, em `RARE_WORDS`) e listas por faixa etária (7–8 curtas, 9–10 maiores)
-- [ ] Testes E2E (Playwright): entrada pela turma, partida, painel — pendente: a instalação do Playwright precisa da sua autorização
+- [x] Testes E2E (Playwright): entrada pela turma, partida, painel — `pnpm test:e2e` (`apps/web/e2e/`), no computador e no celular em pé, com API e banco próprios; inclui visitante e o resumo semanal (exemplo em Minha conta e cancelar pelo link)
 
 ## Fase 7 — Base pedagógica e infraestrutura de conteúdo 🟡
 
@@ -567,4 +567,4 @@ cenário do Cerrado com o Guará e ilustração no estilo aprovado.
    e Cabo de Guerra (fecham as lacunas de toque, 4–5 anos, física e jogo a dois); Dama e Xadrez em seguida, com o
    motor do Peão Brabo reaproveitado.
 5. O que ficou aberto nas Fases 7, 11 e 12: sincronizar a revisão com a API, evolução "há um mês × agora", tempo por
-   disciplina, fonte maior, e-mail semanal (SMTP), testes E2E e teste de uso com gestores, professores e famílias.
+   disciplina, fonte maior, e-mail semanal, testes E2E (feitos) e teste de uso com gestores, professores e famílias.

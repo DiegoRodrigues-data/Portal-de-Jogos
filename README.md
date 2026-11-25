@@ -42,6 +42,7 @@ crianças. Ou "Jogar agora" como visitante (só a idade).
 | --------------------------------------------- | ----------------------------------------------------------------------- |
 | `pnpm dev`                                    | API (tsx watch) + web (Vite)                                            |
 | `pnpm test`                                   | testes (Vitest): motores dos jogos nas telas do portal, telemetria, API |
+| `pnpm test:e2e`                               | ponta a ponta (Playwright): turma → partida → painel, no PC e celular   |
 | `pnpm lint` / `pnpm typecheck` / `pnpm build` | qualidade e build de produção                                           |
 | `pnpm db:generate`                            | gera migração SQL a partir de `apps/api/src/db/schema.ts`               |
 
