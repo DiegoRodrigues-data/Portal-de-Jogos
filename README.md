@@ -127,3 +127,8 @@ curl -sI https://SEU_DOMINIO/assets/<arquivo>.js | grep -i cache-control   # pub
 
 Backups diários do Postgres no volume `backups` (14 dias); para restaurar, pare a `api` e rode
 `infra/backup/restore.sh /backups/guara-<data>.sql.gz` no container `backup`.
+
+## Licença
+
+Código aberto sob a licença [MIT](LICENSE). As senhas que aparecem neste repositório são só da demonstração local: em
+produção a API recusa os valores padrão de `JWT_SECRET` e `ADMIN_PASSWORD`, e `SEED_DEMO` fica desligado.

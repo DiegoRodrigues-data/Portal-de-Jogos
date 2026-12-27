@@ -2,6 +2,7 @@
   "name": "portal-de-jogos",
   "private": true,
   "version": "0.1.0",
+  "license": "MIT",
   "description": "GuaráGames — portal de jogos educativos para crianças de 4 a 10 anos, com telemetria de habilidades para escolas e famílias",
   "packageManager": "pnpm@9.15.0",
   "engines": {

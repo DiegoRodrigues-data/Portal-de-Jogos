@@ -65,7 +65,7 @@ pedagógica dos conteúdos e códigos BNCC; piloto e teste de uso com escolas e 
 ## Fase 5 — Produção 🟡
 
 - [x] Dockerfiles, `docker-compose.prod.yml`, Nginx com cache correto, backup diário
-- [x] Repositório Git privado no GitHub
+- [x] Repositório Git no GitHub — código aberto (MIT) desde 27/12/2026, com o histórico conferido (sem chaves nem dados sigilosos)
 - [ ] Testar em celular (retrato e paisagem) e tablet de verdade: toque longo, arrastar, botões, tela cheia, som — lista de conferência em `docs/PILOTO.md`
 - [x] Criar o serviço Compose no Dokploy, domínio, variáveis (`JWT_SECRET`, `ADMIN_PASSWORD`, `POSTGRES_PASSWORD`, `PUBLIC_WEB_URL`; para o resumo por e-mail, `SMTP_URL` e `MAIL_FROM`) — 25/11/2026: projeto Games → GuaraGames, https://guaragames.diegorodrigues.com.br, autodeploy no push; falta o SMTP (o resumo fica só no painel até lá)
 - [x] Conferências pós-deploy: hash do bundle, `/api/health`, cabeçalhos de cache (`curl -I`) — 25/11/2026: bundle igual ao build local, health com Postgres, `no-cache` no HTML e no fallback, `immutable` nos assets, certificado Let's Encrypt, demonstração desligada
